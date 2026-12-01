@@ -82,6 +82,13 @@ public class EquipoController {
         return servicio.anotarFaltante(id, nuevo);
     }
 
+    /** El dueño ya le dio los pasajes en la mano: dejan de sumar en lo que se le paga. Devuelve sus cuentas al día. */
+    @PostMapping("/{id}/pasajes/a-mano")
+    public EquipoService.Cuenta pasajesAMano(@PathVariable Long id) {
+        servicio.pasajesDadosAMano(id);
+        return servicio.cuenta(id);
+    }
+
     /** Lo que hay que contar de la carga de hoy (o de ayer): lo que la app dice que le queda y el último conteo. */
     @GetMapping("/{id}/conteo")
     public EquipoService.PorContar porContar(@PathVariable Long id,

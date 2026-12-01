@@ -224,6 +224,7 @@ export const api = {
   responderEntrega: (entregaId: number, recibida: boolean) =>
     pedir<EntregaEquipo>('POST', '/api/equipo/entregas/' + entregaId + '/responder', { recibida }),
   miBase: () => pedir<BaseVueltos>('GET', '/api/mi-turno/base'),
+  pasajesAMano: (id: number) => pedir<CuentaEquipo>('POST', '/api/equipo/' + id + '/pasajes/a-mano'),
   cuentaTrabajador: (id: number) => pedir<CuentaEquipo>('GET', '/api/equipo/' + id + '/cuenta'),
   pagarTrabajador: (id: number, pago: DatosPagoEquipo) =>
     pedir<PagoEquipo>('POST', '/api/equipo/' + id + '/pagos', pago),

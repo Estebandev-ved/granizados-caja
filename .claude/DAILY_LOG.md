@@ -40,6 +40,9 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-01
+- **Pasajes ya dados a mano**: Esteban ya le había dado los pasajes en la mano y la app se los sumaba otra vez ($20.900 en vez de $13.100). En «Ya le pagué» sale «Van $X de pasajes… ¿Ya se los diste en la mano?» con un botón que los quita de lo que se le paga. `CalleTest` (+1).
+
 ### 2026-11-26
 - **Contar lo que devolvió el trabajador**: en Equipo → el trabajador → «Contar lo que devolvió» el dueño cuenta sabor por sabor lo que le entrega al terminar el día (o la carga de ayer, si se la entregó al otro día). La app lo compara con lo que le debería quedar y lo que falte se le descuenta solo como faltante al precio de venta; contar otra vez no cobra dos veces. Queda constancia de cada conteo (migración V45, `conteo_carga`), el panel dice «Falta contar» y el Telegram del cierre del día recuerda contar. Nació de que a Esteban le faltaron 2 Coco Loco y no supo qué hacer. `ConteoCargaTest` (5) y aislamiento; probado en el navegador con un trabajador de prueba en la base local («Prueba conteo», quedó desactivado).
 

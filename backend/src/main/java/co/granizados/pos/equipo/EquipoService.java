@@ -516,7 +516,7 @@ public class EquipoService {
     }
 
     /** Un pasaje de la calle que se le devuelve a un trabajador, con la hora en que cerró la salida. */
-    private record Pasaje(Long vendedorId, Instant fin, long monto) {
+    private record Pasaje(Long salidaId, Long vendedorId, Instant fin, long monto) {
     }
 
     /**
@@ -537,9 +537,30 @@ public class EquipoService {
         List<Pasaje> lista = new ArrayList<>();
         for (SalidaCalle s : cerradas) {
             long monto = s.pasajeADevolver(unidades.getOrDefault(s.getClientUid(), 0), minimo);
-            if (monto > 0) lista.add(new Pasaje(s.getVendedorId(), s.getFin(), monto));
+            if (monto > 0) lista.add(new Pasaje(s.getId(), s.getVendedorId(), s.getFin(), monto));
         }
         return lista;
+    }
+
+    /**
+     * El dueño ya le dio en la mano los pasajes que se le deben desde su último pago: dejan de sumar en lo que se le
+     * paga (así no se los da dos veces). Devuelve cuánto era.
+     */
+    @Transactional
+    public long pasajesDadosAMano(Long vendedorId) {
+        vendedor(vendedorId);
+        Instant corte = corteDe(vendedorId);
+        Instant desde = corte != null ? corte.plusNanos(1) : SIEMPRE, hasta = clock.instant().plusSeconds(1);
+        long total = 0;
+        for (Pasaje p : pasajesEntre(desde, hasta)) {
+            if (!vendedorId.equals(p.vendedorId())) continue;
+            salidas.findById(p.salidaId()).ifPresent(s -> {
+                s.pasajeDadoAMano();
+                salidas.save(s);
+            });
+            total += p.monto();
+        }
+        return total;
     }
 
     private static long sumaPasajes(Long vendedorId, List<Pasaje> pasajes) {

@@ -210,6 +210,29 @@ class CalleTest extends PruebaIntegracion {
     }
 
     @Test
+    void siYaLeDioElPasajeEnLaManoDejaDeSumarEnSuPago() throws Exception {
+        prender();
+        var juan = equipo.crear(new NuevoVendedor("Juan", "1111", 10));
+        String token = entrar("1111");
+        salida(token, "mal", "Parque del Periodista", "2026-09-25T17:00:00Z");
+        vender(token, "m1", 5, null, "mal", "2026-09-25T18:00:00Z");
+        mvc.perform(con(token, post("/api/calle/salidas/mal/terminar")).content("{\"fin\":\"2026-09-25T19:00:00Z\",\"pasaje\":7800}"))
+                .andExpect(status().isOk());
+        var antes = equipo.cuenta(juan.id()).pendiente();
+        assertThat(antes.pasajes()).isEqualTo(7800);
+
+        assertThat(equipo.pasajesDadosAMano(juan.id())).isEqualTo(7800);
+
+        var despues = equipo.cuenta(juan.id()).pendiente();
+        assertThat(despues.pasajes()).isZero();
+        assertThat(despues.porPagar()).isEqualTo(antes.porPagar() - 7800);
+        // Repetirlo no cambia nada, y el resumen del dueño lo dice
+        assertThat(equipo.pasajesDadosAMano(juan.id())).isZero();
+        mvc.perform(dueno(get("/api/calle/resumen"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.salidas[0].pasajeEnPago").value(false));
+    }
+
+    @Test
     void lasSalidasDeAntesNoSeVuelvenAPagarPorqueSeDevolvieronAMano() throws Exception {
         prender();
         var juan = equipo.crear(new NuevoVendedor("Juan", "1111", 10));

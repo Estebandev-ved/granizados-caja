@@ -35,7 +35,7 @@ const METODOS_PAGO: { valor: MetodoPagoEquipo; texto: string }[] = [
  * El dueño dice "ya le pagué": cuánto, cómo (efectivo, Nequi o una parte de cada uno) y, si le da menos de lo que
  * le toca, si el resto se lo queda debiendo. Esto reinicia las cuentas del trabajador.
  */
-export function PagarTrabajador({ nombre, comision, bonos, unidades, saldoAnterior = 0, consumos = 0, faltantes = 0, prestamos = 0, pasajes = 0, onPagar }: {
+export function PagarTrabajador({ nombre, comision, bonos, unidades, saldoAnterior = 0, consumos = 0, faltantes = 0, prestamos = 0, pasajes = 0, onPasajesAMano, onPagar }: {
   nombre: string
   comision: number
   bonos: number
@@ -49,6 +49,8 @@ export function PagarTrabajador({ nombre, comision, bonos, unidades, saldoAnteri
   prestamos?: number
   /** Pasajes de la calle que se le devuelven (salida de prueba o vendió menos del mínimo). */
   pasajes?: number
+  /** «Ya se los di a mano»: los pasajes dejan de sumar en lo que se le paga. */
+  onPasajesAMano?: () => Promise<void>
   onPagar: (pago: DatosPagoEquipo) => Promise<void>
 }) {
   const [metodo, setMetodo] = useState<MetodoPagoEquipo>('EFECTIVO')
@@ -97,6 +99,15 @@ export function PagarTrabajador({ nombre, comision, bonos, unidades, saldoAnteri
         <b>{pesos(debido)}</b>
         {(partes.length > 1 || descuentos > 0) && <span className="mut">{desglose}</span>}
       </div>
+      {pasajes > 0 && onPasajesAMano && (
+        <div className="conteo-ya">
+          Van {pesos(pasajes)} de pasajes de la calle. ¿Ya se los diste en la mano?
+          <button type="button" className="chico-ghost fuerte" disabled={enviando}
+            onClick={() => { setEnviando(true); void onPasajesAMano().finally(() => setEnviando(false)) }}>
+            Sí, ya se los di: quitarlos de lo que le pago
+          </button>
+        </div>
+      )}
       <div className="campo">
         <label htmlFor="pago-monto">¿Cuánto le das en total?</label>
         <CampoNumero id="pago-monto" miles max={9} value={texto} onCambio={setTexto} />

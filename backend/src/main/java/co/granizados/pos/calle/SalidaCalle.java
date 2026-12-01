@@ -90,6 +90,11 @@ public class SalidaCalle {
     public boolean isPrueba() { return prueba; }
     public boolean isPasajeEnPago() { return pasajeEnPago; }
 
+    /** El dueño ya le dio ese pasaje en la mano: deja de contar en lo que se le paga (no se paga dos veces). */
+    public void pasajeDadoAMano() {
+        this.pasajeEnPago = false;
+    }
+
     /**
      * Lo que se le devuelve de pasaje: solo a un trabajador, con la salida ya cerrada, si fue de prueba o si vendió
      * menos del mínimo. El del dueño es suyo.

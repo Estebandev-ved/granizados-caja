@@ -250,6 +250,10 @@ function PagarPanel({ t, guardar, volver }: {
   return (
     <PagarTrabajador nombre={t.nombre} comision={p.comision} bonos={p.bonos} unidades={p.unidades} saldoAnterior={saldoAnterior}
       consumos={consumos} faltantes={faltantes} prestamos={prestamos} pasajes={pasajes}
+      onPasajesAMano={async () => {
+        // Se vuelve a abrir «Ya le pagué» para que traiga el monto sin los pasajes
+        if (await guardar(() => api.pasajesAMano(t.id), 'Listo: los pasajes ya no suman. Vuelve a tocar «Ya le pagué»')) volver()
+      }}
       onPagar={async pago => {
         const falta = pago.quedaDebiendo ? debido - pago.monto : 0
         const mensaje = 'Pago de ' + t.nombre + ' guardado. ' + (falta > 0 ? 'Le quedas debiendo ' + pesos(falta) : 'Sus cuentas arrancan de cero')
