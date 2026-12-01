@@ -277,6 +277,8 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
   const [rango, setRango] = useState<'hoy' | 'semana' | 'quincena'>('hoy')
   const [cuentas, setCuentas] = useState<Liquidacion | null | 'error'>(null)
   const [editando, setEditando] = useState(false)
+  const [quitandoPasajes, setQuitandoPasajes] = useState(false)
+  const [errorPasajes, setErrorPasajes] = useState('')
   const [nombre, setNombre] = useState(t.nombre)
   const [pin, setPin] = useState('')
   const [comision, setComision] = useState(String(t.comisionPct))
@@ -369,6 +371,24 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
               + (prestado > 0 ? ' · le prestaste ' + pesos(prestado) + ', ya va descontado' : '')}</>
             : 'Calculando…'}
         </span>
+        {pasajes > 0 && (
+          <button type="button" className="big ghost" disabled={quitandoPasajes}
+            onClick={async () => {
+              setQuitandoPasajes(true)
+              setErrorPasajes('')
+              try {
+                await api.pasajesAMano(t.id)
+                onCambioBase()
+              } catch (e) {
+                setErrorPasajes(e instanceof Error ? e.message : 'No se pudo guardar, revisa la señal.')
+              } finally {
+                setQuitandoPasajes(false)
+              }
+            }}>
+            Ya le di los {pesos(pasajes)} de pasajes en la mano: quitarlos
+          </button>
+        )}
+        {errorPasajes && <p className="aviso">{errorPasajes}</p>}
         <button className="big primario" onClick={onPagar} disabled={porPagar <= 0}>Ya le pagué {porPagar > 0 ? pesos(porPagar) : ''}</button>
       </div>
 
