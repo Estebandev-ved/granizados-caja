@@ -1168,3 +1168,26 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 .conteo-mal { color: var(--primario-txt); font-weight: 700 }
 .conteo-ya { margin: 0 0 8px; padding: 8px 12px; background: var(--ok-bg); color: var(--ok-txt); border-radius: var(--r-md); font-size: 13px }
 .conteo .personaje { max-height: 110px }
+
+/* Barra de premios con más dopamina: llena con color que fluye, llama que salta con cada venta, la plata de cada escalón y calor al final */
+.premios-pista { margin-top: 34px; height: 14px }
+.premios.compacta .premios-pista { margin-top: 30px }
+.premios-relleno { background: linear-gradient(90deg, var(--primario), var(--warn), var(--primario)); background-size: 200% 100%;
+  animation: premios-fluye 2.4s linear infinite; box-shadow: 0 0 10px var(--primario-bg2) }
+.premios.completo .premios-relleno { background: linear-gradient(90deg, var(--ok), var(--warn), var(--ok)); background-size: 200% 100% }
+.premios.caliente { border-color: var(--primario); box-shadow: 0 0 0 1px var(--primario), 0 0 18px var(--primario-bg2) }
+.premios.caliente .premios-relleno { animation-duration: 1s; box-shadow: 0 0 14px var(--primario) }
+.premios.caliente .premios-monto { animation: premios-late .8s ease-in-out infinite }
+.premios-llama { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 20px; line-height: 1; pointer-events: none;
+  transition: left .7s cubic-bezier(.2, .8, .2, 1) }
+.premios-llama i { display: block; font-style: normal; animation: premios-salto .55s cubic-bezier(.2, 1.6, .4, 1) both, premios-llama .9s ease-in-out .55s infinite alternate }
+.premios-hito-monto { position: absolute; bottom: calc(100% + 14px); transform: translateX(-50%); font-size: 11px; font-weight: 800; color: var(--mut); white-space: nowrap }
+.premios-hito-monto.sig { color: var(--primario-txt); font-size: 12px }
+.premios-hito-monto.on { color: var(--ok-txt) }
+@keyframes premios-fluye { to { background-position: -200% 0 } }
+@keyframes premios-salto { from { transform: translateY(-14px) scale(1.7) rotate(-18deg) } to { transform: none } }
+@keyframes premios-llama { from { transform: translateY(0) scale(1) } to { transform: translateY(-2px) scale(1.15) } }
+@keyframes premios-late { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+@media (prefers-reduced-motion: reduce) {
+  .premios-relleno, .premios.caliente .premios-monto, .premios-llama i { animation: none }
+}

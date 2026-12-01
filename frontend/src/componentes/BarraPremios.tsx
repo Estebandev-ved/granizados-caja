@@ -14,10 +14,10 @@ function mensaje(p: PremiosDia, alcanzados: number): string {
   // El último escalón es el premio gordo: se le dice así para que se note
   const cual = hayGordo && siguiente.granizados === premioGordo(p)?.granizados ? 'el 🏆 premio gordo de ' + pesos(siguiente.total) : pesos(siguiente.total)
   if (vendidas === 0) return `Con tu primer granizado arranca la barra. ¡Vamos por ${pesos(siguiente.total)}!`
-  if (faltan === 1) return `¡Solo 1 más y ganas ${cual}!`
-  if (avance >= 0.6 || faltan <= 3) return `¡Ya casi! ${faltan} más y ganas ${cual}`
-  if (p.premio > 0 && cual === pesos(siguiente.total)) return `Ya llevas ${pesos(p.premio)} de premio. Faltan ${faltan} para ${cual}`
-  return `Faltan ${faltan} para ganar ${cual}`
+  if (faltan === 1) return `🔥 ¡Solo 1 más y ganas ${cual}!`
+  if (avance >= 0.6 || faltan <= 3) return `🔥 ¡Ya casi! ${faltan} más y ganas ${cual}`
+  if (p.premio > 0 && cual === pesos(siguiente.total)) return `💰 Ya llevas ${pesos(p.premio)}. Faltan ${faltan} para ${cual}`
+  return `🎯 Faltan ${faltan} para ganar ${cual}`
 }
 
 /**
@@ -39,10 +39,13 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
   // Cada escalón ocupa el mismo tramo de la barra, así cada granizado se nota
   const previo = alcanzados > 0 ? escalones[alcanzados - 1].granizados : 0
   const tramo = siguiente ? Math.min(1, Math.max(0, (vendidas - previo) / (siguiente.granizados - previo))) : 0
-  const pct = siguiente ? Math.round((alcanzados + tramo) / n * 100) : 100
+  // Los primeros granizados de cada tramo se notan más (se llena rápido y luego va al ritmo real): así cada venta se siente
+  const pct = siguiente ? Math.max(vendidas > 0 ? 4 : 0, Math.round((alcanzados + Math.pow(tramo, 0.7)) / n * 100)) : 100
+  // A 3 o menos del próximo premio la barra «se calienta»
+  const caliente = !!siguiente && vendidas > 0 && siguiente.granizados - vendidas <= 3
 
   return (
-    <div className={'premios' + (siguiente ? '' : ' completo') + (compacta ? ' compacta' : '')} role="progressbar" aria-valuemin={0}
+    <div className={'premios' + (siguiente ? '' : ' completo') + (caliente ? ' caliente' : '') + (compacta ? ' compacta' : '')} role="progressbar" aria-valuemin={0}
       aria-valuemax={escalones[n - 1].granizados} aria-valuenow={vendidas}
       aria-label={`${vendidas} granizados vendidos, premio de hoy ${pesos(premio)}`}>
       <div className="premios-cabeza">
@@ -56,6 +59,19 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
       </div>
       <div className="premios-pista">
         <div className="premios-relleno" style={{ width: pct + '%' }} />
+        {vendidas > 0 && (
+          <span className="premios-llama" style={{ left: pct + '%' }} aria-hidden="true">
+            {/* Con cada venta cambia la `key` y la llama pega un salto */}
+            <i key={vendidas}>{siguiente ? '🔥' : '✨'}</i>
+          </span>
+        )}
+        {escalones.map((e, i) => {
+          const alcanzado = vendidas >= e.granizados
+          return (
+            <span key={'m' + e.granizados} className={'premios-hito-monto' + (alcanzado ? ' on' : i === alcanzados ? ' sig' : '')}
+              style={{ left: ((i + 1) / n * 100) + '%' }} aria-hidden="true">{pesos(e.total)}</span>
+          )
+        })}
         {escalones.map((e, i) => {
           const alcanzado = vendidas >= e.granizados
           const proximo = !alcanzado && i === alcanzados
