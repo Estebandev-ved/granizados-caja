@@ -99,9 +99,12 @@ public class SalidaCalle {
      * Lo que se le devuelve de pasaje: solo a un trabajador, con la salida ya cerrada, si fue de prueba o si vendió
      * menos del mínimo. El del dueño es suyo.
      */
-    public long pasajeADevolver(int unidades, int minimoPasaje) {
-        boolean devolver = vendedorId != null && fin != null && (prueba || unidades < minimoPasaje);
-        return devolver ? pasaje : 0;
+    public long pasajeADevolver(int unidades, int minimoPasaje, long pasajeDueno) {
+        if (vendedorId == null || fin == null) return 0;
+        if (prueba) return pasaje;
+        // El dueño pone una parte fija del pasaje (ej. la ida) en cada salida, venda lo que venda; el resto es del trabajador
+        if (pasajeDueno > 0) return Math.min(pasaje, pasajeDueno);
+        return unidades < minimoPasaje ? pasaje : 0;
     }
     public String getIncidentes() { return incidentes; }
     public String getNota() { return nota; }

@@ -12,13 +12,13 @@ const TIPOS: { tipo: Tipo; titulo: string }[] = [
 
 const CLAVE_PRECIO: Record<Tipo, string> = { NORMAL: 'CALLE_PRECIO_NORMAL', CREMOSO: 'CALLE_PRECIO_CREMOSO', GRANDE: 'CALLE_PRECIO_GRANDE', CERVEZA: 'CALLE_PRECIO_CERVEZA' }
 const CLAVE_COM: Record<Tipo, string> = { NORMAL: 'CALLE_COM_NORMAL', CREMOSO: 'CALLE_COM_CREMOSO', GRANDE: 'CALLE_COM_GRANDE', CERVEZA: 'CALLE_COM_CERVEZA' }
-const OTRAS = ['CALLE_COM_COMBO', 'CALLE_PASAJE', 'CALLE_MINIMO_PASAJE', 'CALLE_BUENO', 'CALLE_REGULAR']
+const OTRAS = ['CALLE_COM_COMBO', 'CALLE_PASAJE', 'CALLE_PASAJE_DUENO', 'CALLE_MINIMO_PASAJE', 'CALLE_BUENO', 'CALLE_REGULAR']
 const NUMERICAS = [...Object.values(CLAVE_PRECIO), ...Object.values(CLAVE_COM), ...OTRAS]
 
 /** Los de la prueba que se habló: refrescante $7.000 y cremoso $9.000, comisión $1.800 y $2.300. El Grande lo pones tú. */
 const SUGERIDOS: Record<string, number> = {
   CALLE_PRECIO_NORMAL: 7000, CALLE_PRECIO_CREMOSO: 9000, CALLE_COM_NORMAL: 1800, CALLE_COM_CREMOSO: 2300,
-  CALLE_COM_COMBO: 1500, CALLE_PASAJE: 7800, CALLE_MINIMO_PASAJE: 12, CALLE_BUENO: 25, CALLE_REGULAR: 15,
+  CALLE_COM_COMBO: 1500, CALLE_PASAJE: 7800, CALLE_PASAJE_DUENO: 3800, CALLE_MINIMO_PASAJE: 12, CALLE_BUENO: 25, CALLE_REGULAR: 15,
 }
 
 function desde(params: Param[]): Record<string, string> {
@@ -60,9 +60,10 @@ export function PlanCalle({ params, productos, onGuardar }: {
     const ps = productos.filter(p => p.activo && p.tipo === t)
     if (!ps.length) return null
     const precio = n(CLAVE_PRECIO[t]) || Math.round(ps.reduce((a, p) => a + p.precio, 0) / ps.length)
+    const empaque = t === 'CERVEZA' ? 0 : aEntero(params.find(p => p.clave === 'COSTO_EMPAQUE')?.valor ?? '')
     const costo = Math.round(ps.reduce((a, p) => a + p.costo, 0) / ps.length)
     if (costo <= 0) return { precio, queda: null as number | null }
-    return { precio, queda: precio - costo - n(CLAVE_COM[t]) }
+    return { precio, queda: precio - costo - empaque - n(CLAVE_COM[t]) }
   }
 
   const guardar = async () => {
@@ -128,11 +129,15 @@ export function PlanCalle({ params, productos, onGuardar }: {
       <div className="list">
         <h3>Pasajes</h3>
         <p className="ayuda">
-          Se le devuelve el pasaje si vende menos del mínimo, o siempre en una salida de prueba que tú marcas, y va solo en su
-          próximo pago (Equipo → «Ya le pagué») y en su cierre del día. Si vende más, ya le queda en la comisión.
+          Lo que le devuelves de pasaje va solo en su próximo pago (Equipo → «Ya le pagué») y en su cierre del día. Si le das
+          la plata en la mano, anótala en Equipo → «Le presté plata» y se descuenta sola: así sale de Mi plata y no se le
+          paga dos veces.
         </p>
         {campo('CALLE_PASAJE', 'Lo que cuesta ir y volver', true, 'Ida y vuelta. Es solo lo que se sugiere al cerrar la salida.')}
-        {campo('CALLE_MINIMO_PASAJE', 'Mínimo para que no se le devuelva', false, 'Granizados en la salida.')}
+        {campo('CALLE_PASAJE_DUENO', 'Lo que pones tú en cada salida', true,
+          'Por ejemplo la ida ($3.800): se le devuelve en cada salida, venda lo que venda, y el resto del pasaje es suyo. Con $0 vale el mínimo de abajo.')}
+        {campo('CALLE_MINIMO_PASAJE', 'Mínimo para que no se le devuelva', false,
+          'Solo si no pones tu parte arriba: si vende menos de esto en la salida se le devuelve todo el pasaje.')}
       </div>
 
       <div className="list">

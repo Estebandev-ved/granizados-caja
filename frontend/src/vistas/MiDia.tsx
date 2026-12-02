@@ -179,7 +179,11 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
                 <>
                   <p className="mut" style={{ margin: '10px 0 2px', fontWeight: 700 }}>Saliendo a vender a la calle</p>
                   <FilasTarifas t={tarifasCalle} promo="Vendido en combo (cualquiera)" />
-                  {calle.minimoPasaje > 0 && (
+                  {calle.pasajeDueno > 0 ? (
+                    <p className="mut" style={{ margin: '6px 0 0' }}>
+                      En cada salida el dueño te pone {pesos(calle.pasajeDueno)} del pasaje, y se te devuelve con tu pago.
+                    </p>
+                  ) : calle.minimoPasaje > 0 && (
                     <p className="mut" style={{ margin: '6px 0 0' }}>
                       Si en una salida vendes menos de {calle.minimoPasaje}, se te devuelve el pasaje con tu pago.
                     </p>

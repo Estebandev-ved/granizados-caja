@@ -489,6 +489,8 @@ export interface CalleConfig {
   /** Granizados en 4 horas para que un lugar sea bueno / regular. */
   bueno: number
   regular: number
+  /** Lo que el dueño pone del pasaje en cada salida de un trabajador (0 = vale el mínimo). */
+  pasajeDueno: number
 }
 
 export type VeredictoLugar = 'BUENO' | 'REGULAR' | 'MALO' | 'SIN_DATOS'

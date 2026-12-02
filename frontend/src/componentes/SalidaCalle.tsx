@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { EMOJI_VEREDICTO, duracion, resumirSalida, TEXTO_VEREDICTO, ubicacion, type ResumenSalida, type SalidaAbierta } from '../calle'
+import { EMOJI_VEREDICTO, duracion, pasajeADevolver, resumirSalida, TEXTO_VEREDICTO, ubicacion, type ResumenSalida, type SalidaAbierta } from '../calle'
 import { nuevoUid } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
 import type { CalleConfig, LugarSimple, TipoAlerta } from '../tipos'
@@ -162,7 +162,8 @@ function TerminarSalida({ salida, calle, trabajador, onTerminar }: {
   const yaPuesto = useRef(false)
   const [ahora] = useState(Date.now)
   const unidades = salida.ventas.reduce((a, v) => a + v.cantidad, 0)
-  const devuelven = trabajador && (salida.prueba || unidades < calle.minimoPasaje)
+  const gastado = Number(pasaje || 0)
+  const devuelven = pasajeADevolver(salida.prueba, unidades, gastado > 0 ? gastado : calle.pasaje, calle, trabajador)
   const texto = incidentes.join(', ').slice(0, 80)
   return (
     <form onSubmit={e => {
@@ -176,7 +177,13 @@ function TerminarSalida({ salida, calle, trabajador, onTerminar }: {
       <div className="campo">
         <label htmlFor="pasaje">¿Cuánto gastaste en pasajes (ida y vuelta)?</label>
         <CampoNumero id="pasaje" miles autoFocus value={pasaje} onCambio={setPasaje} placeholder="Ej. 7.800" />
-        {devuelven && <small className="mut">Como {salida.prueba ? 'fue una salida de prueba' : 'vendiste menos de ' + calle.minimoPasaje}, se te devuelve el pasaje con tu pago.</small>}
+        {devuelven > 0 && (
+          <small className="mut">
+            {salida.prueba ? 'Como fue una salida de prueba, se te devuelve el pasaje con tu pago.'
+              : calle.pasajeDueno > 0 ? `El dueño te pone ${pesos(devuelven)} del pasaje: se te devuelve con tu pago.`
+                : `Como vendiste menos de ${calle.minimoPasaje}, se te devuelve el pasaje con tu pago.`}
+          </small>
+        )}
       </div>
       <div className="campo">
         <label>¿Pasó algo?</label>

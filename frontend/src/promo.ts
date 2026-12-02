@@ -413,7 +413,7 @@ export const MARGEN_JUSTO = 15
  * ¿Te sale rentable la promo después de pagarle al trabajador? Se calcula por combo y en el peor caso: el combo
  * armado con los granizados que más te cuestan. Al trabajador se le cuenta su tarifa en promo (o la normal).
  */
-export function rentabilidad(promo: Promo, productos: readonly Producto[], tarifas: TarifasEquipo): Rentabilidad {
+export function rentabilidad(promo: Promo, productos: readonly Producto[], tarifas: TarifasEquipo, costoEmpaque = 0): Rentabilidad {
   const delTipo = productos.filter(p => p.activo && promo.tipos.includes(p.tipo))
   const mixta = esMixta(promo)
   const sirve = !mixta || daDescuento(promo, delTipo)
@@ -434,12 +434,14 @@ export function rentabilidad(promo: Promo, productos: readonly Producto[], tarif
   const tarifaNormal = (p: Producto) => (hayTarifas ? tarifas[p.tipo] : 0)
   const tarifaPromo = (p: Producto) => (hayTarifas && tarifas.PROMO > 0 ? tarifas.PROMO : tarifaNormal(p))
   const suma = (f: (x: { p: Producto; n: number }) => number) => receta.reduce((a, x) => a + f(x) * x.n, 0)
-  const producto = suma(x => x.p.costo)
+  // Logo y pitillo (`COSTO_EMPAQUE`) también cuestan en cada granizado, pero no en la cerveza
+  const costoReal = (p: Producto) => p.costo + (p.tipo === 'CERVEZA' ? 0 : costoEmpaque)
+  const producto = suma(x => costoReal(x.p))
   const trabajador = suma(x => tarifaPromo(x.p))
   const quedaTu = promo.precio - producto
   const quedaConTrabajador = quedaTu - trabajador
   const pct = promo.precio > 0 ? Math.round(quedaConTrabajador * 100 / promo.precio) : 0
-  const sueltos = suma(x => x.p.precio - x.p.costo - tarifaNormal(x.p))
+  const sueltos = suma(x => x.p.precio - costoReal(x.p) - tarifaNormal(x.p))
   const sugerido = Math.ceil((producto + trabajador) / 0.8 / 500) * 500
   const veredicto = sinCosto.length ? 'sin-datos' : quedaConTrabajador < 0 ? 'pierde' : pct < MARGEN_JUSTO ? 'justo' : 'bien'
   return { ...vacia, producto, trabajador, quedaTu, quedaConTrabajador, pct, sueltos, sugerido, veredicto }

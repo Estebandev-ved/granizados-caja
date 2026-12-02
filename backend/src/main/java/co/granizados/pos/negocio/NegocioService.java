@@ -52,6 +52,7 @@ public class NegocioService {
             new Ajuste("CALLE_COM_CERVEZA", "0", "Comisión por cerveza vendida en la calle. 0 = la de siempre"),
             new Ajuste("CALLE_COM_COMBO", "0", "Comisión por granizado vendido en combo en la calle. 0 = la de cada tipo"),
             new Ajuste("CALLE_PASAJE", "0", "Lo que cuesta ir y volver (pasajes) de un trabajador, para sugerir cuánto devolverle"),
+            new Ajuste("CALLE_PASAJE_DUENO", "0", "Lo que pones tú del pasaje en cada salida de un trabajador (ej. la ida). 0 = se devuelve todo solo si vende menos del mínimo"),
             new Ajuste("CALLE_MINIMO_PASAJE", "12", "Si en una salida vende menos que esto, se le devuelve el pasaje"),
             new Ajuste("CALLE_BUENO", "25", "Granizados en 4 horas para que un lugar sea bueno"),
             new Ajuste("CALLE_REGULAR", "15", "Granizados en 4 horas para que un lugar sea regular (menos que esto es malo)"));

@@ -72,14 +72,28 @@ export function veredicto(ritmo4h: number | null, calle: Pick<CalleConfig, 'buen
   return ritmo4h >= calle.regular ? 'REGULAR' : 'MALO'
 }
 
+/**
+ * Lo que se le devuelve de pasaje a un trabajador (misma cuenta que el servidor, `SalidaCalle.pasajeADevolver`): todo en
+ * una salida de prueba; si el dueño puso una parte fija (`pasajeDueno`), esa parte en cada salida; si no, todo cuando
+ * vende menos del mínimo. El pasaje del dueño es suyo.
+ */
+export function pasajeADevolver(prueba: boolean, unidades: number, pasaje: number, calle: CalleConfig, trabajador: boolean): number {
+  if (!trabajador) return 0
+  if (prueba) return pasaje
+  if (calle.pasajeDueno > 0) return Math.min(pasaje, calle.pasajeDueno)
+  return unidades < calle.minimoPasaje ? pasaje : 0
+}
+
 /** Misma cuenta que hace el servidor, con lo que este celular alcanzó a anotar. */
 export function resumirSalida(s: SalidaAbierta, ahora: number, pasaje: number, calle: CalleConfig, trabajador: boolean): ResumenSalida {
   const unidades = s.ventas.reduce((a, v) => a + v.cantidad, 0)
   const total = s.ventas.reduce((a, v) => a + v.total, 0)
   const horas = Math.round(Math.max(0, ahora - s.inicio) / 36000) / 100 // dos decimales de hora
   const ritmo4h = horas >= 1 ? Math.round(unidades * 4 / horas) : null
-  const devolver = trabajador && (s.prueba || unidades < calle.minimoPasaje)
-  return { unidades, total, horas, ritmo4h, veredicto: veredicto(ritmo4h, calle), pasajeADevolver: devolver ? pasaje : 0 }
+  return {
+    unidades, total, horas, ritmo4h, veredicto: veredicto(ritmo4h, calle),
+    pasajeADevolver: pasajeADevolver(s.prueba, unidades, pasaje, calle, trabajador),
+  }
 }
 
 /** «1 h 20 min» / «35 min». */

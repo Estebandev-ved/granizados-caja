@@ -174,6 +174,39 @@ class CalleTest extends PruebaIntegracion {
     }
 
     @Test
+    void conElPasajeDelDuenoSeLeDevuelveSoloEsaParteVendaLoQueVenda() throws Exception {
+        prender();
+        jdbc.update("update config set valor = '3800' where clave = 'CALLE_PASAJE_DUENO'");
+        var juan = equipo.crear(new NuevoVendedor("Juan", "1111", 10));
+        String token = entrar("1111");
+        // Vendió de sobra (más del mínimo): igual el dueño pone su parte, y el resto del pasaje es de él
+        salida(token, "bien", "La Kurva", "2026-09-25T13:00:00Z");
+        vender(token, "b1", 20, null, "bien", "2026-09-25T14:00:00Z");
+        mvc.perform(con(token, post("/api/calle/salidas/bien/terminar")).content("{\"fin\":\"2026-09-25T16:00:00Z\",\"pasaje\":7800}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pasajeADevolver").value(3800));
+        // Gastó menos que la parte del dueño: solo se le devuelve lo que gastó
+        salida(token, "poco", "Parque del Periodista", "2026-09-25T17:00:00Z");
+        vender(token, "p1", 3, null, "poco", "2026-09-25T18:00:00Z");
+        mvc.perform(con(token, post("/api/calle/salidas/poco/terminar")).content("{\"fin\":\"2026-09-25T19:00:00Z\",\"pasaje\":3000}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pasajeADevolver").value(3000));
+
+        var hoy = equipo.hoy();
+        assertThat(equipo.liquidar(hoy, hoy).getFirst().pasajes()).isEqualTo(3800 + 3000);
+        assertThat(equipo.cuenta(juan.id()).pendiente().pasajes()).isEqualTo(6800);
+    }
+
+    @Test
+    void sinElPasajeDelDuenoSigueValiendoElMinimo() throws Exception {
+        prender();
+        equipo.crear(new NuevoVendedor("Juan", "1111", 10));
+        String token = entrar("1111");
+        salida(token, "bien", "La Kurva", "2026-09-25T13:00:00Z");
+        vender(token, "b1", 20, null, "bien", "2026-09-25T14:00:00Z");
+        mvc.perform(con(token, post("/api/calle/salidas/bien/terminar")).content("{\"fin\":\"2026-09-25T16:00:00Z\",\"pasaje\":7800}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pasajeADevolver").value(0));
+    }
+
+    @Test
     void elPasajeQueSeLeDevuelveVaEnSuPagoYEnSuCierreDelDia() throws Exception {
         prender();
         var juan = equipo.crear(new NuevoVendedor("Juan", "1111", 10));

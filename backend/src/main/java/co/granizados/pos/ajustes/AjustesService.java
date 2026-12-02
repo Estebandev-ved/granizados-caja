@@ -94,7 +94,7 @@ public class AjustesService {
             }
             case "CALLE_PRECIO_NORMAL", "CALLE_PRECIO_CREMOSO", "CALLE_PRECIO_GRANDE", "CALLE_PRECIO_CERVEZA",
                  "CALLE_COM_NORMAL", "CALLE_COM_CREMOSO", "CALLE_COM_GRANDE", "CALLE_COM_CERVEZA", "CALLE_COM_COMBO",
-                 "CALLE_PASAJE", "CALLE_MINIMO_PASAJE", "CALLE_BUENO", "CALLE_REGULAR" -> {
+                 "CALLE_PASAJE", "CALLE_PASAJE_DUENO", "CALLE_MINIMO_PASAJE", "CALLE_BUENO", "CALLE_REGULAR" -> {
                 if (!valor.matches("\\d{1,7}")) {
                     throw new IllegalArgumentException(clave + " es un número sin decimales ni letras. 0 usa el de siempre");
                 }

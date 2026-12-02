@@ -55,7 +55,7 @@ type SeccionId = 'sabores' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' 
 const CLAVES: Record<'metas' | 'comisiones' | 'pedido' | 'cobros' | 'promo' | 'calle' | 'empaque', string[]> = {
   empaque: ['COSTO_EMPAQUE'],
   promo: ['PROMO'],
-  calle: ['CALLE_ACTIVO', 'CALLE_PRECIO_NORMAL', 'CALLE_PRECIO_CREMOSO', 'CALLE_PRECIO_GRANDE', 'CALLE_PRECIO_CERVEZA', 'CALLE_COM_NORMAL', 'CALLE_COM_CREMOSO', 'CALLE_COM_GRANDE', 'CALLE_COM_CERVEZA', 'CALLE_COM_COMBO', 'CALLE_PASAJE', 'CALLE_MINIMO_PASAJE', 'CALLE_BUENO', 'CALLE_REGULAR'],
+  calle: ['CALLE_ACTIVO', 'CALLE_PRECIO_NORMAL', 'CALLE_PRECIO_CREMOSO', 'CALLE_PRECIO_GRANDE', 'CALLE_PRECIO_CERVEZA', 'CALLE_COM_NORMAL', 'CALLE_COM_CREMOSO', 'CALLE_COM_GRANDE', 'CALLE_COM_CERVEZA', 'CALLE_COM_COMBO', 'CALLE_PASAJE', 'CALLE_PASAJE_DUENO', 'CALLE_MINIMO_PASAJE', 'CALLE_BUENO', 'CALLE_REGULAR'],
   metas: ['META_DIARIA', 'META_EQUIPO', 'PREMIO_EQUIPO'],
   comisiones: ['COMISION_NORMAL', 'COMISION_CREMOSO', 'COMISION_GRANDE', 'COMISION_CERVEZA', 'COMISION_PROMO', 'PREMIOS_ESCALONES', 'PREMIO_REBAJA_PROMO', 'GRANIZADOS_GRATIS'],
   pedido: ['NOMBRE', 'PROVEEDOR_WHATSAPP', 'DIAS_COBERTURA', 'DIAS_HISTORIAL'],
@@ -305,7 +305,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       {cuerpo}
 
       <Sheet abierto={!!panel} onCerrar={() => setPanel(null)}>
-        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
+        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
         {panel?.tipo === 'param' && <FormParam param={panel.param} onGuardar={guardarParam} />}
         {panel?.tipo === 'perfil' && <PerfilAjustes actual={perfilActual} onGuardar={guardarPerfil} />}
       </Sheet>
@@ -323,8 +323,10 @@ function Entrada({ icono, titulo, detalle, onClick }: { icono: string; titulo: s
   )
 }
 
-function FormProducto({ producto, onGuardar, onEliminar }: {
+function FormProducto({ producto, costoEmpaque, onGuardar, onEliminar }: {
   producto: Producto | null
+  /** Logo y pitillo por granizado: se suman al costo al vender (no a la cerveza). */
+  costoEmpaque: number
   onGuardar: (id: number | null, d: DatosProducto) => void
   onEliminar: (p: Producto) => void
 }) {
@@ -344,7 +346,7 @@ function FormProducto({ producto, onGuardar, onEliminar }: {
   const p = aEntero(precio)
   const c = aEntero(costo)
   const valido = sabor.trim().length > 0 && p > 0 // un precio vacío o en 0 no es un precio
-  const margen = p - c
+  const margen = p - c - (tipo === 'CERVEZA' ? 0 : costoEmpaque)
   return (
     <form onSubmit={e => {
       e.preventDefault()
@@ -380,7 +382,8 @@ function FormProducto({ producto, onGuardar, onEliminar }: {
       </div>
       {p > 0 && (
         <p className={margen < 0 ? 'aviso' : 'mut'} style={{ marginTop: -4 }}>
-          {margen < 0 ? 'Ojo: vendes por debajo del costo (' + pesos(margen) + ' por vaso)' : 'Ganas ' + pesos(margen) + ' por vaso'}
+          {margen < 0 ? 'Ojo: vendes por debajo del costo (' + pesos(margen) + ' por vaso)'
+            : 'Ganas ' + pesos(margen) + ' por vaso' + (costoEmpaque > 0 && tipo !== 'CERVEZA' ? ' (ya sin logo y pitillo)' : '')}
         </p>
       )}
       <div className="campo">

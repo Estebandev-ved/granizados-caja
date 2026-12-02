@@ -11,7 +11,9 @@ import java.util.Map;
  * Le llega a todos los celulares en `Estado.calle`: el trabajador solo lo aplica mientras tiene una salida abierta.
  */
 public record CalleConfig(boolean activo, Map<TipoProducto, Long> precios, Map<TipoProducto, Long> comisiones,
-                          long combo, long pasaje, int minimoPasaje, int bueno, int regular) {
+                          long combo, long pasaje, int minimoPasaje, int bueno, int regular,
+                          /** Lo que el dueño pone del pasaje en cada salida de un trabajador (0 = vale el mínimo). */
+                          long pasajeDueno) {
 
     public static CalleConfig leer(Map<String, String> cfg) {
         Map<TipoProducto, Long> precios = new EnumMap<>(TipoProducto.class);
@@ -23,7 +25,7 @@ public record CalleConfig(boolean activo, Map<TipoProducto, Long> precios, Map<T
         return new CalleConfig("1".equals(cfg.getOrDefault("CALLE_ACTIVO", "0").trim()), precios, comisiones,
                 AjustesService.entero(cfg, "CALLE_COM_COMBO", 0), AjustesService.entero(cfg, "CALLE_PASAJE", 0),
                 AjustesService.entero(cfg, "CALLE_MINIMO_PASAJE", 12), AjustesService.entero(cfg, "CALLE_BUENO", 25),
-                AjustesService.entero(cfg, "CALLE_REGULAR", 15));
+                AjustesService.entero(cfg, "CALLE_REGULAR", 15), AjustesService.entero(cfg, "CALLE_PASAJE_DUENO", 0));
     }
 
     /** Lo que cuesta ese tipo en la calle; si no se puso precio, el de siempre. */

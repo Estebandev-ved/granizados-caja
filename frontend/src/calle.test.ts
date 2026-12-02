@@ -6,7 +6,7 @@ const calle: CalleConfig = {
   activo: true,
   precios: { NORMAL: 7000, CREMOSO: 9000, GRANDE: 0, CERVEZA: 0 },
   comisiones: { NORMAL: 1800, CREMOSO: 2300, GRANDE: 0, CERVEZA: 0 },
-  combo: 1500, pasaje: 7800, minimoPasaje: 12, bueno: 25, regular: 15,
+  combo: 1500, pasaje: 7800, minimoPasaje: 12, bueno: 25, regular: 15, pasajeDueno: 0,
 }
 
 const prod = (id: number, tipo: Producto['tipo'], precio: number) =>
@@ -86,6 +86,18 @@ describe('cuentas de una salida', () => {
   it('una salida de prueba devuelve el pasaje completo aunque venda bien', () => {
     const r = resumirSalida(salida([{ uid: 'a', cantidad: 30, total: 210000 }], true), 4 * H, 7800, calle, true)
     expect(r.pasajeADevolver).toBe(7800)
+  })
+
+  it('si el dueño pone su parte del pasaje, se devuelve esa parte en cada salida (venda lo que venda)', () => {
+    const conParte = { ...calle, pasajeDueno: 3800 }
+    const bien = resumirSalida(salida([{ uid: 'a', cantidad: 25, total: 175000 }]), 4 * H, 7800, conParte, true)
+    expect(bien.pasajeADevolver).toBe(3800)
+    // gastó menos que su parte: solo lo que gastó
+    const poco = resumirSalida(salida([{ uid: 'a', cantidad: 2, total: 14000 }]), 4 * H, 3000, conParte, true)
+    expect(poco.pasajeADevolver).toBe(3000)
+    // una salida de prueba sigue devolviendo todo, y el dueño no se devuelve a sí mismo
+    expect(resumirSalida(salida([{ uid: 'a', cantidad: 25, total: 175000 }], true), 4 * H, 7800, conParte, true).pasajeADevolver).toBe(7800)
+    expect(resumirSalida(salida([{ uid: 'a', cantidad: 25, total: 175000 }]), 4 * H, 7800, conParte, false).pasajeADevolver).toBe(0)
   })
 
   it('con menos de una hora no hay veredicto', () => {

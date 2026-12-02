@@ -50,6 +50,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
 }) {
   const promos = leerPromos(valor)
   const tarifas = tarifasDe(params)
+  const costoEmpaque = aEntero(params.find(p => p.clave === 'COSTO_EMPAQUE')?.valor ?? '')
   // null = cerrado; -1 = una nueva; si no, la posición de la que se edita
   const [editando, setEditando] = useState<number | null>(null)
 
@@ -68,7 +69,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
       <div className="list">
         <h3><Icono nombre="ticket" /> Promociones</h3>
         {promos.map((p, i) => {
-          const r = rentabilidad(p, productos, tarifas)
+          const r = rentabilidad(p, productos, tarifas, costoEmpaque)
           const vigente = promoVigente(p)
           return (
             <div className="config-fila clic" key={i} onClick={() => setEditando(i)}>
@@ -97,7 +98,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
         {editando !== null && (
           <FormPromo
             inicial={editando >= 0 ? promos[editando] : { ...PROMO_INICIAL, activa: true, soloHoy: false }}
-            nueva={editando < 0} productos={productos} tarifas={tarifas}
+            nueva={editando < 0} productos={productos} tarifas={tarifas} costoEmpaque={costoEmpaque}
             onGuardar={p => {
               const lista = editando >= 0 ? promos.map((x, i) => (i === editando ? p : x)) : [...promos, p]
               void guardarLista(lista, p.activa ? '✓ Promo ' + nombrePromo(p, pesos) + ' guardada' : '✓ Promo guardada, apagada')
@@ -109,11 +110,13 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
   )
 }
 
-function FormPromo({ inicial, nueva, productos, tarifas, onGuardar, onQuitar }: {
+function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar, onQuitar }: {
   inicial: Promo
   nueva: boolean
   productos: Producto[]
   tarifas: TarifasEquipo
+  /** Logo y pitillo por granizado (`COSTO_EMPAQUE`): también cuestan en cada uno del combo. */
+  costoEmpaque: number
   onGuardar: (p: Promo) => void
   onQuitar?: () => void
 }) {
@@ -213,7 +216,7 @@ function FormPromo({ inicial, nueva, productos, tarifas, onGuardar, onQuitar }: 
         )}
       </div>
 
-      {valido && <Calculo r={rentabilidad(armar(), productos, tarifas)} cantidad={n} />}
+      {valido && <Calculo r={rentabilidad(armar(), productos, tarifas, costoEmpaque)} cantidad={n} />}
 
       <div className="campo">
         <label>Cuándo corre</label>

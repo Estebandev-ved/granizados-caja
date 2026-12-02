@@ -166,6 +166,19 @@ describe('varias promos a la vez', () => {
     expect(caro.sugerido).toBe(15000)
   })
 
+  it('cuenta el logo y el pitillo de cada granizado del combo (y no de la cerveza)', () => {
+    const tarifas = { NORMAL: 1000, CREMOSO: 1500, GRANDE: 2000, CERVEZA: 0, PROMO: 0 }
+    const sin = rentabilidad(refrescantes, [normal(1, 'Smirnoff')], tarifas)
+    const con = rentabilidad(refrescantes, [normal(1, 'Smirnoff')], tarifas, 215)
+    // 3 granizados × $215 de logo y pitillo
+    expect(sin.quedaConTrabajador - con.quedaConTrabajador).toBe(645)
+    expect(con.producto - sin.producto).toBe(645)
+    const cerveza = { ...normal(2, 'Poker'), tipo: 'CERVEZA' as const }
+    const sinCerveza = rentabilidad({ ...refrescantes, tipos: ['CERVEZA'] }, [cerveza], tarifas)
+    const conCerveza = rentabilidad({ ...refrescantes, tipos: ['CERVEZA'] }, [cerveza], tarifas, 215)
+    expect(conCerveza.producto).toBe(sinCerveza.producto)
+  })
+
   it('avisa cuando el combo no le hace descuento a un producto o le falta el costo', () => {
     const tarifas = { NORMAL: 0, CREMOSO: 0, GRANDE: 0, CERVEZA: 0, PROMO: 0 }
     const r = rentabilidad(cremosos, [cremoso(1, 'Mora', 7000), cremoso(2, 'Piña', 8000)], tarifas)

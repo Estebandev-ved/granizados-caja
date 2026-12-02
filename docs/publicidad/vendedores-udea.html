@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Jakarta"; src: url("../../frontend/src/assets/fuentes/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Inter"; src: url("../../frontend/src/assets/fuentes/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body {
+    font-family: "Inter", sans-serif; color: #fff;
+    background: radial-gradient(circle at 85% 8%, #ff4fa3 0, transparent 38%),
+                radial-gradient(circle at 5% 70%, #7c3aed 0, transparent 45%),
+                radial-gradient(circle at 100% 100%, #ff8a00 0, transparent 40%),
+                #1a0b2e;
+    padding: 64px 76px; position: relative; display: flex; flex-direction: column;
+  }
+  .burbuja { position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); }
+  .marca { font-family: "Jakarta"; font-weight: 800; font-size: 30px; letter-spacing: 6px; text-transform: uppercase; display: flex; align-items: center; gap: 16px; }
+  .marca .chip { font-size: 22px; letter-spacing: 2px; background: #fff; color: #1a0b2e; padding: 6px 16px; border-radius: 40px; }
+  h1 { font-family: "Jakarta"; font-weight: 800; font-size: 104px; line-height: .95; margin-top: 36px; letter-spacing: -3px; }
+  h1 span { background: linear-gradient(90deg, #ffd166, #ff4fa3); -webkit-background-clip: text; color: transparent; }
+  .sub { font-size: 33px; line-height: 1.3; margin-top: 22px; opacity: .92; max-width: 860px; }
+  .sub b { color: #ffd166; }
+  .comisiones { display: flex; gap: 26px; margin-top: 38px; }
+  .tarjeta { flex: 1; background: #fff; color: #1a0b2e; border-radius: 34px; padding: 24px 34px; }
+  .tarjeta .monto { font-family: "Jakarta"; font-weight: 800; font-size: 78px; letter-spacing: -2px; color: #d61f7a; }
+  .tarjeta .que { font-size: 27px; font-weight: 600; margin-top: 2px; }
+  .bono { margin-top: 20px; background: linear-gradient(90deg, #ffd166, #ff8a00); color: #1a0b2e; border-radius: 26px; padding: 22px 34px; font-size: 31px; font-weight: 700; }
+  .lista { margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 30px; font-size: 27px; line-height: 1.25; }
+  .lista div { display: flex; gap: 14px; align-items: flex-start; }
+  .lista i { font-style: normal; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #ff4fa3; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+  .dato { margin-top: 30px; font-size: 26px; opacity: .85; border-top: 2px solid rgba(255,255,255,.18); padding-top: 26px; }
+  .dato b { color: #ffd166; }
+  .cta { margin-top: auto; display: flex; gap: 30px; justify-content: space-between; align-items: flex-end; }
+  .cta .boton { font-family: "Jakarta"; font-weight: 800; font-size: 40px; white-space: nowrap; background: #25d366; color: #0b3d1f; padding: 22px 38px; border-radius: 60px; }
+  .cta .nota { font-size: 21px; opacity: .7; text-align: right; line-height: 1.4; }
+</style>
+</head>
+<body>
+  <div class="burbuja" style="width:260px;height:260px;right:-60px;top:330px"></div>
+  <div class="burbuja" style="width:120px;height:120px;right:150px;top:250px"></div>
+
+  <div class="marca">🍹 Dopamina Cocktails <span class="chip">UdeA</span></div>
+
+  <h1>¡Buscamos<br><span>vendedores!</span></h1>
+  <p class="sub">Estamos creciendo en la UdeA y <b>necesitamos tu apoyo</b>. Vende granizados en tus tiempos libres y gana por cada uno.</p>
+
+  <div class="comisiones">
+    <div class="tarjeta"><div class="monto">$1.800</div><div class="que">por cada granizado refrescante</div></div>
+    <div class="tarjeta"><div class="monto">$2.300</div><div class="que">por cada granizado cremoso</div></div>
+  </div>
+  <div class="bono">➕ Bonos extra los días que vendes más de lo normal</div>
+
+  <div class="lista">
+    <div><i>✓</i>Horario flexible, entre clases</div>
+    <div><i>✓</i>No pones plata: te damos el producto</div>
+    <div><i>✓</i>Te pagamos diario, semanal o quincenal</div>
+    <div><i>✓</i>Ves en la app lo que llevas ganado</div>
+  </div>
+
+  <p class="dato">Ya van <b>más de 850 granizados</b> vendidos en la UdeA desde septiembre. ¡Ven a crecer con nosotros!</p>
+
+  <div class="cta">
+    <div class="boton">Escríbenos al interno 💬</div>
+    <div class="nota">Solo mayores de edad.<br>Lo que ganas depende de lo que vendas.</div>
+  </div>
+</body>
+</html>

@@ -311,7 +311,7 @@ public class CalleService {
         st.veredicto = veredicto(st.ritmo4h, cfg);
         st.pasaje = s.getPasaje();
         // Al trabajador se le devuelve el pasaje en una salida de prueba o si vendió menos del mínimo; el del dueño es suyo
-        st.pasajeADevolver = s.pasajeADevolver(st.unidades, cfg.minimoPasaje());
+        st.pasajeADevolver = s.pasajeADevolver(st.unidades, cfg.minimoPasaje(), cfg.pasajeDueno());
         long costoPasaje = s.getVendedorId() == null ? s.getPasaje() : st.pasajeADevolver;
         st.meDeja = st.total - st.costo - st.comision - costoPasaje;
         return st;

@@ -520,14 +520,16 @@ public class EquipoService {
     }
 
     /**
-     * Los pasajes que se devuelven por las salidas cerradas en el rango: las de prueba y las que vendieron menos del
-     * mínimo (`CALLE_MINIMO_PASAJE`), con la misma cuenta del resumen de la calle. Las de antes de V44 se devolvieron a mano.
+     * Los pasajes que se devuelven por las salidas cerradas en el rango: las de prueba, la parte que pone el dueño en cada
+     * salida (`CALLE_PASAJE_DUENO`) o, sin esa parte, las que vendieron menos del mínimo (`CALLE_MINIMO_PASAJE`), con la
+     * misma cuenta del resumen de la calle. Las de antes de V44 se devolvieron a mano.
      */
     private List<Pasaje> pasajesEntre(Instant desde, Instant hasta) {
         List<SalidaCalle> cerradas = salidas.findByFinGreaterThanEqualAndFinLessThan(desde, hasta).stream()
                 .filter(s -> s.getVendedorId() != null && s.isPasajeEnPago() && s.getPasaje() > 0).toList();
         if (cerradas.isEmpty()) return List.of();
-        int minimo = CalleConfig.leer(ajustes.mapa()).minimoPasaje();
+        CalleConfig calle = CalleConfig.leer(ajustes.mapa());
+        int minimo = calle.minimoPasaje();
         Instant primera = cerradas.stream().map(SalidaCalle::getInicio).min(Instant::compareTo).orElseThrow();
         Instant ultima = cerradas.stream().map(SalidaCalle::getFin).max(Instant::compareTo).orElseThrow();
         Map<String, Integer> unidades = new HashMap<>();
@@ -536,7 +538,7 @@ public class EquipoService {
         }
         List<Pasaje> lista = new ArrayList<>();
         for (SalidaCalle s : cerradas) {
-            long monto = s.pasajeADevolver(unidades.getOrDefault(s.getClientUid(), 0), minimo);
+            long monto = s.pasajeADevolver(unidades.getOrDefault(s.getClientUid(), 0), minimo, calle.pasajeDueno());
             if (monto > 0) lista.add(new Pasaje(s.getId(), s.getVendedorId(), s.getFin(), monto));
         }
         return lista;
