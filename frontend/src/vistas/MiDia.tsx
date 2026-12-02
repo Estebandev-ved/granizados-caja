@@ -15,7 +15,21 @@ import { NOMBRE_PAGO } from '../pagos'
 import { TerminosTrabajo } from '../componentes/TerminosTrabajo'
 import { ComprobanteDeVenta, useComprobantesPendientes } from '../componentes/FotoComprobante'
 import { MisNotas } from '../componentes/NotasTrabajador'
-import type { CierreTurno, Estado, FrecuenciaPago, NotaTrabajador, PagoEquipo, PrestamoEquipo, Terminos, VentaReciente } from '../tipos'
+import { tarifasEnCalle } from '../calle'
+import type { CierreTurno, Estado, FrecuenciaPago, NotaTrabajador, PagoEquipo, PrestamoEquipo, TarifasDia, Terminos, VentaReciente } from '../tipos'
+
+/** Las filas de lo que gana por cada tipo de granizado (solo los que tienen tarifa). */
+function FilasTarifas({ t, promo }: { t: TarifasDia; promo: string }) {
+  return (
+    <>
+      <div className="row"><span>Normal</span><b>{pesos(t.normal)}</b></div>
+      {t.cremoso > 0 && <div className="row"><span>Cremoso</span><b>{pesos(t.cremoso)}</b></div>}
+      {t.grande > 0 && <div className="row"><span>Grande</span><b>{pesos(t.grande)}</b></div>}
+      {t.cerveza > 0 && <div className="row"><span>Cerveza</span><b>{pesos(t.cerveza)}</b></div>}
+      {t.promo > 0 && <div className="row"><span>{promo}</span><b>{pesos(t.promo)}</b></div>}
+    </>
+  )
+}
 
 /** El día de un trabajador: lo suyo y nada más (sin costos, ganancia ni lo de los demás). */
 export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisar, notas, onNotaLeida }: {
@@ -49,6 +63,13 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
   const [prestamos, setPrestamos] = useState<PrestamoEquipo[]>([])
   const prestado = prestamos.reduce((a, p) => a + p.monto, 0)
   const fotosEsperando = useComprobantesPendientes()
+  // Con el plan de la calle prendido, lo que gana en una salida es otro: se le muestra aparte si cambia algo
+  const calle = estado.calle
+  const tarifasCalle = tarifasEnCalle(premios?.tarifas ?? null, calle, true)
+  const enLaCalle = !!(calle?.activo && premios?.tarifas && tarifasCalle && premios.tarifas.porcentaje === null
+    && (tarifasCalle.normal !== premios.tarifas.normal || tarifasCalle.cremoso !== premios.tarifas.cremoso
+      || tarifasCalle.grande !== premios.tarifas.grande || tarifasCalle.cerveza !== premios.tarifas.cerveza
+      || tarifasCalle.promo !== premios.tarifas.promo))
 
   useEffect(() => {
     let vivo = true
@@ -152,11 +173,19 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
             <p className="mut" style={{ margin: 0 }}>Ganas el {premios.tarifas.porcentaje}% de lo que vendes.</p>
           ) : (
             <>
-              <div className="row"><span>Normal</span><b>{pesos(premios.tarifas.normal)}</b></div>
-              {premios.tarifas.cremoso > 0 && <div className="row"><span>Cremoso</span><b>{pesos(premios.tarifas.cremoso)}</b></div>}
-              {premios.tarifas.grande > 0 && <div className="row"><span>Grande</span><b>{pesos(premios.tarifas.grande)}</b></div>}
-              {premios.tarifas.cerveza > 0 && <div className="row"><span>Cerveza</span><b>{pesos(premios.tarifas.cerveza)}</b></div>}
-              {premios.tarifas.promo > 0 && <div className="row"><span>Vendido en promo (cualquiera)</span><b>{pesos(premios.tarifas.promo)}</b></div>}
+              {enLaCalle && <p className="mut" style={{ margin: '0 0 2px', fontWeight: 700 }}>En la universidad</p>}
+              <FilasTarifas t={premios.tarifas} promo="Vendido en promo (cualquiera)" />
+              {enLaCalle && (
+                <>
+                  <p className="mut" style={{ margin: '10px 0 2px', fontWeight: 700 }}>Saliendo a vender a la calle</p>
+                  <FilasTarifas t={tarifasCalle} promo="Vendido en combo (cualquiera)" />
+                  {calle.minimoPasaje > 0 && (
+                    <p className="mut" style={{ margin: '6px 0 0' }}>
+                      Si en una salida vendes menos de {calle.minimoPasaje}, se te devuelve el pasaje con tu pago.
+                    </p>
+                  )}
+                </>
+              )}
             </>
           )}
           {(premios.tarifas.promo > 0 || premios.tarifas.rebajaPromo > 0) && (
