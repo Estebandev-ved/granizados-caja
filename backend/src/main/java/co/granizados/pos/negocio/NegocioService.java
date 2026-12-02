@@ -36,6 +36,7 @@ public class NegocioService {
             new Ajuste("PAGO_BREB", "", "Tu llave Bre-B para que te paguen lo fiado"),
             new Ajuste("BONOS_AUTO", "1", "Bonos automáticos del equipo: 1 = la app arma los premios de cada trabajador, 0 = los pones a mano"),
             new Ajuste("BONOS_PARTE", "40", "Parte (%) de lo que deja cada granizado de más que se lleva el trabajador con los bonos automáticos"),
+            new Ajuste("COSTO_EMPAQUE", "0", "Lo que cuestan el logo y el pitillo de cada granizado, en pesos. Se suma al costo de cada venta"),
             new Ajuste("CAJA_BASE", "0", "Plata que dejas siempre en la caja para vueltos (se edita en Mi plata)"),
             new Ajuste("TOPES_GASTO", "", "Tope de gasto al mes por categoría (lo edita Hoy → Gastos del mes)"),
             new Ajuste("PERFIL", "", "Perfil del negocio (lo edita la bienvenida y Ajustes → Mi negocio)"),

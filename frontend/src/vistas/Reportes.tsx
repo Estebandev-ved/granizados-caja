@@ -62,6 +62,12 @@ export function Reportes({ avisar }: Props) {
       .catch(e => avisar(e instanceof ApiError ? e.message : 'No se pudo descargar'))
   }
 
+  const exportarCuentas = () => {
+    api.descargarCuentas(desde, hasta)
+      .then(() => avisar('✓ Cuentas descargadas'))
+      .catch(e => avisar(e instanceof ApiError ? e.message : 'No se pudo descargar'))
+  }
+
   const copiaDeTodo = () => {
     avisar('Armando la copia…')
     api.descargarRespaldo()
@@ -247,7 +253,9 @@ export function Reportes({ avisar }: Props) {
 
           {perfil.equipo && <HistorialEquipo desde={desde} hasta={hasta} />}
 
-          <button className="big ghost" onClick={exportar}>Descargar CSV</button>
+          <button className="big ghost" onClick={exportar}>Descargar CSV de ventas</button>
+          <button className="big ghost" onClick={exportarCuentas}>Descargar cuentas por semana</button>
+          <p className="mut" style={{ fontSize: 13 }}>Las cuentas traen, semana por semana, lo vendido, lo que costó, lo del equipo, los gastos, los pedidos y lo que te pagaste.</p>
         </>
         )
       })()}

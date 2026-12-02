@@ -23,7 +23,7 @@ const AYUDA: Record<TemaAyuda, { titulo: string; entradas: Entrada[] }> = {
   ] },
   reportes: { titulo: 'Reportes', entradas: [
     { titulo: 'Ver otro período', pasos: ['Escoge el rango arriba: semana, mes o fechas a tu medida.'] },
-    { titulo: 'Sacar el Excel', pasos: ['Toca «Descargar» para bajar el CSV con todas las ventas.'] },
+    { titulo: 'Sacar el Excel', pasos: ['Toca «Descargar CSV de ventas» para bajar todas las ventas, con quién vendió y su comisión.', 'Toca «Descargar cuentas por semana» para ver lo vendido, lo que costó, lo del equipo, los gastos, los pedidos y lo que te pagaste.'] },
   ] },
   ajustes: { titulo: 'Ajustes', entradas: [
     { titulo: 'Productos y precios', pasos: ['Entra a «Sabores y precios» para agregar, editar o apagar productos.'] },

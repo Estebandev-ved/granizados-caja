@@ -4,6 +4,9 @@ import co.granizados.pos.caja.ArqueoService;
 import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.fiado.Deuda;
 import co.granizados.pos.fiado.DeudaRepository;
+import co.granizados.pos.equipo.EquipoService;
+import co.granizados.pos.equipo.Vendedor;
+import co.granizados.pos.equipo.VendedorRepository;
 import co.granizados.pos.gasto.Gasto;
 import co.granizados.pos.gasto.GastoRepository;
 import co.granizados.pos.inventario.EntradaInventarioRepository;
@@ -116,11 +119,13 @@ public class ReporteService {
     private final IngresoRepository ingresosExtra;
     private final PedidoService pedidos;
     private final ArqueoService arqueos;
+    private final VendedorRepository vendedores;
     private final ZoneId zona;
 
     public ReporteService(VentaRepository ventas, DeudaRepository deudas, GastoRepository gastos,
                           EntradaInventarioRepository movimientos, IngresoRepository ingresosExtra, PedidoService pedidos,
-                          ArqueoService arqueos, Clock clock, AppProperties props) {
+                          ArqueoService arqueos, VendedorRepository vendedores, Clock clock, AppProperties props) {
+        this.vendedores = vendedores;
         this.ventas = ventas;
         this.deudas = deudas;
         this.gastos = gastos;
@@ -174,7 +179,12 @@ public class ReporteService {
 
         // "sep=;" en la primera línea: sin esto, Excel usa el separador de listas de Windows
         // (coma en inglés) y mete todo en una sola columna aunque el archivo use ";".
-        StringBuilder sb = new StringBuilder("sep=;\nfecha;hora;sabor;cantidad;precio;total;costo;metodo\n");
+        // Quién vendió, lo que ganó por esa venta y si fue en promo o en la calle: sin esto no se puede ver cuánto
+        // se lleva el equipo ni cómo rinde cada uno.
+        Map<Long, Vendedor> equipoPorId = new HashMap<>();
+        for (Vendedor v : vendedores.findAll()) equipoPorId.put(v.getId(), v);
+
+        StringBuilder sb = new StringBuilder("sep=;\nfecha;hora;sabor;cantidad;precio;total;costo;metodo;vendedor;comision;en_promo;en_calle\n");
         for (Venta v : lista) {
             var cuando = v.getCreadaEn().atZone(zona);
             sb.append(ISO.format(cuando.toLocalDate())).append(';')
@@ -187,7 +197,14 @@ public class ReporteService {
                     .append(switch (v.getMetodo()) { case EFECTIVO -> "Efectivo"; case NEQUI -> "Nequi"; case FIADO -> cobradas.contains(v.getClientUid()) ? "Fiado (cobrado)" : "Fiado (debe)"; case REGALO -> "Regalo";
                         case FALTANTE -> "Faltante de la carga (se le descuentan " + v.getCargoVendedor() + ")";
                         case CONSUMO -> v.getCargoVendedor() > 0 ? "Consumo del trabajador (se le descuentan " + v.getCargoVendedor() + ")" : "Consumo del trabajador (gratis)";
-                        case MIXTO -> "Mixto (efectivo " + v.efectivo() + " / Nequi " + v.nequi() + ")"; }).append('\n');
+                        case MIXTO -> "Mixto (efectivo " + v.efectivo() + " / Nequi " + v.nequi() + ")"; }).append(';');
+            Vendedor quien = v.getVendedorId() == null ? null : equipoPorId.get(v.getVendedorId());
+            // Un consumo o un faltante no gana comisión (se le descuenta, no se le paga)
+            long comision = quien == null || v.esDelTrabajador() ? 0 : EquipoService.comisionDe(v, quien);
+            sb.append(quien == null ? "Yo" : quien.getNombre().replace(';', ',')).append(';')
+                    .append(comision).append(';')
+                    .append(v.isEnPromo() ? "Sí" : "No").append(';')
+                    .append(v.getSalidaUid() == null || v.getSalidaUid().isBlank() ? "No" : "Sí").append('\n');
         }
         return sb.toString();
     }

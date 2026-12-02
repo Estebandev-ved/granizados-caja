@@ -20,8 +20,11 @@ public class ReporteController {
     private final ReporteService servicio;
     private final CierreMesService cierres;
     private final RespaldoService respaldo;
+    private final CuentasService cuentas;
 
-    public ReporteController(ReporteService servicio, CierreMesService cierres, RespaldoService respaldo) {
+    public ReporteController(ReporteService servicio, CierreMesService cierres, RespaldoService respaldo,
+                             CuentasService cuentas) {
+        this.cuentas = cuentas;
         this.servicio = servicio;
         this.cierres = cierres;
         this.respaldo = respaldo;
@@ -61,6 +64,18 @@ public class ReporteController {
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("ventas-" + desde + "_" + hasta + ".csv").build().toString())
+                .body(cuerpo);
+    }
+
+    /** Las cuentas semana por semana (ventas, costos, equipo, gastos, pedidos y lo que se pagó el dueño). */
+    @GetMapping("/cuentas.csv")
+    public ResponseEntity<byte[]> cuentas(@RequestParam String desde, @RequestParam String hasta) {
+        String texto = conLimpio(() -> cuentas.csv(desde, hasta));
+        byte[] cuerpo = ("﻿" + texto).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("cuentas-" + desde + "_" + hasta + ".csv").build().toString())
                 .body(cuerpo);
     }
 

@@ -95,6 +95,12 @@ public class Venta {
         this.creadaEn = creadaEn;
     }
 
+    /** Suma al costo congelado lo que no le paga al proveedor: logo y pitillo (`COSTO_EMPAQUE`). */
+    public Venta conCostoExtra(long extra) {
+        this.costoUnitario += Math.max(0, extra);
+        return this;
+    }
+
     /** Venta pagada mitad y mitad: `efectivo` en la caja y el resto por Nequi. */
     public Venta mixto(long efectivo) {
         this.metodo = MetodoPago.MIXTO;

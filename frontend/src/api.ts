@@ -347,6 +347,11 @@ export const api = {
     const texto = await pedirTexto(`/api/reportes/ventas.csv?desde=${desde}&hasta=${hasta}`)
     await compartirOBajar(new Blob([texto], { type: 'text/csv;charset=utf-8' }), `ventas-${desde}_${hasta}.csv`)
   },
+  /** Las cuentas semana por semana (ventas, costos, equipo, gastos, pedidos y lo que te pagaste). */
+  descargarCuentas: async (desde: string, hasta: string) => {
+    const texto = await pedirTexto(`/api/reportes/cuentas.csv?desde=${desde}&hasta=${hasta}`)
+    await compartirOBajar(new Blob([texto], { type: 'text/csv;charset=utf-8' }), `cuentas-${desde}_${hasta}.csv`)
+  },
   crearProducto: (d: DatosProducto) => pedir<Producto>('POST', '/api/productos', d),
   editarProducto: (id: number, d: DatosProducto) => pedir<Producto>('PUT', '/api/productos/' + id, d),
   /** Borra el sabor; si ya tiene ventas o pedidos solo lo oculta (borrado=false). */

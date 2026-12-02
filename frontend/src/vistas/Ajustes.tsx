@@ -37,6 +37,7 @@ const META_PARAM: Record<string, Meta> = {
   PREMIOS_ESCALONES: { titulo: 'Premios por escalón del día', icono: 'trofeo', clase: 'texto' },
   PREMIO_REBAJA_PROMO: { titulo: 'Rebaja de premios en días de promo', icono: 'ticket', clase: 'dinero', apagable: true },
   GRANIZADOS_GRATIS: { titulo: 'Granizados gratis por día', icono: 'vaso', clase: 'entero', unidad: 'granizado', max: 2 },
+  COSTO_EMPAQUE: { titulo: 'Logo y pitillo por granizado', icono: 'vaso', clase: 'dinero', apagable: true },
   PROVEEDOR_WHATSAPP: { titulo: 'WhatsApp del proveedor', icono: 'celular', clase: 'telefono' },
   NOMBRE: { titulo: 'Tu nombre en el pedido', icono: 'cara', clase: 'texto' },
   DIAS_COBERTURA: { titulo: 'Días que debe alcanzar el pedido', icono: 'caja', clase: 'entero', unidad: 'días', max: 2 },
@@ -51,7 +52,8 @@ const metaDe = (clave: string): Meta =>
 
 type SeccionId = 'sabores' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' | 'calle' | 'seguridad' | 'datos'
 
-const CLAVES: Record<'metas' | 'comisiones' | 'pedido' | 'cobros' | 'promo' | 'calle', string[]> = {
+const CLAVES: Record<'metas' | 'comisiones' | 'pedido' | 'cobros' | 'promo' | 'calle' | 'empaque', string[]> = {
+  empaque: ['COSTO_EMPAQUE'],
   promo: ['PROMO'],
   calle: ['CALLE_ACTIVO', 'CALLE_PRECIO_NORMAL', 'CALLE_PRECIO_CREMOSO', 'CALLE_PRECIO_GRANDE', 'CALLE_PRECIO_CERVEZA', 'CALLE_COM_NORMAL', 'CALLE_COM_CREMOSO', 'CALLE_COM_GRANDE', 'CALLE_COM_CERVEZA', 'CALLE_COM_COMBO', 'CALLE_PASAJE', 'CALLE_MINIMO_PASAJE', 'CALLE_BUENO', 'CALLE_REGULAR'],
   metas: ['META_DIARIA', 'META_EQUIPO', 'PREMIO_EQUIPO'],
@@ -230,6 +232,8 @@ export function Ajustes({ avisar, onCambio }: Props) {
           ))}
           {!productos.length && <p className="mut" style={{ padding: '12px 0' }}>Todavía no tienes sabores.</p>}
         </div>
+        <p className="ayuda">El costo de cada sabor es lo que le pagas al proveedor. El logo y el pitillo se suman aparte a cada granizado vendido, para que la ganancia salga real.</p>
+        <div className="list">{filas(CLAVES.empaque).map(filaParam)}</div>
         <div className="acciones">
           <button className="big primario" onClick={() => setPanel({ tipo: 'producto', producto: null })}>Agregar sabor o tamaño</button>
         </div>

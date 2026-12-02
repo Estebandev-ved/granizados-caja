@@ -12,8 +12,10 @@ import co.granizados.pos.equipo.Sesion;
 import co.granizados.pos.fiado.Deuda;
 import co.granizados.pos.fiado.DeudaRepository;
 import co.granizados.pos.negocio.TenantContext;
+import co.granizados.pos.ajustes.AjustesService;
 import co.granizados.pos.producto.Producto;
 import co.granizados.pos.producto.ProductoRepository;
+import co.granizados.pos.producto.TipoProducto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -98,12 +100,14 @@ public class VentaService {
     private final EquipoService equipo;
     private final VentaBorradaRepository borradas;
     private final VendedorRepository vendedores;
+    private final AjustesService ajustes;
     private final Clock clock;
     private final ZoneId zona;
 
     public VentaService(VentaRepository ventas, DeudaRepository deudas, ProductoRepository productos,
                         ApplicationEventPublisher eventos, Clock clock, AppProperties props, EquipoService equipo,
-                        VentaBorradaRepository borradas, VendedorRepository vendedores) {
+                        VentaBorradaRepository borradas, VendedorRepository vendedores, AjustesService ajustes) {
+        this.ajustes = ajustes;
         this.borradas = borradas;
         this.vendedores = vendedores;
         this.ventas = ventas;
@@ -153,6 +157,10 @@ public class VentaService {
         // Una venta en promoción (se cobró menos que precio × cantidad) paga la tarifa de promo y baja los premios del día
         boolean enPromo = !regalo && !consumo && venta.getTotal() < normal;
         venta.enPromo(enPromo);
+        // Logo y pitillo no los cobra el proveedor, pero sí cuestan: entran al costo de cada granizado (no a la cerveza)
+        if (p.getTipo() != TipoProducto.CERVEZA) {
+            venta.conCostoExtra(AjustesService.entero(ajustes.mapa(), "COSTO_EMPAQUE", 0));
+        }
         Long vendedor = Sesion.vendedorId();
         if (v.metodo() == MetodoPago.FALTANTE) throw new IllegalArgumentException("Los faltantes se anotan en Equipo");
         if (consumo && vendedor == null) {
