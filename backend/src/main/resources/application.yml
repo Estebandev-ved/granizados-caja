@@ -32,6 +32,8 @@ app:
   token-dias: 30
   # Negocio de quien entra con el PIN o Face ID y dueño de las tareas programadas: Dopamina Cocktails
   negocio-id: ${NEGOCIO_ID:1}
+  # Llave de solo lectura para /api/panel/resumen (mínimo 32 caracteres). Vacía = apagado
+  panel-key: ${PANEL_KEY:}
   antigravity:
     jwt-secret: ${CAJA_JWT_SECRET:}
   telegram:
