@@ -298,6 +298,23 @@ public class EstadoService {
         return Math.max(0, ganado - anotado);
     }
 
+    /** Lo vendido en el mes que va. Las unidades se cuentan como en el cierre del mes: sin regalos, consumos ni faltantes. */
+    public record Mes(long total, int unidades) {
+    }
+
+    @Transactional(readOnly = true)
+    public Mes mesQueVa() {
+        LocalDate dia = hoy();
+        long total = 0;
+        int unidades = 0;
+        for (Venta v : ventas.entre(dia.withDayOfMonth(1).atStartOfDay(zona).toInstant(),
+                dia.plusDays(1).atStartOfDay(zona).toInstant())) {
+            total += v.getTotal();
+            if (!v.esDelTrabajador() && v.getMetodo() != MetodoPago.REGALO) unidades += v.getCantidad();
+        }
+        return new Mes(total, unidades);
+    }
+
     private List<Venta> ventasDe(LocalDate dia) {
         return ventas.entre(dia.atStartOfDay(zona).toInstant(), dia.plusDays(1).atStartOfDay(zona).toInstant());
     }

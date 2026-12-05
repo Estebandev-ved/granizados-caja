@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Resumen de solo lectura para el panel de escritorio (PhoneBox): cómo va el día del negocio por defecto, sin costos,
- * ganancia, clientes ni trabajadores. No usa el PIN ni da un token: se entra con su propia llave {@code PANEL_KEY}
+ * Resumen de solo lectura para el panel de escritorio (PhoneBox): cómo van el día y el mes del negocio por defecto, sin
+ * costos, ganancia, clientes ni trabajadores. No usa el PIN ni da un token: se entra con su propia llave {@code PANEL_KEY}
  * en el encabezado {@code X-Panel-Key}, que no sirve para nada más. Sin llave configurada (o de menos de 32
  * caracteres) queda apagado y responde 404.
  */
@@ -25,7 +25,7 @@ public class PanelController {
 
     static final int LARGO_MINIMO = 32;
 
-    public record Resumen(LocalDate dia, long total, int unidades, long meta, int racha) {
+    public record Resumen(LocalDate dia, long total, int unidades, long meta, int racha, long mesTotal, int mesUnidades) {
     }
 
     private final EstadoService estado;
@@ -48,6 +48,8 @@ public class PanelController {
         Long negocio = TenantContext.actual();
         if (negocio != null && negocio != negocioPorDefecto) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         EstadoService.Estado e = estado.estado();
-        return ResponseEntity.ok(new Resumen(e.dia(), e.hoy().total(), e.hoy().unidades(), e.meta().valor(), e.meta().racha()));
+        EstadoService.Mes mes = estado.mesQueVa();
+        return ResponseEntity.ok(new Resumen(e.dia(), e.hoy().total(), e.hoy().unidades(), e.meta().valor(), e.meta().racha(),
+                mes.total(), mes.unidades()));
     }
 }

@@ -41,6 +41,7 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 ## Cambios
 
 ### 2026-12-04
+- **El resumen del panel trae también el mes**: `mesTotal` y `mesUnidades` (`EstadoService.mesQueVa`, desde el día 1; unidades como en el cierre del mes, sin regalos, consumos ni faltantes). Cubierto en `PanelTest`.
 - **Resumen de solo lectura para el panel de escritorio** (rama `panel/resumen-phonebox`): `GET /api/panel/resumen` (`PanelController`) devuelve solo `dia`, `total`, `unidades`, `meta` y `racha` del negocio por defecto. No usa PIN: llave propia `PANEL_KEY` (mínimo 32 caracteres) en el encabezado `X-Panel-Key`; sin ella responde 404. Cubierto en `PanelTest` y `PanelApagadoTest`. Queda apagado hasta poner `PANEL_KEY` en Railway.
 
 ### 2026-12-02
