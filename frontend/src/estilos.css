@@ -331,6 +331,9 @@ button.pago-fila:active { background: var(--card2) }
 .login-msj { color: var(--mut); min-height: 20px }
 .login-titulo { font-size: 24px }
 .login-acciones { display: grid; gap: 6px; width: 100%; max-width: 320px }
+.login-cuenta { width: 100%; max-width: 320px; text-align: left }
+.login-cuenta .login-msj { text-align: center; margin-bottom: 14px }
+.login-error { color: var(--primario-txt); font-size: 14px; margin-bottom: 12px; text-align: center }
 .faceid-boton { position: relative; background: none; border: 0; padding: 18px; border-radius: 32px }
 .faceid-boton:active { background: var(--primario-bg) }
 .faceid-boton::before, .faceid-boton::after { content: ''; position: absolute; inset: 10px; border-radius: 32px;

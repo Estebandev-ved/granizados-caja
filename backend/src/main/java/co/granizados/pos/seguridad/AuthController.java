@@ -45,7 +45,8 @@ public class AuthController {
                     .body(new ApiErrores.Error("Muchos intentos. Espera 5 minutos."));
         }
         // Comparación en tiempo constante para no filtrar el PIN por tiempos de respuesta
-        boolean ok = MessageDigest.isEqual(
+        boolean pinDueno = props.antigravity() == null || props.antigravity().pinDelDuenoActivo();
+        boolean ok = pinDueno && MessageDigest.isEqual(
                 login.pin().getBytes(StandardCharsets.UTF_8), props.pin().getBytes(StandardCharsets.UTF_8));
         if (!ok) {
             // Si no es el del dueño, puede ser el de un trabajador

@@ -7,7 +7,7 @@ import type {
 } from './tipos'
 
 // Vacío = mismo dominio (en Railway el backend sirve el frontend). En desarrollo Vite hace proxy a :8080.
-const BASE = import.meta.env.VITE_API_URL ?? ''
+export const BASE = import.meta.env.VITE_API_URL ?? ''
 const CLAVE_TOKEN = 'gz_token'
 
 export class ApiError extends Error {
@@ -202,7 +202,11 @@ type GastoApi = { clientUid: string; categoria: CategoriaGasto; concepto: string
 export type DatosPagoEquipo = { metodo: MetodoPagoEquipo; monto: number; montoEfectivo?: number; quedaDebiendo: boolean; lugarEfectivo?: LugarPlata }
 type ArqueoApi = { clientUid: string; contado: number; nota: string | null; creadoEn: string; casa?: number; nequi?: number }
 
+/** Cómo se puede entrar a esta caja (público). `antigravity` vacío = solo PIN y Face ID. */
+export type Acceso = { antigravity: string; pinDueno: boolean; negocioFaceId: number }
+
 export const api = {
+  acceso: () => pedir<Acceso>('GET', '/api/acceso'),
   login: (pin: string) => pedir<{ token: string }>('POST', '/api/auth/login', { pin }),
   estado: () => pedir<Estado>('GET', '/api/estado'),
   equipo: () => pedir<Trabajador[]>('GET', '/api/equipo'),

@@ -124,6 +124,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/login", "/api/passkey/login", "/api/passkey/login/opciones", "/actuator/health").permitAll()
+                        // Qué formas de entrar ofrece este servidor (lo pregunta la pantalla de entrada)
+                        .requestMatchers(HttpMethod.GET, "/api/acceso").permitAll()
                         // Resumen del panel de escritorio: lo cuida su propia llave (PanelController), solo lectura
                         .requestMatchers(HttpMethod.GET, "/api/panel/resumen").permitAll()
                         .requestMatchers("/api/**", "/actuator/**").authenticated()

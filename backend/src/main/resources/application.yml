@@ -36,6 +36,10 @@ app:
   panel-key: ${PANEL_KEY:}
   antigravity:
     jwt-secret: ${CAJA_JWT_SECRET:}
+    # API de Antigravity (termina en /api). Vacía = no se ofrece entrar con correo y contraseña
+    api-url: ${ANTIGRAVITY_API_URL:}
+    # false = el dueño ya no entra con PIN, solo con su cuenta o Face ID (los trabajadores sí siguen con PIN)
+    pin-dueno: ${PIN_DUENO:true}
   telegram:
     token: ${TELEGRAM_TOKEN:}
     chat-id: ${TELEGRAM_CHAT_ID:}

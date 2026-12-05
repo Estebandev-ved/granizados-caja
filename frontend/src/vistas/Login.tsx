@@ -1,26 +1,57 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, sesion } from '../api'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { api, ApiError, BASE, negocioDelToken, sesion, type Acceso } from '../api'
 import { IconoFaceId, type ModoFaceId } from '../componentes/IconoFaceId'
 import { Marca } from '../componentes/Marca'
 import { Personaje } from '../componentes/Personaje'
 import { Recorrido } from '../componentes/Recorrido'
+import { confirmarCodigo, entrarConCuenta } from '../cuenta'
 import { activarFaceId, entrarConFaceId, esCancelacion, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { vibrar } from '../formato'
 
 const LARGO_MAX = 8
 const NO_PREGUNTAR = 'gz_faceid_no'
 const BIENVENIDA = 'gz_bienvenida'
+const ACCESO = 'gz_acceso'
+/** En un celular donde entra un trabajador se abre de una el teclado del PIN. */
+const ENTRA_CON = 'gz_entra_con'
 
-type Paso = 'faceid' | 'pin' | 'ofrecer'
+type Paso = 'faceid' | 'cuenta' | 'pin' | 'ofrecer'
+
+function leer(clave: string): string | null {
+  try { return localStorage.getItem(clave) } catch { return null }
+}
+
+/** Lo último que dijo el servidor, para no esperar la respuesta (ni depender de la señal) al abrir. */
+function accesoGuardado(): Acceso | null {
+  try { return JSON.parse(leer(ACCESO) ?? 'null') } catch { return null }
+}
 
 export function Login({ onEntrar }: { onEntrar: () => void }) {
-  const [paso, setPaso] = useState<Paso>(() => (faceIdActivado() ? 'faceid' : 'pin'))
+  const [acceso, setAcceso] = useState<Acceso | null>(accesoGuardado)
+  const [paso, setPaso] = useState<Paso>(() =>
+    faceIdActivado() ? 'faceid' : accesoGuardado()?.antigravity && leer(ENTRA_CON) !== 'pin' ? 'cuenta' : 'pin')
+  const conCuenta = !!acceso?.antigravity
+  // Si ya tocó algo, la respuesta del servidor no le cambia la pantalla debajo del dedo
+  const escogio = useRef(false)
   const [modo, setModo] = useState<ModoFaceId>('quieto')
   const [mensaje, setMensaje] = useState('')
   const intentoAutomatico = useRef(false)
   const [recorrido, setRecorrido] = useState(false)
   // La bienvenida sale solo la primera vez que se abre la app en este celular
   const [primeraVez] = useState(() => { try { return localStorage.getItem(BIENVENIDA) !== '1' } catch { return false } })
+
+  useEffect(() => {
+    let vivo = true
+    api.acceso().then(a => {
+      if (!vivo) return
+      try { localStorage.setItem(ACCESO, JSON.stringify(a)) } catch { /* modo privado */ }
+      setAcceso(a)
+      if (a.antigravity && !escogio.current && leer(ENTRA_CON) !== 'pin') setPaso(p => (p === 'pin' ? 'cuenta' : p))
+    }).catch(() => { /* sin señal o servidor sin actualizar: queda lo que había */ })
+    return () => { vivo = false }
+  }, [])
+
+  const ir = (a: Paso) => { escogio.current = true; setPaso(a); setMensaje(''); setModo('quieto') }
 
   /** Muestra el chulo un momento y entra, como en el iPhone. */
   const exito = useCallback((token: string) => {
@@ -45,8 +76,9 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
       if (e instanceof ApiError && e.status === 404) {
         // Quitaron el Face ID desde Ajustes: toca con PIN
         olvidarFaceId()
-        setPaso('pin')
-        setMensaje('Face ID ya no está activo. Entra con el PIN.')
+        const cuenta = !!accesoGuardado()?.antigravity
+        setPaso(cuenta ? 'cuenta' : 'pin')
+        setMensaje(cuenta ? '' : 'Face ID ya no está activo. Entra con el PIN.')
         return
       }
       vibrar()
@@ -63,8 +95,18 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
     void conFaceId(true)
   }, [paso, conFaceId])
 
-  const alEntrarConPin = async (token: string) => {
+  /** Ya con sesión: ofrece Face ID si este celular puede y si el Face ID sirve para este negocio. */
+  const alEntrar = async (token: string, via: 'pin' | 'cuenta') => {
     sesion.guardar(token)
+    try {
+      localStorage.setItem(BIENVENIDA, '1')
+      // El dueño entra con su cuenta; un celular donde entra un trabajador se queda en el PIN
+      if (via === 'cuenta') localStorage.removeItem(ENTRA_CON)
+      else if (sesion.esTrabajador) localStorage.setItem(ENTRA_CON, 'pin')
+    } catch { /* modo privado */ }
+    // El Face ID entra siempre al negocio principal: a los demás no se les ofrece
+    if (via === 'cuenta' && negocioDelToken(token) !== acceso?.negocioFaceId) { onEntrar(); return }
+    if (sesion.esTrabajador) { onEntrar(); return }
     let noPreguntar = false
     try { noPreguntar = localStorage.getItem(NO_PREGUNTAR) === '1' } catch { /* modo privado */ }
     if (!faceIdActivado() && !noPreguntar && await soportaFaceId()) {
@@ -107,16 +149,29 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
             <IconoFaceId modo={modo} />
           </button>
           <p className="login-msj">{mensaje || 'Toca para entrar con Face ID'}</p>
-          <button className="link" onClick={() => { setPaso('pin'); setMensaje('') }}>Usar PIN</button>
+          <button className="link" onClick={() => ir(conCuenta ? 'cuenta' : 'pin')}>{conCuenta ? 'Entrar con mi cuenta' : 'Usar PIN'}</button>
+          {conCuenta && <button className="link" onClick={() => ir('pin')}>Soy trabajador, tengo PIN</button>}
+        </>
+      )}
+
+      {paso === 'cuenta' && acceso && (
+        <>
+          <FormularioCuenta antigravity={acceso.antigravity} onEntrar={t => alEntrar(t, 'cuenta')}
+                            onEscribir={() => { escogio.current = true }} />
+          <button className="link" onClick={() => ir('pin')}>Soy trabajador, tengo PIN</button>
+          {faceIdActivado() && <button className="link" onClick={() => { ir('faceid'); void conFaceId() }}>Usar Face ID</button>}
         </>
       )}
 
       {paso === 'pin' && (
-        <TecladoPin mensajeInicial={mensaje} onEntrar={alEntrarConPin}
-                    onFaceId={faceIdActivado() ? () => { setPaso('faceid'); void conFaceId() } : undefined} />
+        <>
+          <TecladoPin mensajeInicial={mensaje} onEntrar={t => { escogio.current = true; return alEntrar(t, 'pin') }}
+                      onFaceId={faceIdActivado() ? () => { setPaso('faceid'); void conFaceId() } : undefined} />
+          {conCuenta && <button className="link" onClick={() => ir('cuenta')}>Soy el dueño: entrar con mi cuenta</button>}
+        </>
       )}
 
-      {(paso === 'pin' || paso === 'faceid') && (
+      {(paso === 'pin' || paso === 'faceid' || paso === 'cuenta') && (
         <button className="link login-recorrido" onClick={() => setRecorrido(true)}>¿Primera vez? Mira cómo funciona</button>
       )}
       <Recorrido abierto={recorrido} onCerrar={() => setRecorrido(false)} />
@@ -125,7 +180,7 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
         <>
           <IconoFaceId modo={modo} />
           <h2 className="login-titulo">¿Entrar con Face ID?</h2>
-          <p className="login-msj">{mensaje || 'La próxima vez entras con la cara, sin escribir el PIN.'}</p>
+          <p className="login-msj">{mensaje || 'La próxima vez entras con la cara, sin escribir nada.'}</p>
           <div className="login-acciones">
             <button className="big primario" onClick={activar} disabled={modo === 'escaneando' || modo === 'ok'}>Activar Face ID</button>
             <button className="link" onClick={ahoraNo}>Ahora no</button>
@@ -133,6 +188,73 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
         </>
       )}
     </div>
+  )
+}
+
+/** Correo y contraseña de Antigravity; si la cuenta tiene verificación en dos pasos, pide después el código. */
+function FormularioCuenta({ antigravity, onEntrar, onEscribir }: {
+  antigravity: string
+  onEntrar: (token: string) => Promise<void>
+  onEscribir: () => void
+}) {
+  const [correo, setCorreo] = useState('')
+  const [clave, setClave] = useState('')
+  const [codigo, setCodigo] = useState('')
+  const [token2fa, setToken2fa] = useState('')
+  const [mensaje, setMensaje] = useState('')
+  const [cargando, setCargando] = useState(false)
+
+  const entrar = async (e: FormEvent) => {
+    e.preventDefault()
+    if (cargando) return
+    setCargando(true)
+    setMensaje('')
+    const donde = { antigravity, caja: BASE }
+    try {
+      if (token2fa) {
+        await onEntrar(await confirmarCodigo(donde, token2fa, codigo))
+        return
+      }
+      const r = await entrarConCuenta(donde, correo, clave)
+      if (r.paso === 'listo') await onEntrar(r.token)
+      else setToken2fa(r.token2fa)
+    } catch (err) {
+      vibrar()
+      setCodigo('')
+      setMensaje(err instanceof Error ? err.message : 'No se pudo entrar.')
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  return (
+    <form className="login-cuenta" onSubmit={entrar} onChange={onEscribir}>
+      <p className="login-msj">{token2fa ? 'Escribe el código de tu app autenticadora' : 'Entra con tu cuenta de Antigravity'}</p>
+      {token2fa ? (
+        <div className="campo">
+          <label htmlFor="codigo">Código</label>
+          <input id="codigo" value={codigo} onChange={e => setCodigo(e.target.value)} autoComplete="one-time-code"
+                 autoFocus required minLength={6} maxLength={12} />
+          <small>Si no tienes el celular, usa un código de respaldo.</small>
+        </div>
+      ) : (
+        <>
+          <div className="campo">
+            <label htmlFor="correo">Correo</label>
+            <input id="correo" type="email" value={correo} onChange={e => setCorreo(e.target.value)}
+                   autoComplete="username" autoCapitalize="none" required />
+          </div>
+          <div className="campo">
+            <label htmlFor="clave">Contraseña</label>
+            <input id="clave" type="password" value={clave} onChange={e => setClave(e.target.value)}
+                   autoComplete="current-password" required />
+          </div>
+        </>
+      )}
+      {mensaje && <p className="login-error" role="alert">{mensaje}</p>}
+      <button className="big primario" disabled={cargando}>{cargando ? 'Entrando…' : 'Entrar'}</button>
+      {token2fa && <button type="button" className="link" onClick={() => { setToken2fa(''); setClave(''); setMensaje('') }}>Volver</button>}
+    </form>
   )
 }
 

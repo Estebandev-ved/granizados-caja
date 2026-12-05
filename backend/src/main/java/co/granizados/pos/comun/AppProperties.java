@@ -17,10 +17,21 @@ public record AppProperties(String zona, String pin, String jwtSecret, int token
     /**
      * Acceso con la cuenta de Antigravity: ese token viene firmado con este secreto (distinto de jwtSecret).
      * Vacío = apagado, solo se entra con PIN o Face ID.
+     * apiUrl es la API de Antigravity: con ella, la pantalla de entrada pide correo y contraseña de esa cuenta.
+     * pinDueno = false apaga el PIN del dueño (los PIN de los trabajadores siguen igual).
      */
-    public record Antigravity(String jwtSecret) {
+    public record Antigravity(String jwtSecret, String apiUrl, Boolean pinDueno) {
         public boolean activo() {
             return jwtSecret != null && !jwtSecret.isBlank();
+        }
+
+        public boolean entraConCuenta() {
+            return activo() && apiUrl != null && !apiUrl.isBlank();
+        }
+
+        /** El PIN del dueño solo se puede apagar si ya hay otra forma de entrar: así nadie se queda por fuera. */
+        public boolean pinDelDuenoActivo() {
+            return !entraConCuenta() || !Boolean.FALSE.equals(pinDueno);
         }
     }
 

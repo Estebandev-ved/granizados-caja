@@ -31,7 +31,9 @@ Antigravity firma un JWT **HS256** de corta duración con un secreto propio `CAJ
 }
 ```
 
-- Duración: 12 horas.
+- Duración: 7 días (en Antigravity, `CAJA_TOKEN_EXPIRA`).
+- La caja también puede iniciar sesión por su cuenta: `POST /auth/login` (+ `/auth/login/2fa`) y `POST /caja/token` en la API
+  de Antigravity, desde los dominios de `CAJA_URL` y `CAJA_ORIGENES`.
 - La caja valida `iss`, `aud` y `exp`, y usa `negocio_id` como el negocio (tenant) de toda la sesión.
 - Si `estado` es `vencido` la caja entra en modo solo lectura.
 - Antigravity **no** debe emitir el token si el plan del negocio no incluye la caja.
