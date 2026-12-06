@@ -4,9 +4,22 @@ import type { Tipo } from './tipos'
 /** Perfil del negocio: lo llena la bienvenida y lo guarda el servidor (ajuste `PERFIL`, JSON corto). */
 export type Rubro = 'granizados' | 'cafe' | 'comida' | 'otro'
 
+/** Colores que puede escoger un negocio. `muestra` es el círculo del selector; el resto del tono vive en estilos.css. */
+export const COLORES = [
+  { id: 'rojo', nombre: 'Rojo', muestra: '#e53935' },
+  { id: 'naranja', nombre: 'Naranja', muestra: '#d84315' },
+  { id: 'verde', nombre: 'Verde', muestra: '#2e7d32' },
+  { id: 'azul', nombre: 'Azul', muestra: '#1565c0' },
+  { id: 'morado', nombre: 'Morado', muestra: '#6a3ab2' },
+  { id: 'rosado', nombre: 'Rosado', muestra: '#c2185b' },
+] as const
+export type ColorId = (typeof COLORES)[number]['id']
+
 export interface Perfil {
   nombre: string
   rubro: Rubro
+  /** Color de la app para este negocio. Sin valor = rojo, el de siempre. */
+  color?: ColorId
   /** Se usan en pantalla: si no trabaja con equipo no ve Equipo; si no fía no ve Fiados. */
   equipo: boolean
   fiados: boolean
@@ -66,6 +79,7 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
       rubro: j.rubro && j.rubro in RUBROS ? j.rubro : 'granizados',
       equipo: j.equipo !== false,
       fiados: j.fiados !== false,
+      color: COLORES.find(c => c.id === j.color && c.id !== 'rojo')?.id,
     }
   } catch {
     return PERFIL_ANTIGUO
@@ -73,7 +87,7 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
 }
 
 export function textoPerfil(p: Perfil): string {
-  return JSON.stringify({ nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados })
+  return JSON.stringify({ nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados, color: p.color === 'rojo' ? undefined : p.color })
 }
 
 /** "1 granizado", "3 granizados": la palabra del rubro con su plural. */

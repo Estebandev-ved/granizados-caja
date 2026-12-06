@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RUBROS, textoPerfil, type Perfil, type Rubro } from '../perfil'
+import { SelectorColor } from './SelectorColor'
 
 /** Editar el perfil del negocio desde Ajustes: nombre, rubro y qué funciones usa. */
 export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar: (p: Perfil) => Promise<void> }) {
@@ -10,7 +11,7 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
   return (
     <>
       <h2>Perfil del negocio</h2>
-      <p>El nombre sale arriba en la app y el rubro cambia las palabras que ves.</p>
+      <p>El nombre sale arriba en la app; el rubro cambia las palabras y los íconos que ves.</p>
       <label className="campo-etiqueta" htmlFor="perfil-nombre">Nombre del negocio</label>
       <input id="perfil-nombre" className="campo-bienvenida" maxLength={40} value={p.nombre} onChange={e => setP({ ...p, nombre: e.target.value })} />
       <span className="campo-etiqueta">Rubro</span>
@@ -19,6 +20,8 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
           <button key={r} className={p.rubro === r ? 'on' : ''} onClick={() => setP({ ...p, rubro: r })}>{RUBROS[r].titulo}</button>
         ))}
       </div>
+      <span className="campo-etiqueta">Color de tu caja</span>
+      <SelectorColor actual={p.color} onElegir={color => setP({ ...p, color })} />
       <div className="interruptor-fila">
         <span><b>Trabajo con equipo</b><small>Muestra Equipo en Ajustes</small></span>
         <button role="switch" aria-checked={p.equipo} aria-label="Trabajo con equipo" className={'interruptor' + (p.equipo ? ' on' : '')} onClick={() => setP({ ...p, equipo: !p.equipo })}><i /></button>

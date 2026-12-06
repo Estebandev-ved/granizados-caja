@@ -35,6 +35,21 @@
     color-scheme: dark;
   }
 }
+/* Color propio de cada negocio (Ajustes → Mi negocio). Sin data-color queda el rojo. */
+:root[data-color="naranja"] { --marca: #d84315; --marca-fuerte: #bf360c; --marca-clara: #ff8a65 }
+:root[data-color="verde"] { --marca: #2e7d32; --marca-fuerte: #1b5e20; --marca-clara: #81c784 }
+:root[data-color="azul"] { --marca: #1565c0; --marca-fuerte: #0d47a1; --marca-clara: #64b5f6 }
+:root[data-color="morado"] { --marca: #6a3ab2; --marca-fuerte: #4f2a8a; --marca-clara: #b39ddb }
+:root[data-color="rosado"] { --marca: #c2185b; --marca-fuerte: #ad1457; --marca-clara: #f48fb1 }
+:root[data-color] {
+  --primario: var(--marca); --primario-fuerte: var(--marca-fuerte); --primario-txt: var(--marca-fuerte); --acento: var(--marca-fuerte);
+  --suave-txt: var(--marca-fuerte); --primario-bg: color-mix(in srgb, var(--marca) 12%, transparent);
+  --primario-bg2: color-mix(in srgb, var(--marca) 25%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-color] { --primario-txt: var(--marca-clara); --acento: var(--marca-clara); --suave-txt: var(--marca-clara);
+    --primario-bg: color-mix(in srgb, var(--marca) 22%, transparent); --primario-bg2: color-mix(in srgb, var(--marca) 36%, transparent) }
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0 }
 html, body { font-variant-numeric: tabular-nums; background: var(--bg); color: var(--txt); font: 16px/1.35 var(--font-body);
   -webkit-user-select: none; user-select: none; overscroll-behavior: none; -webkit-text-size-adjust: 100% }
@@ -1193,4 +1208,41 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 @keyframes premios-late { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
 @media (prefers-reduced-motion: reduce) {
   .premios-relleno, .premios.caliente .premios-monto, .premios-llama i { animation: none }
+}
+
+.colores { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 16px }
+.colores button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); color: #fff; font-size: 18px; font-weight: 800 }
+.colores button.on { box-shadow: 0 0 0 2px var(--txt) }
+
+/* ───────── Modo computador: menú a la izquierda y más columnas. En el celular no cambia nada. ───────── */
+@media (min-width: 900px) {
+  :root { --lateral: 208px }
+  #root:has(> nav) { padding-left: var(--lateral) }
+
+  nav { top: 0; right: auto; width: var(--lateral); flex-direction: column; gap: 4px; padding: 20px 12px;
+    background: var(--card2); border-top: 0; border-right: 1px solid var(--line) }
+  nav button { flex: none; flex-direction: row; gap: 12px; font-size: 15px; padding: 14px; border-radius: var(--r-md); text-align: left }
+  nav button:hover { background: var(--card) }
+  nav button.on { background: var(--primario-bg) }
+  nav button.on::before { display: none }
+  .nav-punto { position: static; order: 1; margin-left: auto }
+
+  header { padding-left: max(24px, calc((100% - 1080px) / 2)); padding-right: max(24px, calc((100% - 1080px) / 2)) }
+  .meta-envoltorio, main { width: 100%; max-width: 1104px; margin: 0 auto }
+  .meta-envoltorio { padding-top: 12px; padding-bottom: 0 }
+  main[data-vista] { padding-top: 12px }
+  main { padding: 0 12px 32px }
+  /* Listas y formularios se leen mejor angostos; vender, inventario y reportes usan todo el ancho */
+  main[data-vista="hoy"], main[data-vista="ajustes"] { max-width: 760px }
+  .grid, .esqueleto-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) }
+  .prod { cursor: pointer }
+  .prod:hover { border-color: var(--primario) }
+
+  .bandeja { left: var(--lateral); bottom: 0; padding-left: max(24px, calc((100% - 720px) / 2)); padding-right: max(24px, calc((100% - 720px) / 2)) }
+  /* Las hojas que suben desde abajo quedan como una ventana centrada */
+  .sheet { left: 0; right: 0; bottom: 24px; width: min(560px, calc(100% - 48px)); margin: 0 auto; border: 1px solid var(--line);
+    border-radius: var(--r-xl); transform: translateY(calc(100% + 40px)) }
+  .sheet::before { display: none }
+  .aviso-actualizacion { left: auto; right: 24px; bottom: 24px; max-width: 420px }
+  .bienvenida { padding-left: max(24px, calc((100% - 520px) / 2)); padding-right: max(24px, calc((100% - 520px) / 2)) }
 }

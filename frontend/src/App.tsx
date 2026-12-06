@@ -192,6 +192,13 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   const bienvenida = !trabajador && !bienvenidaVista && !!estado && !estado.perfil && estado.meta.valor === 0 && estado.hoy.unidades === 0
   const textoPerfilServidor = estado?.perfil
   const perfil = useMemo(() => leerPerfil(textoPerfilServidor), [textoPerfilServidor])
+  // El color del negocio se aplica a toda la app; al salir de la sesión vuelve el rojo de la plataforma
+  useEffect(() => {
+    const raiz = document.documentElement
+    if (perfil.color) raiz.dataset.color = perfil.color
+    else delete raiz.dataset.color
+    return () => { delete raiz.dataset.color }
+  }, [perfil.color])
   const [ayuda, setAyuda] = useState(false)
 
   // La guía con una venta de práctica: la primera vez que entra un trabajador a este celular (y cuando la pida en Mi día)
@@ -390,7 +397,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           }} />
         </div>
       )}
-      <main><div className="vista" key={vista}>
+      <main data-vista={vista}><div className="vista" key={vista}>
         {estado && !trabajador && vista === 'vender' && <PrimerosPasos estado={estado} onIr={irA} />}
         {contenido}
       </div></main>

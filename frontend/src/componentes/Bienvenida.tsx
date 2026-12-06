@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { aEntero, pesos } from '../formato'
-import { RUBROS, textoPerfil, type Rubro } from '../perfil'
+import { RUBROS, textoPerfil, type ColorId, type Rubro } from '../perfil'
+import { SelectorColor } from './SelectorColor'
 import { Personaje } from './Personaje'
 
 export const CLAVE_BIENVENIDA = 'gz_bienvenida'
@@ -23,6 +24,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const [paso, setPaso] = useState(0)
   const [nombre, setNombre] = useState('')
   const [rubro, setRubro] = useState<Rubro | null>(null)
+  const [color, setColor] = useState<ColorId>('rojo')
   const [equipo, setEquipo] = useState<boolean | null>(null)
   const [fiados, setFiados] = useState<boolean | null>(null)
   const [elegidos, setElegidos] = useState<Set<number>>(new Set())
@@ -55,7 +57,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
     setGuardando(true)
     try {
       // El perfil va primero: es lo que hace que esta pantalla no vuelva a salir
-      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, equipo: equipo === true, fiados: fiados === true }))
+      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true }))
       if (!tieneProductos) {
         for (const i of [...elegidos].sort((a, b) => a - b)) {
           const m = plantilla[i]
@@ -97,6 +99,8 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
               </button>
             ))}
           </div>
+          <h2>Tu color</h2>
+          <SelectorColor actual={color} onElegir={setColor} />
         </>}
 
         {actual === 'opera' && <>
