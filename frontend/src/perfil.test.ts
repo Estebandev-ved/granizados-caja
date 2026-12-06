@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERFIL_ANTIGUO, etiquetaTipo, iniciales, leerPerfil, palabra, textoPerfil, unidades } from './perfil'
+import { PERFIL_ANTIGUO, conNombreDeCuenta, etiquetaTipo, iniciales, leerPerfil, palabra, textoPerfil, unidades } from './perfil'
 
 describe('perfil del negocio', () => {
   it('sin perfil guardado se comporta como siempre: todo prendido', () => {
@@ -34,5 +34,16 @@ describe('perfil del negocio', () => {
     expect(iniciales('Café Luna')).toBe('CL')
     expect(iniciales('dopamina')).toBe('D')
     expect(iniciales('   ')).toBe('·')
+  })
+})
+
+describe('el nombre de la cuenta de Antigravity', () => {
+  it('manda sobre el del perfil guardado, sin tocar lo demás', () => {
+    const p = leerPerfil(textoPerfil({ nombre: 'Viejo', rubro: 'cafe', equipo: false, fiados: true, color: 'azul' }))
+    expect(conNombreDeCuenta(p, 'Café Luna')).toEqual({ ...p, nombre: 'Café Luna' })
+  })
+
+  it('sin cuenta de Antigravity deja el perfil como está', () => {
+    expect(conNombreDeCuenta(PERFIL_ANTIGUO, '')).toBe(PERFIL_ANTIGUO)
   })
 })

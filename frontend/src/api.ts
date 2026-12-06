@@ -63,6 +63,12 @@ export const sesion = {
     const n = claimDelToken(this.token, 'nombre')
     return typeof n === 'string' ? n : ''
   },
+  /** El nombre del negocio en Antigravity, si se entró con esa cuenta. Con PIN o Face ID el `nombre` es de otra cosa (un trabajador), así que no cuenta. */
+  get nombreNegocio(): string {
+    if (claimDelToken(this.token, 'iss') !== 'antigravity') return ''
+    const n = claimDelToken(this.token, 'nombre')
+    return typeof n === 'string' ? n.trim().slice(0, 40) : ''
+  },
   /** Negocio de la sesión actual. Los tokens sin el claim (los de antes) son el negocio 1. */
   get negocioId(): number {
     return negocioDelToken(this.token) ?? 1

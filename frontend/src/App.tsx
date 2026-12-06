@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Ayuda, type TemaAyuda } from './componentes/Ayuda'
 import { Bienvenida, CLAVE_BIENVENIDA } from './componentes/Bienvenida'
 import { PrimerosPasos } from './componentes/PrimerosPasos'
-import { leerPerfil, PerfilContexto } from './perfil'
+import { conNombreDeCuenta, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
 import { NumeroAnimado } from './componentes/NumeroAnimado'
 import { api, sesion } from './api'
 import { adjuntarComprobante } from './comprobantes'
@@ -191,7 +191,16 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   })
   const bienvenida = !trabajador && !bienvenidaVista && !!estado && !estado.perfil && estado.meta.valor === 0 && estado.hoy.unidades === 0
   const textoPerfilServidor = estado?.perfil
-  const perfil = useMemo(() => leerPerfil(textoPerfilServidor), [textoPerfilServidor])
+  const nombreCuenta = sesion.nombreNegocio
+  const perfil = useMemo(() => conNombreDeCuenta(leerPerfil(textoPerfilServidor), nombreCuenta), [textoPerfilServidor, nombreCuenta])
+  // El dueño entra con su cuenta de Antigravity: el nombre de allá se guarda en el perfil para que también lo vean sus trabajadores
+  const nombreSincronizado = useRef('')
+  useEffect(() => {
+    if (trabajador || !nombreCuenta || !textoPerfilServidor || nombreSincronizado.current === nombreCuenta) return
+    if (leerPerfil(textoPerfilServidor).nombre === nombreCuenta) { nombreSincronizado.current = nombreCuenta; return }
+    nombreSincronizado.current = nombreCuenta
+    api.guardarConfig('PERFIL', textoPerfil(conNombreDeCuenta(leerPerfil(textoPerfilServidor), nombreCuenta))).catch(() => { nombreSincronizado.current = '' })
+  }, [trabajador, nombreCuenta, textoPerfilServidor])
   // El color del negocio se aplica a toda la app; al salir de la sesión vuelve el rojo de la plataforma
   useEffect(() => {
     const raiz = document.documentElement

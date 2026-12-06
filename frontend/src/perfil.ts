@@ -86,6 +86,11 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
   }
 }
 
+/** Con la cuenta de Antigravity el nombre del negocio es el de allá: así se llama igual en el panel y en la caja. */
+export function conNombreDeCuenta(p: Perfil, nombreCuenta: string): Perfil {
+  return nombreCuenta ? { ...p, nombre: nombreCuenta } : p
+}
+
 export function textoPerfil(p: Perfil): string {
   return JSON.stringify({ nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados, color: p.color === 'rojo' ? undefined : p.color })
 }

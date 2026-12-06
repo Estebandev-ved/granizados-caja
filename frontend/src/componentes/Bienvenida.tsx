@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from '../api'
+import { api, sesion } from '../api'
 import { aEntero, pesos } from '../formato'
 import { RUBROS, textoPerfil, type ColorId, type Rubro } from '../perfil'
 import { SelectorColor } from './SelectorColor'
@@ -22,7 +22,8 @@ const METAS = [100_000, 200_000, 300_000, 500_000]
 export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const pasos = tieneProductos ? (['negocio', 'opera', 'meta'] as const) : (['negocio', 'opera', 'productos', 'meta'] as const)
   const [paso, setPaso] = useState(0)
-  const [nombre, setNombre] = useState('')
+  const nombreDeCuenta = sesion.nombreNegocio
+  const [nombre, setNombre] = useState(nombreDeCuenta)
   const [rubro, setRubro] = useState<Rubro | null>(null)
   const [color, setColor] = useState<ColorId>('rojo')
   const [equipo, setEquipo] = useState<boolean | null>(null)
@@ -91,7 +92,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
           <h1>¡Hola! Armemos tu caja</h1>
           <p>Unas preguntas rápidas para dejar la app como la necesitas. Lo cambias después en Ajustes.</p>
           <input className="campo-bienvenida" maxLength={40} placeholder="¿Cómo se llama tu negocio?" autoComplete="off"
-            value={nombre} onChange={e => setNombre(e.target.value)} />
+            value={nombre} readOnly={!!nombreDeCuenta} onChange={e => setNombre(e.target.value)} />
           <div className="opciones">
             {(Object.keys(RUBROS) as Rubro[]).map(r => (
               <button key={r} className={'opcion' + (rubro === r ? ' on' : '')} onClick={() => elegirRubro(r)}>

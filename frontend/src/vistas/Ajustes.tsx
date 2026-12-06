@@ -15,7 +15,7 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
-import { RUBROS, textoPerfil, leerPerfil, iniciales, type Perfil } from '../perfil'
+import { RUBROS, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
@@ -170,7 +170,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
   const promosHoy = promos.filter(p => promoVigente(p))
   const activos = productos.filter(p => p.activo).length
   const metaDiaria = aEntero(param('META_DIARIA')?.valor ?? '')
-  const perfilActual = leerPerfil(param('PERFIL')?.valor)
+  const perfilActual = conNombreDeCuenta(leerPerfil(param('PERFIL')?.valor), sesion.nombreNegocio)
 
   const filaParam = (c: Param) => {
     const m = metaDe(c.clave)

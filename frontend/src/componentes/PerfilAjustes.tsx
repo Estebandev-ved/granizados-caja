@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { RUBROS, textoPerfil, type Perfil, type Rubro } from '../perfil'
+import { sesion } from '../api'
 import { SelectorColor } from './SelectorColor'
 
 /** Editar el perfil del negocio desde Ajustes: nombre, rubro y qué funciones usa. */
 export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar: (p: Perfil) => Promise<void> }) {
   const [p, setP] = useState<Perfil>(actual)
   const [guardando, setGuardando] = useState(false)
+  const nombreDeCuenta = sesion.nombreNegocio
   const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 400
 
   return (
@@ -13,7 +15,9 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
       <h2>Perfil del negocio</h2>
       <p>El nombre sale arriba en la app; el rubro cambia las palabras y los íconos que ves.</p>
       <label className="campo-etiqueta" htmlFor="perfil-nombre">Nombre del negocio</label>
-      <input id="perfil-nombre" className="campo-bienvenida" maxLength={40} value={p.nombre} onChange={e => setP({ ...p, nombre: e.target.value })} />
+      <input id="perfil-nombre" className="campo-bienvenida" maxLength={40} value={p.nombre} readOnly={!!nombreDeCuenta}
+        onChange={e => setP({ ...p, nombre: e.target.value })} />
+      {nombreDeCuenta && <p className="campo-nota">Es el mismo nombre de tu cuenta de Antigravity. Si lo cambias allá, aquí se actualiza al volver a entrar.</p>}
       <span className="campo-etiqueta">Rubro</span>
       <div className="chips">
         {(Object.keys(RUBROS) as Rubro[]).map(r => (
