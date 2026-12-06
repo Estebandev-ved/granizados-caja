@@ -15,7 +15,7 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
-import { RUBROS, textoPerfil, leerPerfil, type Perfil } from '../perfil'
+import { RUBROS, textoPerfil, leerPerfil, iniciales, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
@@ -178,7 +178,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       <div className="config-fila clic" key={c.clave} onClick={() => setPanel({ tipo: 'param', param: c })}>
         <span className="config-icono"><Icono nombre={m.icono} /></span>
         <div className="sabor-info"><b>{m.titulo}</b></div>
-        <span className="config-valor">{valorBonito(c)}</span>
+        <span className={'config-valor' + (/^(Apagad|Sin configurar)/.test(valorBonito(c)) ? ' off' : '')}>{valorBonito(c)}</span>
         <span className="chevron" aria-hidden="true">›</span>
       </div>
     )
@@ -188,31 +188,55 @@ export function Ajustes({ avisar, onCambio }: Props) {
   let titulo = 'Ajustes'
 
   if (seccion === null) {
+    const promoEstado = promosHoy.length ? { texto: 'Prendida', tono: 'ok' as const }
+      : promos.some(p => p.activa && p.dias.length) ? { texto: 'Programada', tono: 'aviso' as const }
+      : { texto: 'Apagada', tono: 'apagado' as const }
+    const calleOn = param('CALLE_ACTIVO')?.valor === '1'
     cuerpo = (
       <>
-        <div className="menu">
-          <h3>Mi negocio</h3>
-          <Entrada icono="caja" titulo="Perfil del negocio" detalle={perfilActual.nombre ? perfilActual.nombre + ' · ' + RUBROS[perfilActual.rubro].titulo : 'Nombre y rubro'} onClick={() => setPanel({ tipo: 'perfil' })} />
-          <Entrada icono="vaso" titulo="Sabores y precios" detalle={`${activos} en la caja`} onClick={() => abrir('sabores')} />
-          <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : promos.some(p => p.activa && p.dias.length) ? 'Programadas' : promos.length ? 'Apagadas' : 'Ninguna'} onClick={() => abrir('promo')} />
-          <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle={param('CALLE_ACTIVO')?.valor === '1' ? 'Prendido' : 'Apagado'} onClick={() => abrir('calle')} />
-          <Entrada icono="trofeo" titulo="Metas y premios" detalle={metaDiaria ? 'Meta ' + pesos(metaDiaria) : 'Sin meta'} onClick={() => abrir('metas')} />
-          {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle="Trabajadores, PIN y cargas" onClick={() => abrir('equipo')} />}
+        <div className="aj-negocio">
+          <span className="monograma grande" aria-hidden="true">{iniciales(perfilActual.nombre || 'Mi negocio')}</span>
+          <div className="aj-negocio-texto">
+            <h1>{perfilActual.nombre || 'Mi negocio'}</h1>
+            <p>{RUBROS[perfilActual.rubro].titulo}{perfilActual.equipo ? ' · con equipo' : ' · yo solo'}</p>
+          </div>
+          <button type="button" className="aj-editar" onClick={() => setPanel({ tipo: 'perfil' })}>Editar</button>
         </div>
-        <div className="menu">
-          <h3>Pedidos y cobros</h3>
-          <Entrada icono="camion" titulo="Pedido al proveedor" detalle="WhatsApp y cobertura" onClick={() => abrir('pedido')} />
-          {perfilActual.fiados && <Entrada icono="billete" titulo="Cobro de fiados" detalle="Dónde te pagan" onClick={() => abrir('cobros')} />}
-        </div>
-        <div className="menu">
-          <h3>La app</h3>
-          <Entrada icono="candado" titulo="Seguridad" detalle="Face ID" onClick={() => abrir('seguridad')} />
-          <Entrada icono="calendario" titulo="Datos y celular" detalle="Instalar e importar ventas" onClick={() => abrir('datos')} />
-        </div>
-        <div className="acciones">
-          <InterruptorSonido />
-          <BotonRecargar />
-          <button className="big peligro" onClick={() => sesion.cerrar()}>Cerrar sesión</button>
+        <div className="aj-rejilla">
+          <section className="aj-grupo">
+            <h2>Mi negocio</h2>
+            <p>Lo que vendes y cómo lo vendes.</p>
+            <div className="aj-lista">
+              <Entrada icono="vaso" titulo="Sabores y precios" detalle={`${activos} en la caja`} onClick={() => abrir('sabores')} />
+              <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : 'Descuentos por día o por sabor'} estado={promoEstado} onClick={() => abrir('promo')} />
+              <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />
+              <Entrada icono="trofeo" titulo="Metas y premios" detalle={metaDiaria ? 'Meta de hoy ' + pesos(metaDiaria) : 'Sin meta diaria'} onClick={() => abrir('metas')} />
+              {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle="Trabajadores, PIN y cargas" onClick={() => abrir('equipo')} />}
+            </div>
+          </section>
+          <div className="aj-columna">
+            <section className="aj-grupo">
+              <h2>Pedidos y cobros</h2>
+              <p>Tu proveedor y dónde te pagan.</p>
+              <div className="aj-lista">
+                <Entrada icono="camion" titulo="Pedido al proveedor" detalle="WhatsApp y días de cobertura" onClick={() => abrir('pedido')} />
+                {perfilActual.fiados && <Entrada icono="billete" titulo="Cobro de fiados" detalle="Dónde te pagan lo que te deben" onClick={() => abrir('cobros')} />}
+              </div>
+            </section>
+            <section className="aj-grupo">
+              <h2>Esta app</h2>
+              <p>Seguridad, datos y preferencias.</p>
+              <div className="aj-lista">
+                <Entrada icono="candado" titulo="Seguridad" detalle="Face ID" onClick={() => abrir('seguridad')} />
+                <Entrada icono="calendario" titulo="Datos y celular" detalle="Instalar la app e importar ventas" onClick={() => abrir('datos')} />
+                <InterruptorSonido fila />
+                <BotonRecargar fila />
+              </div>
+            </section>
+            <button type="button" className="aj-salir" onClick={() => sesion.cerrar()}>
+              <Icono nombre="salir" /> Cerrar sesión
+            </button>
+          </div>
         </div>
       </>
     )
@@ -297,12 +321,14 @@ export function Ajustes({ avisar, onCambio }: Props) {
   return (
     <section className="ajustes">
       {seccion !== null && (
-        <div className="sub-cab">
-          <button type="button" className="atras" onClick={() => abrir(null)}><span aria-hidden="true">‹</span> Ajustes</button>
-          <h2>{titulo}</h2>
+        <div className="aj-sub">
+          <div className="aj-ruta">
+            <button type="button" className="atras" onClick={() => abrir(null)}><span aria-hidden="true">‹</span> Ajustes</button>
+          </div>
+          <h1>{titulo}</h1>
         </div>
       )}
-      {cuerpo}
+      <div className={seccion === null ? '' : 'aj-contenido'}>{cuerpo}</div>
 
       <Sheet abierto={!!panel} onCerrar={() => setPanel(null)}>
         {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
@@ -313,11 +339,16 @@ export function Ajustes({ avisar, onCambio }: Props) {
   )
 }
 
-function Entrada({ icono, titulo, detalle, onClick }: { icono: string; titulo: string; detalle: string; onClick: () => void }) {
+type Tono = 'ok' | 'aviso' | 'apagado'
+
+function Entrada({ icono, titulo, detalle, estado, onClick }: {
+  icono: string; titulo: string; detalle: string; estado?: { texto: string; tono: Tono }; onClick: () => void
+}) {
   return (
-    <button type="button" className="menu-fila" onClick={onClick}>
+    <button type="button" className="aj-fila clic" onClick={onClick}>
       <span className="config-icono"><Icono nombre={icono} /></span>
       <span className="menu-texto"><b>{titulo}</b><small>{detalle}</small></span>
+      {estado && <span className={'aj-pill ' + estado.tono}>{estado.texto}</span>}
       <span className="chevron" aria-hidden="true">›</span>
     </button>
   )
