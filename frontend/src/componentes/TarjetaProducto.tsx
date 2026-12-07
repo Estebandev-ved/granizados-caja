@@ -33,7 +33,7 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
       </div>
       <div className="fila">
         <span className="precio">{pesos(p.precio)}</span>
-        <span className={'stock ' + nivel}>{fuera ? '—' : cantidad <= 0 ? 'Agotado' : cantidad}</span>
+        <span className={'stock ' + nivel}>{fuera ? '—' : cantidad <= 0 ? 'Agotado' : <>{cantidad}<small> quedan</small></>}</span>
       </div>
       {alcanza && <span className="alcanza">{alcanza}</span>}
     </button>

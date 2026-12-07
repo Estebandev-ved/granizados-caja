@@ -143,7 +143,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
           <div className="v">{h.unidades - (h.cerveza?.unidades ?? 0)}</div>
         </div>
         <div className="card">
-          <div className="k"><Icono nombre="ticket" /> Ticket promedio</div>
+          <div className="k"><Icono nombre="ticket" /> Por venta</div>
           <div className="v">{pesos(h.unidades ? Math.round(h.total / h.unidades) : 0)}</div>
         </div>
       </div>

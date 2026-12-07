@@ -7,6 +7,7 @@ type Vista = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes'
 
 /** Lista corta para el dueño nuevo: se tacha sola y desaparece cuando termina (o cuando la cierra). */
 export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Vista) => void }) {
+  const [abierto, setAbierto] = useState(false)
   const [oculto, setOculto] = useState(() => { try { return !!localStorage.getItem(CLAVE) } catch { return false } })
 
   const pasos: { texto: string; hecho: boolean; ir: Vista | null }[] = [
@@ -33,13 +34,18 @@ export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Vist
         <button className="pp-cerrar" aria-label="Cerrar" onClick={cerrar}>✕</button>
       </div>
       <div className="pp-barra"><span style={{ width: (hechos / pasos.length) * 100 + '%' }} /></div>
-      {pasos.map(p => (
+      {(abierto ? pasos : pasos.filter(p => !p.hecho).slice(0, 1)).map(p => (
         <button key={p.texto} className={'pp-paso' + (p.hecho ? ' hecho' : '')} disabled={p.hecho || !p.ir} onClick={() => p.ir && onIr(p.ir)}>
           <span className="pp-check" aria-hidden="true">{p.hecho ? '✓' : ''}</span>
           <span>{p.texto}</span>
           {!p.hecho && p.ir && <span className="chevron" aria-hidden="true">›</span>}
         </button>
       ))}
+      {hechos > 0 && (
+        <button className="pp-ver" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}>
+          {abierto ? 'Ver solo el siguiente' : 'Ver todos los pasos'}
+        </button>
+      )}
     </div>
   )
 }
