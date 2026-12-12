@@ -447,7 +447,7 @@ public class PlataService {
         for (PagoProveedor p : pagos.findByCreadoEnGreaterThanEqual(desde)) {
             var z = p.getCreadoEn().atZone(zona);
             filas.add(new Fila(p.getCreadoEn(), new Movimiento("PAGO_PEDIDO", DIA.format(z), HORA.format(z),
-                    "Pago a Energy Cocktails", -p.getMonto(), p.getLugar().name(), null)));
+                    "Pago al proveedor", -p.getMonto(), p.getLugar().name(), null)));
         }
         for (PagoVendedor p : pagosEquipo.findByMuevePlataTrueAndEstadoNotAndCreadoEnGreaterThanEqual(PagoVendedor.Estado.ANULADO, desde)) {
             var z = p.getCreadoEn().atZone(zona);

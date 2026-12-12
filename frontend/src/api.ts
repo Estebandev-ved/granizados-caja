@@ -25,11 +25,16 @@ export function esRechazo(e: unknown): boolean {
 }
 
 /** El `negocio_id` del token (sin verificarlo: solo sirve para separar lo guardado en el celular; el servidor es quien manda). */
+/** El contenido del token. `atob` da bytes sueltos: sin leerlos como UTF-8 un nombre con tildes o apóstrofo sale dañado. */
+function leerClaims(token: string): Record<string, unknown> {
+  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))))
+}
+
 export function negocioDelToken(token: string | null): number | null {
   if (!token) return null
   try {
-    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const n = JSON.parse(atob(b64)).negocio_id
+    const n = leerClaims(token).negocio_id
     return typeof n === 'number' ? n : null
   } catch { return null }
 }
@@ -38,8 +43,7 @@ export function negocioDelToken(token: string | null): number | null {
 function claimDelToken(token: string | null, claim: string): unknown {
   if (!token) return null
   try {
-    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(b64))[claim] ?? null
+    return leerClaims(token)[claim] ?? null
   } catch { return null }
 }
 
@@ -213,7 +217,10 @@ export type Acceso = { antigravity: string; pinDueno: boolean; negocioFaceId: nu
 
 export const api = {
   acceso: () => pedir<Acceso>('GET', '/api/acceso'),
-  login: (pin: string) => pedir<{ token: string }>('POST', '/api/auth/login', { pin }),
+  /** `negocio` es el código del negocio de un trabajador; sin él se entra al negocio principal. */
+  login: (pin: string, negocio?: number) => pedir<{ token: string }>('POST', '/api/auth/login', negocio ? { pin, negocio } : { pin }),
+  codigoNegocio: () => pedir<{ codigo: number }>('GET', '/api/seguridad/codigo'),
+  cerrarSesiones: (equipo: boolean) => pedir<{ ok: boolean }>('POST', '/api/seguridad/cerrar-sesiones', { equipo }),
   estado: () => pedir<Estado>('GET', '/api/estado'),
   equipo: () => pedir<Trabajador[]>('GET', '/api/equipo'),
   crearTrabajador: (d: { nombre: string; pin: string; comisionPct: number }) => pedir<Trabajador>('POST', '/api/equipo', d),

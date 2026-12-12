@@ -4,6 +4,7 @@ import { pesos } from '../formato'
 import { estimar, ganariaHoyCon, MIN_DIAS, textoDias } from '../proyeccion'
 import type { FrecuenciaPago, PremiosDia, Proyeccion } from '../tipos'
 import { Icono } from './Icono'
+import { usePalabras } from '../perfil'
 
 /**
  * «Cuánto te vas a hacer»: lo que la app cree que el trabajador gana hoy (según cómo va y cómo viene vendiendo) y lo
@@ -11,6 +12,7 @@ import { Icono } from './Icono'
  * no sale (no es algo para adivinar).
  */
 export function CuantoTeHaces({ premios, pago }: { premios: PremiosDia; pago: FrecuenciaPago | null }) {
+  const pal = usePalabras()
   const [datos, setDatos] = useState<Proyeccion | null>(null)
   const [ahora, setAhora] = useState(() => new Date())
   const vendidas = premios.vendidas
@@ -44,7 +46,7 @@ export function CuantoTeHaces({ premios, pago }: { premios: PremiosDia; pago: Fr
             <b>{pesos(Math.max(0, e.ganaHoy))}</b>
             <small>
               {e.unidadesHoy > vendidas
-                ? <>cerrando con unos {e.unidadesHoy} granizados (vas en {vendidas}) · {porque}</>
+                ? <>cerrando con unos {e.unidadesHoy} {pal('granizados')} (vas en {vendidas}) · {porque}</>
                 : <>con los {vendidas} que llevas · {porque}</>}
             </small>
           </div>
@@ -66,7 +68,7 @@ export function CuantoTeHaces({ premios, pago }: { premios: PremiosDia; pago: Fr
         </>
       )}
       {!e.pocosDatos && datos.mejorGana > 0 && (
-        <div className="row"><span>Tu mejor día</span><b>{datos.mejorUnidades} granizados · {pesos(datos.mejorGana)}</b></div>
+        <div className="row"><span>Tu mejor día</span><b>{datos.mejorUnidades} {pal('granizados')} · {pesos(datos.mejorGana)}</b></div>
       )}
       {datos.pendiente !== 0 && (
         <div className="row">

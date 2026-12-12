@@ -16,7 +16,7 @@ class ProductoEliminarTest extends PruebaIntegracion {
 
     @Test
     void sinHistorialSeBorraDeVerdad() {
-        var creado = productos.crear(new ProductoService.DatosProducto("Nuevo", TipoProducto.NORMAL, 6000, null, 3, null, null));
+        var creado = productos.crear(new ProductoService.DatosProducto("Nuevo", TipoProducto.NORMAL, 6000, null, 3, null, null, null, null));
 
         var r = productos.eliminar(creado.id());
 

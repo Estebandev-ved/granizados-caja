@@ -4,6 +4,7 @@ import { premioGordo } from '../premios'
 import type { PremiosDia } from '../tipos'
 import { Confeti } from './Confeti'
 import { Sheet } from './Sheet'
+import { usePalabras } from '../perfil'
 
 const ORO = ['#f9a825', '#ffc857', '#ffe08a', '#fb8c00', '#e53935', '#ffffff']
 const CLAVE = 'gz_premio_gordo'
@@ -18,6 +19,7 @@ export function PremioGordo({ premios, dia, abierto, onCerrar }: {
   abierto: boolean
   onCerrar: () => void
 }) {
+  const pal = usePalabras()
   const gordo = premioGordo(premios)
   const meta = gordo?.granizados ?? 0
   const vendidas = premios.vendidas
@@ -51,7 +53,7 @@ export function PremioGordo({ premios, dia, abierto, onCerrar }: {
           <span className="gordo-etiqueta">Premio gordo{premios.diaPromo ? ' · día de promo' : ''}</span>
           <b className="gordo-monto">{pesos(gordo.total)}</b>
           <p className="gordo-sub">
-            {faltan === 0 ? '¡Ya lo ganaste hoy! Eres una máquina.' : `Véndete ${meta} granizados hoy y es tuyo.`}
+            {faltan === 0 ? '¡Ya lo ganaste hoy! Eres una máquina.' : pal(`Véndete ${meta} granizados hoy y es tuyo.`)}
           </p>
           <div className="gordo-pista" role="progressbar" aria-valuemin={0} aria-valuemax={meta} aria-valuenow={Math.min(vendidas, meta)}>
             <div className="gordo-relleno" style={{ width: pct + '%' }} />
@@ -72,7 +74,7 @@ export function PremioGordo({ premios, dia, abierto, onCerrar }: {
             <div className="gordo-trofeo grande" aria-hidden="true">🏆</div>
             <span className="gordo-etiqueta">¡Premio gordo!</span>
             <b className="gordo-monto grande">{pesos(gordo.total)}</b>
-            <p>Vendiste {vendidas} granizados hoy. ¡Eres una máquina!</p>
+            <p>{pal(`Vendiste ${vendidas} granizados hoy.`)} ¡Eres una máquina!</p>
             <button type="button" className="gordo-boton" onClick={() => setGanado(false)}>¡Vamos por más!</button>
           </div>
           <Confeti duracion={5000} cantidad={170} colores={ORO} />

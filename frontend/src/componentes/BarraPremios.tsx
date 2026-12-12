@@ -2,6 +2,7 @@ import { pesos } from '../formato'
 import { premioGordo } from '../premios'
 import type { PremiosDia } from '../tipos'
 import { Personaje } from './Personaje'
+import { usePalabras } from '../perfil'
 
 /** Lo que Sofía le dice al trabajador según qué tan cerca está del próximo premio. */
 function mensaje(p: PremiosDia, alcanzados: number): string {
@@ -31,6 +32,7 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
   /** Al tocar el trofeo del último escalón (el premio gordo). */
   onGordo?: () => void
 }) {
+  const pal = usePalabras()
   const { escalones, vendidas, premio, siguiente } = premios
   if (!escalones.length) return null
 
@@ -47,14 +49,14 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
   return (
     <div className={'premios' + (siguiente ? '' : ' completo') + (caliente ? ' caliente' : '') + (compacta ? ' compacta' : '')} role="progressbar" aria-valuemin={0}
       aria-valuemax={escalones[n - 1].granizados} aria-valuenow={vendidas}
-      aria-label={`${vendidas} granizados vendidos, premio de hoy ${pesos(premio)}`}>
+      aria-label={pal(`${vendidas} granizados vendidos, premio de hoy ${pesos(premio)}`)}>
       <div className="premios-cabeza">
         <div>
           <span className="premios-etiqueta">{premios.diaPromo ? 'Tu premio · día de promo' : 'Tu premio de hoy'}</span>
           <b className="premios-monto">{pesos(premio)}</b>
         </div>
         {compacta
-          ? <p className="premios-msj">{mensaje(premios, alcanzados)}</p>
+          ? <p className="premios-msj">{pal(mensaje(premios, alcanzados))}</p>
           : <span className="premios-conteo">{vendidas} vendido{vendidas === 1 ? '' : 's'}</span>}
       </div>
       <div className="premios-pista">
@@ -93,7 +95,7 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
       {!compacta && (
         <div className="premios-pie">
           <Personaje nombre="sofia" libre />
-          <p>{mensaje(premios, alcanzados)}</p>
+          <p>{pal(mensaje(premios, alcanzados))}</p>
         </div>
       )}
     </div>

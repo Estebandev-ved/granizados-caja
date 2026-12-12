@@ -4,7 +4,7 @@ import { CampoNumero } from '../componentes/CampoNumero'
 import { Icono } from '../componentes/Icono'
 import { ResumenCarga } from '../componentes/ResumenCarga'
 import { MeDeben } from '../componentes/MeDeben'
-import { usePerfil } from '../perfil'
+import { conPalabra, nombreProveedor, usePerfil, type Perfil } from '../perfil'
 import { PedidoEnCamino } from '../componentes/PedidoEnCamino'
 import { hitoDeRacha } from '../ritmo'
 import { ConsejoNova } from '../componentes/ConsejoNova'
@@ -139,7 +139,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
           </div>
         )}
         <div className="card">
-          <div className="k"><Icono nombre="vaso" /> Granizados</div>
+          <div className="k"><Icono nombre="vaso" /> {conPalabra(perfil, 'Granizados')}</div>
           <div className="v">{h.unidades - (h.cerveza?.unidades ?? 0)}</div>
         </div>
         <div className="card">
@@ -159,7 +159,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
       )}
 
       {faltaCosto && h.unidades > 0 && (
-        <p className="aviso">Pon el costo de tus sabores en Ajustes para saber cuánto ganas de verdad.</p>
+        <p className="aviso">{conPalabra(perfil, 'Pon el costo de tus sabores en Ajustes para saber cuánto ganas de verdad.')}</p>
       )}
 
       {h.total > 0 && (
@@ -299,7 +299,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
             onCantidad={(id, n) => setPanel(p => (p?.tipo === 'pedido' ? { ...p, cantidades: { ...p.cantidades, [id]: n } } : p))}
             onEnviar={() => {
               if (panel.enviando) return
-              enviar(panel, setPanel, avisar, onRecargar)
+              enviar(perfil, panel, setPanel, avisar, onRecargar)
             }}
           />
         )}
@@ -336,7 +336,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
               <ComprobanteDeVenta ventaUid={panel.venta.clientUid} tiene={!!panel.venta.comprobante}
                 esperando={fotosEsperando.has(panel.venta.clientUid)} avisar={avisar} />
             )}
-            <p className="mut">Si la borras, el sabor vuelve al inventario{panel.venta.metodo === 'FALTANTE' ? ' y ya no se le descuenta.' : ' y la plata sale del día.'}</p>
+            <p className="mut">{conPalabra(perfil, 'Si la borras, el sabor vuelve al inventario')}{panel.venta.metodo === 'FALTANTE' ? ' y ya no se le descuenta.' : ' y la plata sale del día.'}</p>
             <div className="pay">
               <button className="big ghost" onClick={() => setPanel(null)}>Cancelar</button>
               <button className="big rojo" onClick={() => { setPanel(null); void onDeshacer(panel.venta) }}>Borrar venta</button>
@@ -350,6 +350,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
 
 /** Arma el pedido con las cantidades editadas, lo registra y abre WhatsApp. Necesita señal. */
 async function enviar(
+  perfil: Perfil,
   panel: Extract<Panel, { tipo: 'pedido' }>,
   setPanel: Dispatch<SetStateAction<Panel | null>>,
   avisar: (m: string) => void,
@@ -361,7 +362,7 @@ async function enviar(
     .map(i => ({ productoId: i.productoId, cantidad: panel.cantidades[i.productoId] ?? 0 }))
     .filter(l => l.cantidad > 0)
   if (!lineas.length) {
-    avisar('Sube al menos un sabor')
+    avisar(conPalabra(perfil, 'Sube al menos un sabor'))
     return
   }
 
@@ -400,6 +401,7 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
   onCantidad: (productoId: number, cantidad: number) => void
   onEnviar: () => void
 }) {
+  const perfil = usePerfil()
   if (error) return <><Personaje nombre="error" /><h2>Sin conexión</h2><p>El pedido se calcula en el servidor. Intenta cuando tengas señal.</p></>
   const cargando = !sugerido
   const items = sugerido?.items ?? []
@@ -434,7 +436,7 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
       )}
       {cargando && <p className="mut">Calculando con tus ventas…</p>}
       {sugerido && sugerido.total === 0 && sugerido.disponible === null && (
-        <p className="mut">Con {sugerido.dias} días de venta tienes stock suficiente 🙌 Si quieres pedir igual, sube los sabores que quieras.</p>
+        <p className="mut">Con {sugerido.dias} días de venta tienes stock suficiente 🙌 {conPalabra(perfil, 'Si quieres pedir igual, sube los sabores que quieras.')}</p>
       )}
       {sugerido && sugerido.disponible !== null && (
         <p className={sugerido.recortado ? 'aviso' : 'mut'}>
@@ -455,7 +457,7 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
         ))}
       </div>
       {aviso && <p className="aviso">{aviso}</p>}
-      {costo > 0 && <p className="mut">Vas a pagarle {pesos(costo)} a Energy Cocktails.</p>}
+      {costo > 0 && <p className="mut">Vas a pagarle {pesos(costo)} a {nombreProveedor(perfil)}.</p>}
       <button className="big primario" disabled={!total || enviando} onClick={onEnviar}>
         {enviando ? 'Armando…' : `Enviar por WhatsApp · ${total} unidad${total === 1 ? '' : 'es'}`}
       </button>

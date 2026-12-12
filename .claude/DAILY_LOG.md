@@ -40,6 +40,30 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-12 (la caja de cada negocio: crochet)
+- **Rubros nuevos** «Tejidos y artesanías» y «Tienda y ropa»: productos de ejemplo, ícono propio y sin preguntar Normal/Cremoso/Grande. «Agregar producto» habla del negocio y ya no trae precio de granizado.
+- **Sin «granizado» ni «sabor»** en negocios de otra cosa: empaque, promo, importar ventas, comisiones, carga, términos, paz y salvo y CSV (`comun/Palabras`).
+- **Arreglos**: hojas cortadas en el celular, «Mostrar en la caja» desacomodado y nombres con apóstrofo dañados (el apóstrofo salía como «â…»).
+- Se juntaron los 3 commits de `origin/main` (Ajustes nuevo). Probado como negocio de crochet en base de memoria; backend 326 y vitest 194 en verde. Sin migraciones nuevas. **Sin publicar** (falta commit y push): la página en línea sigue igual.
+
+### 2026-12-07 (seguridad de la caja)
+- **Intentos de PIN por celular**: 5 fallos desde una misma IP = 5 min de espera, más un tope por negocio (30 fallos = 15 min). Un tercero ya no puede dejar al dueño sin entrar. Face ID usa lo mismo.
+- **Trabajadores de otros negocios**: el login acepta el código del negocio (se ve en Ajustes → Seguridad y en Equipo) y el teclado del PIN tiene «Tengo un código de negocio».
+- **Cerrar sesión en todos los celulares** (Ajustes → Seguridad, con opción de incluir al equipo): llaves internas `SESIONES_DESDE*` en `config`, escondidas de Ajustes, que se crean solo al usarlo. Sin migración ni cambios en los datos que ya hay.
+- Pruebas: `SeguridadTest` (13). Pendiente para otros clientes: avisos de Telegram por negocio (hoy solo el principal), bloqueo automático de la app, propina y más métodos de pago.
+
+### 2026-12-06 (la caja no habla de nadie)
+- **Solo se nombra a Antigravity**: se quitó «Energy Cocktails» de pantalla y del servidor (Telegram y Movimientos dicen «el proveedor»); el nombre del proveedor es opcional dentro del perfil (`Perfil.proveedor`, sin migración ni filas nuevas) y sin nombre dice «tu proveedor».
+- **Palabra del rubro en todas las pantallas**: `conPalabra`/`usePalabras` cambian los «granizado» y «sabor» fijos (Vender, Hoy, Reportes, Inventario, Ajustes, Ayuda, cierre del mes, promos, equipo, premios, Mi día, guía del trabajador). En granizados todo queda igual; lo que escribe el dueño no se toca. La guía del trabajador ya no usa sabores de ejemplo de Dopamina.
+- No se tocó ninguna base de datos ni se agregó migración. Pendiente: V48 y V49 (de hoy) se aplican solos la primera vez que corra la app contra Postgres; bajar antes el `respaldo.zip`.
+
+### 2026-12-06 (impuestos y bienvenida)
+- **Impuestos incluidos en el precio (V49)**: ajustes `IMPUESTO_TIPO` (NINGUNO/IVA/CONSUMO) e `IMPUESTO_TARIFA`, tarifa propia por producto (`producto.tarifa_impuesto`) y `venta.impuesto_unitario`, que también se suma a `costo_unitario` para que la ganancia lo descuente sola. Reportes trae `impuesto` (y la columna en `ventas.csv`); Ajustes → Impuestos y un selector en cada producto. Los negocios de antes quedan sin impuesto. La ley revisada y sus fuentes están en `docs/IMPUESTOS.md`. **La caja no factura**. Backend 308 y vitest 180 en verde (`ImpuestosTest`, `impuestos.test.ts`); `PruebaIntegracion` ahora resetea los ajustes de impuesto. Sin verlo en el navegador: no se arrancó la app para no tocar el Postgres de Esteban, y V48 y V49 solo se aplican ahí cuando él corra la app.
+- **Bienvenida que arma la caja**: ahora también pregunta dónde vende (local, calle o los dos; con «local» Ajustes esconde el plan de la calle) y qué impuesto lleva, con una sugerencia según el rubro. Pendiente: verlo con una base vacía aparte; el aviso de venta en cola sin señal todavía no resta el impuesto.
+
+### 2026-12-06
+- **Productos para cualquier negocio, no solo granizados (V48)**: pensando en ofrecer la caja a otros negocios (primer caso: una cafetería con sede). El `tipo` (enum) se quedó porque manda en comisiones, promos y calle; lo que cambió: `producto.categoria` libre y opcional (Ajustes → productos; con categorías, Vender e Inventario agrupan por ellas y lo demás va a «Otros»), nombres propios para los 4 tipos (Ajustes → Perfil del negocio, `Perfil.etiquetas`), y la palabra «sabor»/«producto» según el rubro en Inventario y Ajustes. La bienvenida de café y comida ya trae categorías de ejemplo. Backend 302 y vitest 169 en verde (`ProductoCategoriaTest`, `categorias.test.ts`). **No visto en el navegador**: el servidor de pruebas se conectó al Postgres local de Esteban (`granizados`, ahí aplicó V48: solo una columna vacía) y se paró sin tocar datos. Pendiente: verlo con una base vacía aparte; la carga del trabajador, equipo y reportes siguen diciendo «sabor». Sin IVA ni factura electrónica: la caja es control interno, no reemplaza la facturación DIAN.
+
 ### 2026-12-04
 - **El resumen del panel trae también el mes**: `mesTotal` y `mesUnidades` (`EstadoService.mesQueVa`, desde el día 1; unidades como en el cierre del mes, sin regalos, consumos ni faltantes). Cubierto en `PanelTest`.
 - **Resumen de solo lectura para el panel de escritorio** (rama `panel/resumen-phonebox`): `GET /api/panel/resumen` (`PanelController`) devuelve solo `dia`, `total`, `unidades`, `meta` y `racha` del negocio por defecto. No usa PIN: llave propia `PANEL_KEY` (mínimo 32 caracteres) en el encabezado `X-Panel-Key`; sin ella responde 404. Cubierto en `PanelTest` y `PanelApagadoTest`. Queda apagado hasta poner `PANEL_KEY` en Railway.

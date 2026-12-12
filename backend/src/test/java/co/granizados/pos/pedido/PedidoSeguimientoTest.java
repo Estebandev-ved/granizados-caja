@@ -197,7 +197,7 @@ class PedidoSeguimientoTest extends PruebaIntegracion {
                 .filter(m -> m.tipo().equals("PAGO_PEDIDO"))
                 .findFirst();
         assertThat(pagoMov).isPresent();
-        assertThat(pagoMov.get().concepto()).isEqualTo("Pago a Energy Cocktails");
+        assertThat(pagoMov.get().concepto()).isEqualTo("Pago al proveedor");
         assertThat(pagoMov.get().monto()).isEqualTo(-35_000L); // 40.000 − 5.000 de bono
         assertThat(pagoMov.get().lugar()).isEqualTo("CAJA");
     }

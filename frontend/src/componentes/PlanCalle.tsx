@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { aEntero, pesos } from '../formato'
 import type { Param, Producto, Tipo } from '../tipos'
 import { CampoNumero } from './CampoNumero'
+import { tiposVisibles, usePalabras, usePerfil } from '../perfil'
 
 const TIPOS: { tipo: Tipo; titulo: string }[] = [
   { tipo: 'NORMAL', titulo: 'Refrescante / Normal' },
@@ -37,6 +38,9 @@ export function PlanCalle({ params, productos, onGuardar }: {
   productos: Producto[]
   onGuardar: (cambios: Record<string, string>) => Promise<void>
 }) {
+  const pal = usePalabras()
+  const visibles = tiposVisibles(usePerfil(), productos)
+  const tipos = TIPOS.filter(t => visibles.includes(t.tipo))
   const original = useMemo(() => desde(params), [params])
   const activo = params.find(p => p.clave === 'CALLE_ACTIVO')?.valor === '1'
   const [valores, setValores] = useState(original)
@@ -104,7 +108,7 @@ export function PlanCalle({ params, productos, onGuardar }: {
       <div className="list">
         <h3>Precio en la calle</h3>
         <p className="ayuda">Lo que cobra quien está en una salida. Con $0 se cobra el precio de siempre.</p>
-        {TIPOS.map(t => {
+        {tipos.map(t => {
           const m = margen(t.tipo)
           return (
             <div key={t.tipo}>
@@ -122,8 +126,8 @@ export function PlanCalle({ params, productos, onGuardar }: {
       <div className="list">
         <h3>Comisión en la calle</h3>
         <p className="ayuda">Lo que gana el trabajador por cada uno que vende en una salida. Incluye el pasaje en el día normal.</p>
-        {TIPOS.map(t => campo(CLAVE_COM[t.tipo], t.titulo, true))}
-        {campo('CALLE_COM_COMBO', 'En combo (promo), por granizado', true, 'Con $0 gana la comisión de cada tipo.')}
+        {tipos.map(t => campo(CLAVE_COM[t.tipo], t.titulo, true))}
+        {campo('CALLE_COM_COMBO', pal('En combo (promo), por granizado'), true, 'Con $0 gana la comisión de cada tipo.')}
       </div>
 
       <div className="list">
@@ -142,7 +146,7 @@ export function PlanCalle({ params, productos, onGuardar }: {
 
       <div className="list">
         <h3>¿Cuándo es bueno un lugar?</h3>
-        <p className="ayuda">Se mide en granizados en 4 horas de venta. Lo que no llega a «regular» es un lugar malo.</p>
+        <p className="ayuda">{pal('Se mide en granizados en 4 horas de venta.')} Lo que no llega a «regular» es un lugar malo.</p>
         {campo('CALLE_BUENO', 'Bueno desde', false)}
         {campo('CALLE_REGULAR', 'Regular desde', false)}
         {errorUmbral && <p className="aviso">{errorUmbral}</p>}

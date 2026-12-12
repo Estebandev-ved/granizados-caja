@@ -364,7 +364,7 @@ public class PedidoService {
     /** Crea el pedido con las cantidades que el usuario editó y devuelve el link de WhatsApp. */
     @Transactional
     public PedidoCreado crear(List<NuevoItem> items) {
-        if (items.isEmpty()) throw new IllegalArgumentException("El pedido necesita al menos un sabor");
+        if (items.isEmpty()) throw new IllegalArgumentException("El pedido necesita al menos un producto");
 
         List<Linea> lineas = new ArrayList<>();
         Map<Long, Producto> porId = new LinkedHashMap<>();
@@ -372,7 +372,7 @@ public class PedidoService {
             Producto p = productos.findById(n.productoId())
                     .orElseThrow(() -> new NoEncontradoException("Producto no encontrado: " + n.productoId()));
             if (porId.putIfAbsent(p.getId(), p) != null) {
-                throw new IllegalArgumentException("El sabor " + p.nombre() + " está dos veces en el pedido");
+                throw new IllegalArgumentException("El producto " + p.nombre() + " está dos veces en el pedido");
             }
             lineas.add(new Linea(p.getId(), p.nombre(), n.cantidad()));
         }

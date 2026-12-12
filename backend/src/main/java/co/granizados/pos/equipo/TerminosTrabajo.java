@@ -1,5 +1,6 @@
 package co.granizados.pos.equipo;
 
+import co.granizados.pos.comun.Palabras;
 import co.granizados.pos.comun.Pesos;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -24,7 +25,23 @@ final class TerminosTrabajo {
     }
 
     static List<Seccion> armar(Map<String, String> cfg, int comisionPct) {
-        String negocio = cfg.getOrDefault("NOMBRE", "").isBlank() ? "el negocio" : cfg.get("NOMBRE").trim();
+        String perfil = cfg.get("PERFIL");
+        // El nombre del negocio va como marca y se pone al final: lo que escribe el dueño no se traduce
+        List<Seccion> secciones = armarTexto(cfg, comisionPct);
+        String nombre = cfg.getOrDefault("NOMBRE", "").isBlank() ? "el negocio" : cfg.get("NOMBRE").trim();
+        return secciones.stream()
+                .map(s -> new Seccion(Palabras.neutral(perfil, s.titulo()), s.lineas().stream()
+                        // El licor solo tiene sentido en los granizados
+                        .filter(l -> Palabras.deGranizados(perfil) || !l.contains("con licor"))
+                        .map(l -> Palabras.neutral(perfil, l).replace(MARCA_NEGOCIO, nombre))
+                        .toList()))
+                .toList();
+    }
+
+    private static final String MARCA_NEGOCIO = "{negocio}";
+
+    private static List<Seccion> armarTexto(Map<String, String> cfg, int comisionPct) {
+        String negocio = MARCA_NEGOCIO;
         List<Seccion> secciones = new ArrayList<>();
 
         secciones.add(new Seccion("Antes de empezar", List.of(

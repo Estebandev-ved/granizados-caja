@@ -22,6 +22,10 @@ export interface Producto {
   stockMinimo: number
   activo: boolean
   orden: number
+  /** Grupo libre que escribe el dueño («Panadería»). Vacío = se agrupa por tipo. */
+  categoria?: string | null
+  /** Impuesto propio en % (0 = excluido). null o sin él = lleva el general del negocio. */
+  tarifaImpuesto?: number | null
 }
 
 export interface PorSabor {
@@ -652,6 +656,8 @@ export interface ReporteTotales {
   mermas: number
   ganancia: number
   cerveza?: Cerveza
+  /** IVA o consumo que venía incluido en lo vendido (lo que se le debe a la DIAN). Ya está restado de la ganancia y sumado en `costo`. */
+  impuesto?: number
 }
 
 export interface ReporteDia {
@@ -772,6 +778,10 @@ export interface DatosProducto {
   stockMinimo: number
   activo?: boolean
   orden?: number
+  /** Vacío quita la categoría; sin mandarla no se toca. */
+  categoria?: string
+  /** -1 = que lleve el impuesto general del negocio; 0 a 30 = el suyo; sin mandarlo no se toca. */
+  tarifaImpuesto?: number
 }
 
 /** Un gasto del día (hielo, transporte, empaque u otro). */

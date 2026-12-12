@@ -1,4 +1,5 @@
 import { pesos } from '../formato'
+import { DIBUJOS_RUBRO } from './Icono'
 import { etiquetaTipo, usePerfil } from '../perfil'
 import type { Producto } from '../tipos'
 
@@ -40,23 +41,12 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
   )
 }
 
-const DIBUJOS = {
-  // Copa con pitillo
-  granizados: ['M4 4h16l-6.5 8v6h3M13.5 12v6h-3', 'M6.5 8h11'],
-  // Pocillo humeante
-  cafe: ['M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z', 'M16 11h1.5a2.5 2.5 0 0 1 0 5H16', 'M8.5 3.5v3M12.5 3.5v3'],
-  // Hamburguesa
-  comida: ['M4 10a8 6 0 0 1 16 0z', 'M3.5 13.5h17', 'M4.5 17h15a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z'],
-  // Bolsa de compras
-  otro: ['M5 8h14l-1 12H6z', 'M9 8V6.5a3 3 0 0 1 6 0V8'],
-}
-
 function IconoRubro() {
   const { rubro } = usePerfil()
   return (
     <span className="prod-icono" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {DIBUJOS[rubro].map(d => <path key={d} d={d} />)}
+        {DIBUJOS_RUBRO[rubro].map(d => <path key={d} d={d} />)}
       </svg>
     </span>
   )

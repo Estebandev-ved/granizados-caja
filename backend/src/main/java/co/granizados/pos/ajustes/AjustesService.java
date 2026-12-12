@@ -18,6 +18,9 @@ public class AjustesService {
     public static final String META_DIARIA = "META_DIARIA";
     public static final String NOMBRE = "NOMBRE";
 
+    /** Los que lleva la app por dentro (no son ajustes del dueño): no salen en la lista ni se editan desde la API. */
+    public static final java.util.Set<String> INTERNAS = java.util.Set.of("SESIONES_DESDE", "SESIONES_DESDE_EQUIPO");
+
     public record ParamDto(String clave, String valor, String nota) {
     }
 
@@ -30,6 +33,7 @@ public class AjustesService {
     @Transactional(readOnly = true)
     public List<ParamDto> todos() {
         return repo.findAll(Sort.by("clave")).stream()
+                .filter(p -> !INTERNAS.contains(p.getClave()))
                 .map(p -> new ParamDto(p.getClave(), p.getValor(), p.getNota())).toList();
     }
 
@@ -40,9 +44,19 @@ public class AjustesService {
 
     @Transactional
     public ParamDto actualizar(String clave, String valor) {
+        if (INTERNAS.contains(clave)) throw new NoEncontradoException("No existe el ajuste " + clave);
         ConfigParam p = repo.findByClave(clave).orElseThrow(() -> new NoEncontradoException("No existe el ajuste " + clave));
         p.setValor(validar(clave, valor == null ? "" : valor.trim()));
         return new ParamDto(p.getClave(), p.getValor(), p.getNota());
+    }
+
+    /** Guarda un valor interno de la app, creándolo si todavía no existe (solo cuando alguien lo usa de verdad). */
+    @Transactional
+    public void ponerInterno(String clave, String valor, String nota) {
+        if (!INTERNAS.contains(clave)) throw new IllegalArgumentException("No es un valor interno: " + clave);
+        ConfigParam p = repo.findByClave(clave).orElse(null);
+        if (p == null) repo.save(new ConfigParam(clave, valor, nota));
+        else p.setValor(valor);
     }
 
     public static int entero(Map<String, String> cfg, String clave, int porDefecto) {
@@ -85,6 +99,18 @@ public class AjustesService {
             case "BONOS_PARTE" -> {
                 if (!valor.matches("\\d{1,2}") || Integer.parseInt(valor) < 10 || Integer.parseInt(valor) > 45) {
                     throw new IllegalArgumentException("La parte del trabajador va de 10 % a 45 %: a ti siempre te queda el 55 % o más");
+                }
+                return valor;
+            }
+            case "IMPUESTO_TIPO" -> {
+                if (!valor.equals("NINGUNO") && !valor.equals("IVA") && !valor.equals("CONSUMO")) {
+                    throw new IllegalArgumentException("El impuesto es NINGUNO, IVA o CONSUMO");
+                }
+                return valor;
+            }
+            case "IMPUESTO_TARIFA" -> {
+                if (!valor.matches("\\d{1,2}") || Integer.parseInt(valor) > 30) {
+                    throw new IllegalArgumentException("El impuesto es un porcentaje entero de 0 a 30");
                 }
                 return valor;
             }

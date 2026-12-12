@@ -1,3 +1,5 @@
+import { usePerfil, type Rubro } from '../perfil'
+
 const TRAZOS: Record<string, string> = {
   billete: 'M3 6h18v12H3z M7 6v12 M17 6v12 M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   grafico: 'M4 19h16 M8 19V9 M13 19V5 M18 19v-7',
@@ -28,12 +30,31 @@ const TRAZOS: Record<string, string> = {
   cuadrado: 'M8 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
 }
 
+/** El dibujo del producto según el rubro: sale en las tarjetas, en la pestaña Vender y donde antes iba un vaso. */
+export const DIBUJOS_RUBRO: Record<Rubro, string[]> = {
+  // Copa con pitillo
+  granizados: ['M4 4h16l-6.5 8v6h3M13.5 12v6h-3', 'M6.5 8h11'],
+  // Pocillo humeante
+  cafe: ['M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z', 'M16 11h1.5a2.5 2.5 0 0 1 0 5H16', 'M8.5 3.5v3M12.5 3.5v3'],
+  // Hamburguesa
+  comida: ['M4 10a8 6 0 0 1 16 0z', 'M3.5 13.5h17', 'M4.5 17h15a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z'],
+  // Ovillo de lana
+  artesanias: ['M11 4a8 8 0 1 0 .1 0z', 'M4.5 7.5c5 1 10.5 6 11.5 11', 'M8 4.8c5 1 9.5 5.5 10.6 10.4', 'M3.2 12.5c3.5 0 7.5 3.5 8 7.4', 'M17.5 18.5c1 1.5 2.5 2 4 1.5'],
+  // Camiseta
+  tienda: ['M8 4l-5 4 2.5 3L8 9.5V20h8V9.5l2.5 1.5L21 8l-5-4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z'],
+  // Bolsa de compras
+  otro: ['M5 8h14l-1 12H6z', 'M9 8V6.5a3 3 0 0 1 6 0V8'],
+}
+
 /** Set chico de íconos lineales para tarjetas y encabezados, mismo estilo del nav de abajo. */
 export function Icono({ nombre }: { nombre: string }) {
+  const { rubro } = usePerfil()
+  // «vaso» quiere decir «el producto»: en granizados es el vaso de siempre, en los demás el dibujo del rubro
+  const trazo = nombre === 'vaso' && rubro !== 'granizados' ? DIBUJOS_RUBRO[rubro].join(' ') : TRAZOS[nombre]
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
       width="15" height="15" style={{ verticalAlign: -2 }}>
-      <path d={TRAZOS[nombre]} />
+      <path d={trazo} />
     </svg>
   )
 }

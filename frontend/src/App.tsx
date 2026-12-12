@@ -3,6 +3,7 @@ import { Ayuda, type TemaAyuda } from './componentes/Ayuda'
 import { Bienvenida, CLAVE_BIENVENIDA } from './componentes/Bienvenida'
 import { PrimerosPasos } from './componentes/PrimerosPasos'
 import { conNombreDeCuenta, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
+import { DIBUJOS_RUBRO } from './componentes/Icono'
 import { NumeroAnimado } from './componentes/NumeroAnimado'
 import { api, sesion } from './api'
 import { adjuntarComprobante } from './comprobantes'
@@ -421,7 +422,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       {celebrando && <><Confeti /><div className="logro-flotante"><Personaje nombre="sofia" libre /></div></>}
       <nav>
         <BotonNav activa={vista === 'vender'} onClick={() => irA('vender')} texto="Vender">
-          <path d="M7 3h10l-1.5 18h-7z" /><path d="M6 8h12" />
+          {(perfil.rubro === 'granizados' ? ['M7 3h10l-1.5 18h-7z', 'M6 8h12'] : DIBUJOS_RUBRO[perfil.rubro]).map(d => <path key={d} d={d} />)}
         </BotonNav>
         {!trabajador && (
           <BotonNav activa={vista === 'inventario'} onClick={() => irA('inventario')} texto="Inventario">

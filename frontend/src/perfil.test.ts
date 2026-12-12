@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERFIL_ANTIGUO, conNombreDeCuenta, etiquetaTipo, iniciales, leerPerfil, palabra, textoPerfil, unidades } from './perfil'
+import { PERFIL_ANTIGUO, conNombreDeCuenta, conPalabra, etiquetaTipo, iniciales, leerPerfil, nombreProveedor, palabra, textoPerfil, unidades } from './perfil'
 
 describe('perfil del negocio', () => {
   it('sin perfil guardado se comporta como siempre: todo prendido', () => {
@@ -35,6 +35,21 @@ describe('perfil del negocio', () => {
     expect(iniciales('dopamina')).toBe('D')
     expect(iniciales('   ')).toBe('·')
   })
+
+  it('el proveedor es del negocio: sin nombre se dice «tu proveedor»', () => {
+    expect(nombreProveedor(PERFIL_ANTIGUO)).toBe('tu proveedor')
+    const p = leerPerfil(textoPerfil({ ...PERFIL_ANTIGUO, nombre: 'Café Luna', proveedor: '  Café del Valle  ' }))
+    expect(nombreProveedor(p)).toBe('Café del Valle')
+    expect(JSON.parse(textoPerfil({ ...PERFIL_ANTIGUO, nombre: 'X' })).proveedor).toBeUndefined()
+  })
+
+  it('cambia «granizado» y «sabor» por la palabra del rubro, y en granizados no toca nada', () => {
+    const cafe = { ...PERFIL_ANTIGUO, rubro: 'cafe' as const }
+    expect(conPalabra(cafe, 'Cada granizado de más; 3 granizados')).toBe('Cada producto de más; 3 productos')
+    expect(conPalabra(cafe, 'Granizados de regalo')).toBe('Productos de regalo')
+    expect(conPalabra(cafe, 'Toca el sabor y los sabores')).toBe('Toca el producto y los productos')
+    expect(conPalabra(PERFIL_ANTIGUO, 'Cada granizado, los sabores')).toBe('Cada granizado, los sabores')
+  })
 })
 
 describe('el nombre de la cuenta de Antigravity', () => {
@@ -45,5 +60,13 @@ describe('el nombre de la cuenta de Antigravity', () => {
 
   it('sin cuenta de Antigravity deja el perfil como está', () => {
     expect(conNombreDeCuenta(PERFIL_ANTIGUO, '')).toBe(PERFIL_ANTIGUO)
+  })
+})
+
+describe('nombre del negocio dañado', () => {
+  it('arregla el apóstrofo guardado byte por byte y deja quietas las tildes buenas', () => {
+    const danado = String.fromCharCode(...new TextEncoder().encode('Ana’s Tejidos'))
+    expect(leerPerfil(JSON.stringify({ nombre: danado, rubro: 'artesanias' })).nombre).toBe('Ana’s Tejidos')
+    expect(leerPerfil(JSON.stringify({ nombre: 'Peña y José' })).nombre).toBe('Peña y José')
   })
 })

@@ -3,12 +3,14 @@ import { api } from '../api'
 import { pesos } from '../formato'
 import type { Producto, Trabajador } from '../tipos'
 import { Icono } from './Icono'
+import { usePalabras } from '../perfil'
 
 /**
  * Al cuadrar, faltaron granizados de su carga y no hay cómo explicarlo: se le descuentan de su pago al precio de venta
  * (no al costo), como dicen los términos. Baja el inventario y su carga; se deshace borrándolo en Ventas de hoy.
  */
 export function FaltantePanel({ t, productos, onCambio }: { t: Trabajador; productos: Producto[]; onCambio: () => void }) {
+  const pal = usePalabras()
   const [abierto, setAbierto] = useState(false)
   // Primero los sabores que llevó hoy; si no tiene carga, todos
   const opciones = t.carga.length
@@ -45,11 +47,11 @@ export function FaltantePanel({ t, productos, onCambio }: { t: Trabajador; produ
         Primero revísenlo juntos. Si falta producto y no hay cómo explicarlo, anótalo acá: se le descuenta al precio de venta, como dicen sus términos.
       </p>
       {!abierto && (
-        <button className="big ghost" disabled={!t.activo} onClick={() => setAbierto(true)}>Le faltaron granizados</button>
+        <button className="big ghost" disabled={!t.activo} onClick={() => setAbierto(true)}>{pal('Le faltaron granizados')}</button>
       )}
       {abierto && (
         <>
-          <div className="chips izq" role="radiogroup" aria-label="Qué sabor faltó" style={{ marginBottom: 10 }}>
+          <div className="chips izq" role="radiogroup" aria-label={pal('Qué sabor faltó')} style={{ marginBottom: 10 }}>
             {opciones.map(o => (
               <button type="button" role="radio" aria-checked={elegido === o.id} key={o.id} className={elegido === o.id ? 'on' : ''}
                 onClick={() => setElegido(o.id)}>{o.nombre}</button>
@@ -64,7 +66,7 @@ export function FaltantePanel({ t, productos, onCambio }: { t: Trabajador; produ
           {error && <p className="aviso">{error}</p>}
           <div className="acciones">
             <button className="big primario" disabled={!p || enviando} onClick={() => void guardar()}>
-              {p ? 'Descontarle ' + pesos(valor) : 'Escoge el sabor que faltó'}
+              {p ? 'Descontarle ' + pesos(valor) : pal('Escoge el sabor que faltó')}
             </button>
             <button className="big ghost" onClick={() => setAbierto(false)}>Cancelar</button>
           </div>

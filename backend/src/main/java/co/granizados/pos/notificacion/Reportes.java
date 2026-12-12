@@ -109,7 +109,7 @@ public class Reportes {
                 ? "👉 Mandárselo al proveedor:\n" + p.link()
                 : "(Pon el WhatsApp del proveedor en Ajustes para tener el link directo)";
         String costo = p.costoTotal() > 0
-                ? "\n💵 Vas a pagarle " + Pesos.formato(p.costoTotal()) + " a Energy Cocktails"
+                ? "\n💵 Vas a pagar " + Pesos.formato(p.costoTotal()) + " por este pedido"
                 : "";
         return new Aviso("🧊 Pedido semanal sugerido", p.mensaje() + costo + "\n\n" + destino);
     }

@@ -6,6 +6,7 @@ import co.granizados.pos.calle.SalidaCalle;
 import co.granizados.pos.calle.SalidaCalleRepository;
 import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.comun.NoEncontradoException;
+import co.granizados.pos.comun.Palabras;
 import co.granizados.pos.comun.Pesos;
 import co.granizados.pos.negocio.TenantContext;
 import co.granizados.pos.plata.LugarPlata;
@@ -826,15 +827,16 @@ public class EquipoService {
                         + "que el negocio me paga después.\n"
                 : "Con este pago quedo a paz y salvo con el negocio por esos conceptos y por ese período: no se me debe "
                         + "nada más por ese trabajo.\n";
+        String perfil = ajustes.mapa().get("PERFIL");
         return "PAZ Y SALVO\n"
                 + "Yo, " + v.getNombre() + ", declaro que " + como
                 + " por concepto de comisiones" + (l.bonos() > 0 ? " y premios" : "") + " de " + l.unidades()
-                + " granizados vendidos " + periodo
+                + Palabras.neutral(perfil, " granizados vendidos ") + periodo
                 + (saldoAnterior > 0 ? ", más " + Pesos.formato(saldoAnterior) + " que venían pendientes de un pago anterior" : "")
                 + (l.pasajes() > 0 ? ", más " + Pesos.formato(l.pasajes()) + " de pasajes de las salidas a vender que se me devuelven" : "")
-                + (l.consumos() > 0 ? ", ya descontados " + Pesos.formato(l.consumos()) + " de los granizados que consumí" : "")
+                + (l.consumos() > 0 ? ", ya descontados " + Pesos.formato(l.consumos()) + Palabras.neutral(perfil, " de los granizados que consumí") : "")
                 + (l.faltantes() > 0 ? ", " + Pesos.formato(l.faltantes()) + " de " + l.unidadesFaltantes()
-                        + " granizados que faltaron en mi carga (al precio de venta)" : "")
+                        + Palabras.neutral(perfil, " granizados que faltaron en mi carga (al precio de venta)") : "")
                 + (prestado > 0 ? " y " + Pesos.formato(prestado) + " que el negocio me prestó" : "") + ".\n"
                 + cierre
                 + "Firmo escribiendo mi nombre en la aplicación, y acepto que esta firma y la hora en que la hice quedan guardadas como constancia.";
@@ -1041,7 +1043,7 @@ public class EquipoService {
             detalle.add(f.nombre() + ": quedaban " + f.queda() + ", devolvió " + dev
                     + (faltan > 0 ? " (faltaron " + faltan + ")" : sobran > 0 ? " (sobraron " + sobran + ")" : ""));
         }
-        if (resultado.isEmpty()) throw new IllegalArgumentException("Cuenta al menos un sabor");
+        if (resultado.isEmpty()) throw new IllegalArgumentException("Cuenta al menos un producto");
         String texto = String.join(" · ", detalle);
         if (texto.length() > 1000) texto = texto.substring(0, 997) + "...";
         ConteoCarga guardado = conteos.save(new ConteoCarga(v.getId(), dia, ahora, esperaba, devueltos, faltaron, sobraron, cobrado, texto));

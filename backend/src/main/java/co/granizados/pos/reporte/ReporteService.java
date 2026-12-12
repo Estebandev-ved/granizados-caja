@@ -49,7 +49,9 @@ public class ReporteService {
     public record Totales(long ventas, int unidades, long nequi, long efectivo, long costo,
                           long gastos, long mermas, long ganancia, long ingresos,
                           /** La parte de cerveza, ya incluida en los totales de arriba. */
-                          EstadoService.Cerveza cerveza) {
+                          EstadoService.Cerveza cerveza,
+                          /** IVA o consumo que venía incluido en lo vendido: es lo que se le debe a la DIAN. Ya está restado de la ganancia. */
+                          long impuesto) {
     }
 
     public record PorDia(String dia, int unidades, long total, long ganancia) {
@@ -184,7 +186,7 @@ public class ReporteService {
         Map<Long, Vendedor> equipoPorId = new HashMap<>();
         for (Vendedor v : vendedores.findAll()) equipoPorId.put(v.getId(), v);
 
-        StringBuilder sb = new StringBuilder("sep=;\nfecha;hora;sabor;cantidad;precio;total;costo;metodo;vendedor;comision;en_promo;en_calle\n");
+        StringBuilder sb = new StringBuilder("sep=;\nfecha;hora;sabor;cantidad;precio;total;costo;metodo;vendedor;comision;en_promo;en_calle;impuesto\n");
         for (Venta v : lista) {
             var cuando = v.getCreadaEn().atZone(zona);
             sb.append(ISO.format(cuando.toLocalDate())).append(';')
@@ -204,7 +206,8 @@ public class ReporteService {
             sb.append(quien == null ? "Yo" : quien.getNombre().replace(';', ',')).append(';')
                     .append(comision).append(';')
                     .append(v.isEnPromo() ? "Sí" : "No").append(';')
-                    .append(v.getSalidaUid() == null || v.getSalidaUid().isBlank() ? "No" : "Sí").append('\n');
+                    .append(v.getSalidaUid() == null || v.getSalidaUid().isBlank() ? "No" : "Sí").append(';')
+                    .append(v.impuesto()).append('\n');
         }
         return sb.toString();
     }
@@ -279,18 +282,19 @@ public class ReporteService {
     }
 
     private Totales totales(List<Venta> lista, long gastosTotal, long mermasTotal, long ingresosTotal) {
-        long ventasTotal = 0, nequi = 0, efectivo = 0, costo = 0;
+        long ventasTotal = 0, nequi = 0, efectivo = 0, costo = 0, impuesto = 0;
         int unidades = 0;
         for (Venta v : lista) {
             ventasTotal += v.getTotal();
             unidades += v.getCantidad();
             costo += (long) v.getCostoUnitario() * v.getCantidad();
+            impuesto += v.impuesto();
             efectivo += v.efectivo(); // el fiado no es plata hasta que se cobra
             nequi += v.nequi();
         }
         return new Totales(ventasTotal, unidades, nequi, efectivo, costo, gastosTotal, mermasTotal,
                 ventasTotal - costo - gastosTotal - mermasTotal + ingresosTotal, ingresosTotal,
-                EstadoService.Cerveza.de(lista));
+                EstadoService.Cerveza.de(lista), impuesto);
     }
 
     private List<PorDia> porDia(List<Venta> lista, List<Gasto> gastosLista, Map<String, Long> mermasPorDia,

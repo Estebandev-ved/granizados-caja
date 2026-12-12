@@ -34,9 +34,18 @@ public abstract class PruebaIntegracion {
         TenantContext.limpiar();
     }
 
+    @Autowired
+    private co.granizados.pos.seguridad.Sesiones sesiones;
+
+    @Autowired
+    private co.granizados.pos.seguridad.IntentosLogin intentosLogin;
+
     @BeforeEach
     void limpiarBase() {
         TenantContext.limpiar();
+        sesiones.olvidarTodo();
+        intentosLogin.olvidarTodo();
+        jdbc.update("delete from config where clave like 'SESIONES_DESDE%'");
         reloj.poner("2026-09-25T15:00-05:00");
         jdbc.update("delete from deuda");
         jdbc.update("delete from venta_borrada");
@@ -89,6 +98,9 @@ public abstract class PruebaIntegracion {
         jdbc.update("update config set valor = '0' where clave = 'COSTO_EMPAQUE'");
         jdbc.update("update config set valor = '0' where clave = 'BONOS_AUTO'");
         jdbc.update("update config set valor = '40' where clave = 'BONOS_PARTE'");
+        jdbc.update("update config set valor = 'NINGUNO' where clave = 'IMPUESTO_TIPO'");
+        jdbc.update("update config set valor = '0' where clave = 'IMPUESTO_TARIFA'");
+        jdbc.update("update producto set tarifa_impuesto = null");
     }
 
     protected long idDe(String sabor) {

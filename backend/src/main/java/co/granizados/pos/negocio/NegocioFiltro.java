@@ -1,6 +1,7 @@
 package co.granizados.pos.negocio;
 
 import co.granizados.pos.comun.AppProperties;
+import co.granizados.pos.seguridad.Sesiones;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,10 +23,12 @@ public class NegocioFiltro extends OncePerRequestFilter {
 
     private final long porDefecto;
     private final NegocioService negocios;
+    private final Sesiones sesiones;
 
-    public NegocioFiltro(AppProperties props, NegocioService negocios) {
+    public NegocioFiltro(AppProperties props, NegocioService negocios, Sesiones sesiones) {
         this.porDefecto = props.negocioId();
         this.negocios = negocios;
+        this.sesiones = sesiones;
     }
 
     @Override
@@ -34,6 +37,13 @@ public class NegocioFiltro extends OncePerRequestFilter {
         try {
             long negocioId = negocioDe(SecurityContextHolder.getContext().getAuthentication());
             TenantContext.poner(negocioId);
+            if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token
+                    && !sesiones.vigente(negocioId, token.getToken())) {
+                response.setStatus(401);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"error\":\"Tu sesión se cerró. Entra de nuevo.\"}");
+                return;
+            }
             if (suscripcionVencida(SecurityContextHolder.getContext().getAuthentication()) && escribe(request)) {
                 response.setStatus(402);
                 response.setContentType("application/json;charset=UTF-8");

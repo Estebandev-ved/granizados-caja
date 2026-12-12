@@ -14,6 +14,8 @@ const BIENVENIDA = 'gz_bienvenida'
 const ACCESO = 'gz_acceso'
 /** En un celular donde entra un trabajador se abre de una el teclado del PIN. */
 const ENTRA_CON = 'gz_entra_con'
+/** El código del negocio de un trabajador: se escribe una vez y queda en ese celular. */
+const CODIGO_NEGOCIO = 'gz_codigo_negocio'
 
 type Paso = 'faceid' | 'cuenta' | 'pin' | 'ofrecer'
 
@@ -267,12 +269,19 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
   const [mensaje, setMensaje] = useState(mensajeInicial || 'Escribe tu PIN y dale ✓')
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState(false)
+  const [codigo, setCodigo] = useState(() => leer(CODIGO_NEGOCIO) ?? '')
+  const [conCodigo, setConCodigo] = useState(() => !!leer(CODIGO_NEGOCIO))
 
   const entrar = async () => {
     if (!pin || cargando) return
     setCargando(true)
     try {
-      const { token } = await api.login(pin)
+      const negocio = conCodigo && /^\d{1,9}$/.test(codigo.trim()) ? Number(codigo.trim()) : undefined
+      const { token } = await api.login(pin, negocio)
+      try {
+        if (negocio) localStorage.setItem(CODIGO_NEGOCIO, String(negocio))
+        else localStorage.removeItem(CODIGO_NEGOCIO)
+      } catch { /* modo privado */ }
       await onEntrar(token)
     } catch (e) {
       vibrar()
@@ -290,6 +299,10 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
   return (
     <>
       <p className="login-msj">{cargando ? 'Entrando…' : mensaje}</p>
+      {conCodigo && (
+        <input className="campo-codigo" inputMode="numeric" pattern="[0-9]*" maxLength={9} placeholder="Código del negocio"
+               aria-label="Código del negocio" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} />
+      )}
       <div className={'puntos' + (error ? ' error' : '')} aria-label={`${pin.length} dígitos`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <i key={i} className={i < pin.length ? 'lleno' : ''} />)}
       </div>
@@ -302,6 +315,9 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
         <button aria-label="Entrar" className="tecla-ok" onClick={entrar} disabled={!pin || cargando}>✓</button>
       </div>
       {onFaceId && <button className="link" onClick={() => setPin(p => p.slice(0, -1))}>Borrar</button>}
+      <button className="link" onClick={() => { setConCodigo(c => !c); if (conCodigo) setCodigo('') }}>
+        {conCodigo ? 'No tengo código de negocio' : 'Tengo un código de negocio'}
+      </button>
     </>
   )
 }

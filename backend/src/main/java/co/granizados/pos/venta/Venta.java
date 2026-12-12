@@ -58,6 +58,9 @@ public class Venta {
     /** Solo CONSUMO: lo que se le descuenta al trabajador por esta venta (0 = era de los gratis del día). */
     private long cargoVendedor;
 
+    /** Del precio cobrado por unidad, cuánto es IVA o impuesto al consumo (ya viene incluido). También está sumado en `costoUnitario`. */
+    private long impuestoUnitario;
+
     /** Si se vendió en una salida a la calle: el uid de esa salida (no es llave foránea: la venta puede llegar antes). */
     private String salidaUid;
 
@@ -98,6 +101,17 @@ public class Venta {
     /** Suma al costo congelado lo que no le paga al proveedor: logo y pitillo (`COSTO_EMPAQUE`). */
     public Venta conCostoExtra(long extra) {
         this.costoUnitario += Math.max(0, extra);
+        return this;
+    }
+
+    /**
+     * El impuesto incluido en lo cobrado no es del negocio: se guarda aparte (para decir cuánto se debe) y se suma al
+     * costo, así la ganancia de todos los reportes ya lo descuenta.
+     */
+    public Venta conImpuesto(long porUnidad) {
+        long v = Math.max(0, porUnidad);
+        this.impuestoUnitario = v;
+        this.costoUnitario += v;
         return this;
     }
 
@@ -193,6 +207,9 @@ public class Venta {
     public Long getComisionUnitaria() { return comisionUnitaria; }
     public boolean isEnPromo() { return enPromo; }
     public long getCargoVendedor() { return cargoVendedor; }
+    public long getImpuestoUnitario() { return impuestoUnitario; }
+    /** El impuesto de toda la línea (por unidad × cantidad). */
+    public long impuesto() { return impuestoUnitario * cantidad; }
     public Long getVendedorId() { return vendedorId; }
     public String getClientUid() { return clientUid; }
     public Producto getProducto() { return producto; }

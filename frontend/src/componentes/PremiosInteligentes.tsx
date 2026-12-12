@@ -4,6 +4,7 @@ import { pesos } from '../formato'
 import { analizarEscalon, PARTE_MAXIMA, PARTE_TRABAJADOR, sugerirPremios, type AnalisisEscalon } from '../premios'
 import type { DatosPremios, Escalon } from '../tipos'
 import { Icono } from './Icono'
+import { usePalabras } from '../perfil'
 
 const VEREDICTO: Record<AnalisisEscalon['veredicto'], { texto: string; clase: string }> = {
   bien: { texto: 'Les sirve a los dos', clase: 'ok' },
@@ -22,6 +23,7 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
   rebaja: number
   onUsar: (escalones: Escalon[], rebaja: number | null) => void
 }) {
+  const pal = usePalabras()
   const [datos, setDatos] = useState<DatosPremios | null | 'error'>(null)
   const [verPromo, setVerPromo] = useState(false)
   useEffect(() => {
@@ -36,7 +38,7 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
     return (
       <div className="list">
         <h3><Icono nombre="grafico" /> ¿Te convienen estos premios?</h3>
-        <p className="mut">Todavía no hay ventas del equipo con costo para hacer la cuenta. Pon el costo de cada sabor y vuelve en unos días.</p>
+        <p className="mut">{pal('Todavía no hay ventas del equipo con costo para hacer la cuenta. Pon el costo de cada sabor y vuelve en unos días.')}</p>
       </div>
     )
   }
@@ -51,9 +53,9 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
       <h3><Icono nombre="grafico" /> ¿Te convienen estos premios?</h3>
       <p className="mut">
         {datos.pocosDatos
-          ? `Todavía hay pocos días de ventas del equipo: supongo que un día normal son ${datos.base} granizados.`
-          : `En las últimas 4 semanas, un día normal de tu equipo son ${datos.base} granizados (el mejor fue ${datos.mejorDia}).`}
-        {' '}Cada granizado te deja {pesos(datos.margenNormal)} ya pagada la comisión
+          ? pal(`Todavía hay pocos días de ventas del equipo: supongo que un día normal son ${datos.base} granizados.`)
+          : pal(`En las últimas 4 semanas, un día normal de tu equipo son ${datos.base} granizados (el mejor fue ${datos.mejorDia}).`)}
+        {' '}{pal('Cada granizado')} te deja {pesos(datos.margenNormal)} ya pagada la comisión
         {datos.margenPromo !== null ? ` (en promo, ${pesos(datos.margenPromo)})` : ''}.
       </p>
 
@@ -66,7 +68,7 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
           {analisis.map(a => (
             <div className="premio-analisis" key={a.granizados}>
               <div className="sabor-cabeza">
-                <b>{a.granizados} granizados → {pesos(a.premio)}</b>
+                <b>{a.granizados} {pal('granizados')} → {pesos(a.premio)}</b>
                 <span className={'eq-tag ' + VEREDICTO[a.veredicto].clase}>{VEREDICTO[a.veredicto].texto}</span>
               </div>
               <span className="mut">
@@ -89,9 +91,9 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
       {sugerencia.escalones.length > 0 && (
         <div className="premios-sugeridos">
           <b>Premios sugeridos</b>
-          <span className="mut">Él se lleva el {PARTE_TRABAJADOR}% de lo que te dejan los granizados de más; tú, el resto.</span>
+          <span className="mut">Él se lleva el {PARTE_TRABAJADOR}% de lo que te dejan {pal('los granizados')} de más; tú, el resto.</span>
           {sugerencia.escalones.map(e => (
-            <div className="row" key={e.granizados}><span>{e.granizados} granizados</span><b>{pesos(e.total)}</b></div>
+            <div className="row" key={e.granizados}><span>{e.granizados} {pal('granizados')}</span><b>{pesos(e.total)}</b></div>
           ))}
           {sugerencia.rebaja !== null && (
             <div className="row"><span>En día de promo bajan</span><b>{pesos(sugerencia.rebaja)}</b></div>
@@ -102,7 +104,7 @@ export function PremiosInteligentes({ escalones, rebaja, onUsar }: {
         </div>
       )}
 
-      {datos.faltanCostos && <p className="mut">Hay sabores sin costo: la cuenta sale más alta de lo que es. Ponles el costo en Sabores y precios.</p>}
+      {datos.faltanCostos && <p className="mut">{pal('Hay sabores sin costo: la cuenta sale más alta de lo que es. Ponles el costo en Sabores y precios.')}</p>}
       {datos.sinTarifas && <p className="mut">Le pagas a tu equipo un porcentaje: la comisión no está restada en esta cuenta.</p>}
       <p className="mut">La cuenta usa las comisiones ya guardadas.</p>
     </div>

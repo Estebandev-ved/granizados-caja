@@ -26,11 +26,16 @@ public class TokenService {
 
     /** Token de un trabajador: solo puede vender (ver RolFiltro) y trae quién es, para marcar sus ventas. */
     public String emitirVendedor(Long vendedorId, String nombre) {
+        return emitirVendedor(vendedorId, nombre, props.negocioId());
+    }
+
+    /** Lo mismo, de un trabajador de cualquier negocio: el token lleva el negocio donde trabaja. */
+    public String emitirVendedor(Long vendedorId, String nombre, long negocioId) {
         Instant ahora = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("granizados-pos")
                 .subject("vendedor:" + vendedorId)
-                .claim("negocio_id", props.negocioId())
+                .claim("negocio_id", negocioId)
                 .claim("rol", "vendedor")
                 .claim("vendedor_id", vendedorId)
                 .claim("nombre", nombre)

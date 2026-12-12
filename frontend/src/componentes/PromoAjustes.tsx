@@ -5,14 +5,11 @@ import {
   leerPromos, MAX_NOMBRE_PROMO, MAX_PROMOS, nombrePromo, PROMO_INICIAL, promoVigente, rentabilidad, serializarPromos,
   textoDias, type Promo, type Rentabilidad, type TarifasEquipo,
 } from '../promo'
+import { etiquetaTipo, tiposVisibles, usePalabras, usePerfil } from '../perfil'
 import type { Param, Producto, Tipo } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Icono } from './Icono'
 import { Sheet } from './Sheet'
-
-const TIPOS: { tipo: Tipo; texto: string }[] = [
-  { tipo: 'NORMAL', texto: 'Normal' }, { tipo: 'CREMOSO', texto: 'Cremoso' }, { tipo: 'GRANDE', texto: 'Grande' },
-]
 
 const LETRAS_DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
@@ -48,6 +45,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
   onGuardar: (json: string) => Promise<void>
   avisar: (m: string) => void
 }) {
+  const perfil = usePerfil()
   const promos = leerPromos(valor)
   const tarifas = tarifasDe(params)
   const costoEmpaque = aEntero(params.find(p => p.clave === 'COSTO_EMPAQUE')?.valor ?? '')
@@ -78,7 +76,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
                 <b>{nombrePromo(p, pesos)}</b>
                 <div className="sabor-pie">
                   <span className="mut">
-                    {TIPOS.filter(t => p.tipos.includes(t.tipo)).map(t => t.texto.toLowerCase()).join(', ')} · {cuandoCorre(p)}
+                    {p.tipos.map(t => etiquetaTipo(perfil, t).toLowerCase()).join(', ')} · {cuandoCorre(p)}
                   </span>
                 </div>
                 <span className={'eq-tag ' + VEREDICTO[r.veredicto].clase}>{VEREDICTO[r.veredicto].texto}</span>
@@ -120,6 +118,10 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
   onGuardar: (p: Promo) => void
   onQuitar?: () => void
 }) {
+  const pal = usePalabras()
+  const perfil = usePerfil()
+  // La cerveza no entra en combos
+  const opciones = tiposVisibles(perfil, productos).filter(t => t !== 'CERVEZA')
   const [activa, setActiva] = useState(nueva || (inicial.activa && (inicial.dias.length > 0 || promoVigente(inicial))))
   const [nombre, setNombre] = useState(inicial.nombre)
   const [cantidad, setCantidad] = useState(String(inicial.cantidad))
@@ -183,15 +185,16 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
       <div className="campo">
         <label htmlFor="promo-nombre">Cómo se llama (opcional)</label>
         <input id="promo-nombre" maxLength={MAX_NOMBRE_PROMO} value={nombre} onChange={e => setNombre(e.target.value)} placeholder={mixta ? 'Ej: 1 cremoso + 1 refrescante' : 'Ej: refrescantes'} />
-        <small>{valido ? 'En Vender sale: ' + nombrePromo({ cantidad: n, precio: valor, nombre: nombre.trim(), partes: mixta ? cuantosDe : [], tipos }, pesos) : 'Revisa los datos (de 2 a 10 granizados)'}</small>
+        <small>{valido ? 'En Vender sale: ' + nombrePromo({ cantidad: n, precio: valor, nombre: nombre.trim(), partes: mixta ? cuantosDe : [], tipos }, pesos) : pal('Revisa los datos (de 2 a 10 granizados)')}</small>
       </div>
 
-      <div className="campo">
+      {/* Sin tamaños (crochet, tienda…) la promo vale para todos los productos y no se pregunta */}
+      <div className="campo" hidden={opciones.length < 2 && tipos.length < 2}>
         <label>A cuáles aplica</label>
         <div className="chips izq">
-          {TIPOS.map(t => (
-            <button type="button" key={t.tipo} className={tipos.includes(t.tipo) ? 'on' : ''} onClick={() => alternar(t.tipo)}>
-              {t.texto}
+          {opciones.map(t => (
+            <button type="button" key={t} className={tipos.includes(t) ? 'on' : ''} onClick={() => alternar(t)}>
+              {etiquetaTipo(perfil, t)}
             </button>
           ))}
         </div>
@@ -205,7 +208,7 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
               <div className="dos" style={{ marginTop: 10 }}>
                 {tipos.map(t => (
                   <div className="campo" key={t}>
-                    <label htmlFor={'promo-partes-' + t}>{TIPOS.find(x => x.tipo === t)?.texto ?? t}</label>
+                    <label htmlFor={'promo-partes-' + t}>{etiquetaTipo(perfil, t)}</label>
                     <CampoNumero id={'promo-partes-' + t} max={2} value={partes[t] ?? '1'} onCambio={v => setPartes(ps => ({ ...ps, [t]: v }))} />
                   </div>
                 ))}
@@ -250,11 +253,12 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
 
 /** Las cuentas de un combo: lo que cobras, lo que te cuesta, lo del trabajador y lo que te queda, con un veredicto claro. */
 function Calculo({ r, cantidad }: { r: Rentabilidad; cantidad: number }) {
+  const pal = usePalabras()
   if (!r.aplica.length) {
     return (
       <div className="rentable mal">
         <b>Con los precios de Inventario no hace descuento</b>
-        <p>{cantidad} sueltos cuestan lo mismo o menos que el combo, así que Vender no la aplica con esos precios. En una salida a la calle sí corre si allá el precio es más alto; si la quieres siempre, bájale el precio al combo o sube el de los sabores.</p>
+        <p>{cantidad} sueltos cuestan lo mismo o menos que el combo, así que Vender no la aplica con esos precios. En una salida a la calle sí corre si allá el precio es más alto; si la quieres siempre, bájale el precio al combo o sube el de {pal('los sabores')}.</p>
       </div>
     )
   }
@@ -281,7 +285,7 @@ function Calculo({ r, cantidad }: { r: Rentabilidad; cantidad: number }) {
           </p>
         </>
       )}
-      {sinCosto && <p className="mut">Ponle el costo a {r.sinCosto.map(p => p.nombre).join(', ')} en Sabores y precios para que la cuenta salga completa.</p>}
+      {sinCosto && <p className="mut">Ponle el costo a {r.sinCosto.map(p => p.nombre).join(', ')} en {pal('Sabores y precios')} para que la cuenta salga completa.</p>}
       {r.sinDescuento.length > 0 && (
         <p className="mut">Ojo: a {r.sinDescuento.map(p => p.nombre + ' (' + pesos(p.precio) + ')').join(', ')} no le aplica, porque {cantidad} sueltos no cuestan más que el combo.</p>
       )}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, sesion } from '../api'
 import { aEntero, pesos } from '../formato'
+import { SIN_IMPUESTO, TOPE_PESOS, nombreImpuesto, sugerirImpuesto, type ConfigImpuesto } from '../impuestos'
 import { RUBROS, textoPerfil, type ColorId, type Rubro } from '../perfil'
 import { SelectorColor } from './SelectorColor'
 import { Personaje } from './Personaje'
@@ -18,9 +19,14 @@ interface Props {
 
 const METAS = [100_000, 200_000, 300_000, 500_000]
 
-/** Primera vez del dueño: cuatro preguntas cortas sobre cómo opera, y la caja queda lista para su negocio. */
+type Lugar = 'local' | 'calle' | 'ambos'
+
+/**
+ * Primera vez del dueño: unas preguntas cortas sobre su negocio, y la caja se arma según lo que conteste (rubro,
+ * equipo, fiados, si sale a la calle, qué impuesto lleva, productos de ejemplo con sus categorías).
+ */
 export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
-  const pasos = tieneProductos ? (['negocio', 'opera', 'meta'] as const) : (['negocio', 'opera', 'productos', 'meta'] as const)
+  const pasos = tieneProductos ? (['negocio', 'opera', 'impuestos', 'meta'] as const) : (['negocio', 'opera', 'impuestos', 'productos', 'meta'] as const)
   const [paso, setPaso] = useState(0)
   const nombreDeCuenta = sesion.nombreNegocio
   const [nombre, setNombre] = useState(nombreDeCuenta)
@@ -28,6 +34,9 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const [color, setColor] = useState<ColorId>('rojo')
   const [equipo, setEquipo] = useState<boolean | null>(null)
   const [fiados, setFiados] = useState<boolean | null>(null)
+  const [lugar, setLugar] = useState<Lugar | null>(null)
+  // null = todavía no escoge: se le muestra (y se usa) lo que la ley sugiere para su rubro
+  const [impuestoElegido, setImpuestoElegido] = useState<ConfigImpuesto | null>(null)
   const [elegidos, setElegidos] = useState<Set<number>>(new Set())
   const [cantidad, setCantidad] = useState(10)
   const [meta, setMeta] = useState(0)
@@ -37,6 +46,8 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const actual = pasos[paso]
   const ultimo = paso === pasos.length - 1
   const plantilla = rubro ? RUBROS[rubro].plantilla : []
+  const sugerido = rubro ? sugerirImpuesto(rubro) : null
+  const impuesto: ConfigImpuesto = impuestoElegido ?? (sugerido ? { tipo: sugerido.tipo, tarifa: sugerido.tarifa } : SIN_IMPUESTO)
 
   const marcarVista = () => { try { localStorage.setItem(CLAVE_BIENVENIDA, '1') } catch { /* sin storage: se verá otra vez */ } }
   const saltar = () => { marcarVista(); onTerminar(null) }
@@ -49,7 +60,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
 
   const puedeSeguir =
     actual === 'negocio' ? nombre.trim().length > 0 && rubro !== null
-    : actual === 'opera' ? equipo !== null && fiados !== null
+    : actual === 'opera' ? equipo !== null && fiados !== null && lugar !== null
     : actual === 'meta' ? whatsapp.trim() === '' || aEntero(whatsapp) > 0
     : true
 
@@ -58,11 +69,15 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
     setGuardando(true)
     try {
       // El perfil va primero: es lo que hace que esta pantalla no vuelva a salir
-      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true }))
+      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true, calle: lugar !== 'local' }))
+      if (impuesto.tipo !== 'NINGUNO') {
+        await api.guardarConfig('IMPUESTO_TIPO', impuesto.tipo)
+        await api.guardarConfig('IMPUESTO_TARIFA', String(impuesto.tarifa))
+      }
       if (!tieneProductos) {
         for (const i of [...elegidos].sort((a, b) => a - b)) {
           const m = plantilla[i]
-          const p = await api.crearProducto({ sabor: m.sabor, tipo: m.tipo, precio: m.precio, stockMinimo: 2 })
+          const p = await api.crearProducto({ sabor: m.sabor, tipo: m.tipo, precio: m.precio, stockMinimo: 2, categoria: m.categoria })
           if (cantidad > 0) await api.entrada({ clientUid: 'bienvenida-' + p.id, productoId: p.id, cantidad })
         }
       }
@@ -117,6 +132,35 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
             <button className={'opcion' + (fiados === false ? ' on' : '')} onClick={() => setFiados(false)}><b>No</b><small>Todo se paga al momento</small></button>
             <button className={'opcion' + (fiados === true ? ' on' : '')} onClick={() => setFiados(true)}><b>Sí</b><small>Llevo quién me debe</small></button>
           </div>
+          <h2>¿Dónde vendes?</h2>
+          <div className="opciones cuadricula">
+            <button className={'opcion' + (lugar === 'local' ? ' on' : '')} onClick={() => setLugar('local')}><b>En un local</b><small>Tengo sede fija</small></button>
+            <button className={'opcion' + (lugar === 'calle' ? ' on' : '')} onClick={() => setLugar('calle')}><b>En la calle</b><small>Voy donde está la gente</small></button>
+            <button className={'opcion' + (lugar === 'ambos' ? ' on' : '')} onClick={() => setLugar('ambos')}><b>En los dos</b><small>Local y calle</small></button>
+          </div>
+        </>}
+
+        {actual === 'impuestos' && <>
+          <Personaje nombre="nova" />
+          <h1>¿Tus precios llevan impuesto?</h1>
+          <p>Si cobras IVA o impuesto al consumo, la app lo saca de cada venta para que sepas cuánto le debes a la DIAN y no lo cuentes como ganancia.</p>
+          {sugerido && <p className="mut">{sugerido.razon}</p>}
+          <div className="opciones">
+            <button className={'opcion' + (impuesto.tipo === 'NINGUNO' ? ' on' : '')} onClick={() => setImpuestoElegido(SIN_IMPUESTO)}>
+              <b>No cobro impuestos</b><small>Soy pequeño o no sé todavía: lo cambias después en Ajustes</small>
+            </button>
+            <button className={'opcion' + (impuesto.tipo === 'CONSUMO' ? ' on' : '')} onClick={() => setImpuestoElegido({ tipo: 'CONSUMO', tarifa: 8 })}>
+              <b>Impuesto al consumo (8 %)</b><small>Restaurantes, cafeterías y panaderías</small>
+            </button>
+            <button className={'opcion' + (impuesto.tipo === 'IVA' ? ' on' : '')} onClick={() => setImpuestoElegido({ tipo: 'IVA', tarifa: 19 })}>
+              <b>IVA (19 %)</b><small>La mayoría de los productos</small>
+            </button>
+          </div>
+          <p className="mut">
+            Normalmente no cobra impuesto quien el año pasado vendió menos de {pesos(TOPE_PESOS)}. Es una guía, no asesoría:
+            confírmalo con tu contador{impuesto.tipo !== 'NINGUNO' ? ` (quedaría ${nombreImpuesto(impuesto.tipo)} al ${impuesto.tarifa} %)` : ''}.
+            Esta caja no emite facturas.
+          </p>
         </>}
 
         {actual === 'productos' && <>
@@ -132,7 +176,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
             <div className="opciones">
               {plantilla.map((m, i) => (
                 <button key={i} className={'opcion fila' + (elegidos.has(i) ? ' on' : '')} onClick={() => alternar(i)} aria-pressed={elegidos.has(i)}>
-                  <span><b>{m.sabor}</b><small>{rubro ? RUBROS[rubro].etiquetas[m.tipo] : ''}</small></span>
+                  <span><b>{m.sabor}</b><small>{m.categoria ?? (rubro ? RUBROS[rubro].etiquetas[m.tipo] : '')}</small></span>
                   <span className="opcion-precio">{pesos(m.precio)}</span>
                 </button>
               ))}

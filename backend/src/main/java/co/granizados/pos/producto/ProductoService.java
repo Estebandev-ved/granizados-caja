@@ -2,6 +2,7 @@ package co.granizados.pos.producto;
 
 import co.granizados.pos.comun.NoEncontradoException;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -21,7 +22,20 @@ public class ProductoService {
             @PositiveOrZero @Max(1_000_000) Long costo,
             @PositiveOrZero @Max(1000) int stockMinimo,
             Boolean activo,
-            Integer orden) {
+            Integer orden,
+            /** Opcional. Null = no tocar (un celular sin actualizar no la manda); en blanco = quitarla. */
+            @Size(max = 30) String categoria,
+            /** Opcional. Null = no tocar; -1 = que lleve el impuesto general del negocio; 0 a 30 = el suyo (0 = excluido). */
+            @Min(-1) @Max(30) Integer tarifaImpuesto) {
+    }
+
+    private static String limpiar(String categoria) {
+        String c = categoria.trim();
+        return c.isEmpty() ? null : c;
+    }
+
+    private static void aplicarImpuesto(Producto p, Integer tarifa) {
+        if (tarifa != null) p.setTarifaImpuesto(tarifa < 0 ? null : tarifa);
     }
 
     /** Qué pasó con el sabor: se borró del todo o, como tiene historial, solo se ocultó. */
@@ -47,6 +61,8 @@ public class ProductoService {
         Producto p = new Producto(d.sabor().trim(), d.tipo(), d.precio(), d.stockMinimo(), orden);
         if (d.costo() != null) p.setCosto(d.costo());
         if (d.activo() != null) p.setActivo(d.activo());
+        if (d.categoria() != null) p.setCategoria(limpiar(d.categoria()));
+        aplicarImpuesto(p, d.tarifaImpuesto());
         return ProductoDto.de(productos.saveAndFlush(p));
     }
 
@@ -61,6 +77,8 @@ public class ProductoService {
         p.setStockMinimo(d.stockMinimo());
         if (d.activo() != null) p.setActivo(d.activo());
         if (d.orden() != null) p.setOrden(d.orden());
+        if (d.categoria() != null) p.setCategoria(limpiar(d.categoria()));
+        aplicarImpuesto(p, d.tarifaImpuesto());
         return ProductoDto.de(productos.saveAndFlush(p));
     }
 

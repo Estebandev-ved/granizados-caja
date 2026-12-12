@@ -5,6 +5,7 @@ import type { PremiosDia, Producto } from '../tipos'
 import { ChuloVenta } from './ChuloVenta'
 import { Personaje } from './Personaje'
 import { TarjetaProducto } from './TarjetaProducto'
+import { usePalabras } from '../perfil'
 
 /** Se guarda por trabajador: si entra otro en el mismo celular, también la ve. */
 const clave = (quien: string) => 'gz_guia_trabajador:' + quien
@@ -18,7 +19,7 @@ export function marcarGuiaVista(quien: string) {
 }
 
 /** Sabores de mentiras para practicar cuando todavía no le han cargado nada. */
-const DE_EJEMPLO: Producto[] = ['Smirnoff', 'Maracuyá'].map((sabor, i) => ({
+const DE_EJEMPLO: Producto[] = ['Producto de ejemplo', 'Otro producto'].map((sabor, i) => ({
   id: -1 - i, sabor, tipo: 'NORMAL', nombre: sabor, precio: 6000, costo: 0, stock: 8, stockMinimo: 0, activo: true, orden: i,
 }))
 
@@ -34,6 +35,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
   premios: PremiosDia | null
   onTerminar: () => void
 }) {
+  const pal = usePalabras()
   const [paso, setPaso] = useState(0)
   const [elegido, setElegido] = useState<Producto | null>(null)
   const [metodo, setMetodo] = useState<'Nequi' | 'Efectivo'>('Efectivo')
@@ -70,8 +72,8 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
 
         {paso === 1 && <>
           <span className="guia-paso">Práctica · paso 1 de 2</span>
-          <h1>Te piden un granizado</h1>
-          <p>Toca el sabor que te pidieron. El número de la esquina es cuántos te quedan de ese.</p>
+          <h1>{pal('Te piden un granizado')}</h1>
+          <p>{pal('Toca el sabor que te pidieron. El número de la esquina es cuántos te quedan de ese.')}</p>
           <div className="grid guia-demo">
             {sabores.map((p, i) => <TarjetaProducto key={p.id} p={p} indice={i} onClick={() => escoger(p)} />)}
           </div>
@@ -115,16 +117,16 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
           <h1>Tu plata, siempre a la vista</h1>
           <p>Arriba a la izquierda ves <b>lo que llevas ganado hoy</b>. Sube con cada venta.</p>
           <ul className="bienvenida-lista">
-            {gana > 0 && <li>Por cada granizado ganas cerca de <b>{pesos(gana)}</b>.</li>}
+            {gana > 0 && <li>{pal('Por cada granizado')} ganas cerca de <b>{pesos(gana)}</b>.</li>}
             {primerPremio
               ? <li>Si vendes <b>{primerPremio.granizados}</b> en el día te ganas <b>{pesos(primerPremio.total)}</b> de premio, y hay más premios si sigues. La barra te dice cuánto te falta.</li>
               : <li>Ponte una meta al empezar: la app te dice cuánto te harías si la cumples.</li>}
             <li>En <b>Mi día</b> la app calcula cuánto te vas a hacer hoy y en la semana, según cómo vienes vendiendo.</li>
             {premios && <li>
               {premios.gratis > 0
-                ? <>Tienes {premios.gratis === 1 ? 'un granizado gratis' : premios.gratis + ' granizados gratis'} al día. </>
+                ? <>Tienes {pal(premios.gratis === 1 ? 'un granizado gratis' : premios.gratis + ' granizados gratis')} al día. </>
                 : <>Si te tomas uno, se descuenta de tu pago. </>}
-              Anótalo tocando el sabor y luego <b>«Me lo tomo yo»</b>.
+              {pal('Anótalo tocando el sabor y luego')} <b>«Me lo tomo yo»</b>.
             </li>}
           </ul>
         </>}

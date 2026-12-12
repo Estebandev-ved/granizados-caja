@@ -8,6 +8,7 @@ import { Icono } from '../componentes/Icono'
 import { PromoAjustes } from '../componentes/PromoAjustes'
 import { IconoFaceId, type ModoFaceId } from '../componentes/IconoFaceId'
 import { Sheet } from '../componentes/Sheet'
+import { CerrarSesiones, CodigoNegocio, ConsejosSeguridad } from '../componentes/SeguridadAjustes'
 import { activarFaceId, esCancelacion, esErrorDeDominio, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { BotonRecargar } from '../componentes/BotonRecargar'
 import { InterruptorSonido } from '../componentes/InterruptorSonido'
@@ -15,11 +16,16 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
-import { RUBROS, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, type Perfil } from '../perfil'
+import { categoriasExistentes } from '../categorias'
+import { ImpuestosAjustes } from '../componentes/ImpuestosAjustes'
+import { TARIFAS_COMUNES, impuestoIncluido, leerImpuesto, nombreImpuesto, type ConfigImpuesto } from '../impuestos'
+import { RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
 const PRECIO_POR_TIPO: Record<Tipo, number> = { NORMAL: 6000, CREMOSO: 7000, GRANDE: 10000, CERVEZA: 5000 }
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /** Cómo se llama cada ajuste, qué tipo de dato es y en qué sección vive. */
 type Clase = 'dinero' | 'entero' | 'telefono' | 'texto'
@@ -50,7 +56,7 @@ const META_PARAM: Record<string, Meta> = {
 const metaDe = (clave: string): Meta =>
   META_PARAM[clave] ?? { titulo: clave.replace(/_/g, ' ').toLowerCase(), icono: 'sliders', clase: 'texto' }
 
-type SeccionId = 'sabores' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' | 'calle' | 'seguridad' | 'datos'
+type SeccionId = 'sabores' | 'impuestos' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' | 'calle' | 'seguridad' | 'datos'
 
 const CLAVES: Record<'metas' | 'comisiones' | 'pedido' | 'cobros' | 'promo' | 'calle' | 'empaque', string[]> = {
   empaque: ['COSTO_EMPAQUE'],
@@ -73,6 +79,12 @@ function valorBonito(c: Param): string {
   }
   if (c.clave === 'PREMIOS_ESCALONES') return v ? v.split(',').length + ' escalones' : 'Apagados'
   return v || 'Sin configurar'
+}
+
+/** El nombre del ajuste en palabras de este negocio: el logo y el pitillo solo existen en granizados. */
+function tituloAjuste(perfil: Perfil, clave: string): string {
+  if (clave === 'COSTO_EMPAQUE' && perfil.rubro !== 'granizados') return 'Empaque por producto'
+  return conPalabra(perfil, metaDe(clave).titulo)
 }
 
 interface Props {
@@ -138,7 +150,8 @@ export function Ajustes({ avisar, onCambio }: Props) {
     try {
       const r = await api.eliminarProducto(p.id)
       setPanel(null)
-      avisar(r.borrado ? '✓ Sabor eliminado' : '✓ Sabor oculto (tiene ventas, el historial se queda)')
+      const cosa = palabraItem(leerPerfil(params.find(x => x.clave === 'PERFIL')?.valor))
+      avisar(r.borrado ? `✓ ${mayuscula(cosa)} eliminado` : `✓ ${mayuscula(cosa)} oculto (tiene ventas, el historial se queda)`)
       await cargar()
       await onCambio()
     } catch (e) {
@@ -171,14 +184,27 @@ export function Ajustes({ avisar, onCambio }: Props) {
   const activos = productos.filter(p => p.activo).length
   const metaDiaria = aEntero(param('META_DIARIA')?.valor ?? '')
   const perfilActual = conNombreDeCuenta(leerPerfil(param('PERFIL')?.valor), sesion.nombreNegocio)
+  const impuestoActual = leerImpuesto(params)
+
+  const guardarImpuesto = async (cfg: ConfigImpuesto) => {
+    try {
+      await api.guardarConfig('IMPUESTO_TIPO', cfg.tipo)
+      await api.guardarConfig('IMPUESTO_TARIFA', String(cfg.tipo === 'NINGUNO' ? 0 : cfg.tarifa))
+      avisar('✓ Guardado, vale para las ventas nuevas')
+      await cargar()
+      await onCambio()
+    } catch (e) {
+      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+    }
+  }
 
   const filaParam = (c: Param) => {
     const m = metaDe(c.clave)
     return (
       <div className="config-fila clic" key={c.clave} onClick={() => setPanel({ tipo: 'param', param: c })}>
         <span className="config-icono"><Icono nombre={m.icono} /></span>
-        <div className="sabor-info"><b>{m.titulo}</b></div>
-        <span className={'config-valor' + (/^(Apagad|Sin configurar)/.test(valorBonito(c)) ? ' off' : '')}>{valorBonito(c)}</span>
+        <div className="sabor-info"><b>{tituloAjuste(perfilActual, c.clave)}</b></div>
+        <span className={'config-valor' + (/^(Apagad|Sin configurar)/.test(valorBonito(c)) ? ' off' : '')}>{conPalabra(perfilActual, valorBonito(c))}</span>
         <span className="chevron" aria-hidden="true">›</span>
       </div>
     )
@@ -207,9 +233,10 @@ export function Ajustes({ avisar, onCambio }: Props) {
             <h2>Mi negocio</h2>
             <p>Lo que vendes y cómo lo vendes.</p>
             <div className="aj-lista">
-              <Entrada icono="vaso" titulo="Sabores y precios" detalle={`${activos} en la caja`} onClick={() => abrir('sabores')} />
-              <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : 'Descuentos por día o por sabor'} estado={promoEstado} onClick={() => abrir('promo')} />
-              <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />
+              <Entrada icono="vaso" titulo={mayuscula(palabraItem(perfilActual, true)) + ' y precios'} detalle={`${activos} en la caja`} onClick={() => abrir('sabores')} />
+              <Entrada icono="billete" titulo="Impuestos" detalle={impuestoActual.tipo === 'NINGUNO' ? 'Sin impuesto' : `${nombreImpuesto(impuestoActual.tipo)} ${impuestoActual.tarifa} %`} onClick={() => abrir('impuestos')} />
+              <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : conPalabra(perfilActual, 'Descuentos por día o por sabor')} estado={promoEstado} onClick={() => abrir('promo')} />
+              {(perfilActual.calle !== false || calleOn) && <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />}
               <Entrada icono="trofeo" titulo="Metas y premios" detalle={metaDiaria ? 'Meta de hoy ' + pesos(metaDiaria) : 'Sin meta diaria'} onClick={() => abrir('metas')} />
               {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle="Trabajadores, PIN y cargas" onClick={() => abrir('equipo')} />}
             </div>
@@ -227,7 +254,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <h2>Esta app</h2>
               <p>Seguridad, datos y preferencias.</p>
               <div className="aj-lista">
-                <Entrada icono="candado" titulo="Seguridad" detalle="Face ID" onClick={() => abrir('seguridad')} />
+                <Entrada icono="candado" titulo="Seguridad" detalle="Face ID y sesiones" onClick={() => abrir('seguridad')} />
                 <Entrada icono="calendario" titulo="Datos y celular" detalle="Instalar la app e importar ventas" onClick={() => abrir('datos')} />
                 <InterruptorSonido fila />
                 <BotonRecargar fila />
@@ -241,7 +268,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       </>
     )
   } else if (seccion === 'sabores') {
-    titulo = 'Sabores y precios'
+    titulo = mayuscula(palabraItem(perfilActual, true)) + ' y precios'
     cuerpo = (
       <>
         <div className="list">
@@ -250,19 +277,26 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <span className="pago-avatar"><Icono nombre="vaso" /></span>
               <div className="sabor-info">
                 <div className="sabor-cabeza"><b>{p.nombre}</b><b>{pesos(p.precio)}</b></div>
-                <div className="sabor-pie"><span className="mut">mínimo {p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
+                <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}mínimo {p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
               </div>
             </div>
           ))}
-          {!productos.length && <p className="mut" style={{ padding: '12px 0' }}>Todavía no tienes sabores.</p>}
+          {!productos.length && <p className="mut" style={{ padding: '12px 0' }}>Todavía no tienes {palabraItem(perfilActual, true)}.</p>}
         </div>
-        <p className="ayuda">El costo de cada sabor es lo que le pagas al proveedor. El logo y el pitillo se suman aparte a cada granizado vendido, para que la ganancia salga real.</p>
+        {perfilActual.rubro === 'granizados'
+          ? <p className="ayuda">El costo de cada sabor es lo que le pagas al proveedor. El logo y el pitillo se suman aparte a cada granizado vendido, para que la ganancia salga real.</p>
+          : <p className="ayuda">El costo de cada {palabraItem(perfilActual)} es lo que te cuesta comprarlo o prepararlo. Si cada venta gasta algo más (vaso, bolsa, servilleta), ponlo aquí abajo y se suma al costo para que la ganancia salga real.</p>}
         <div className="list">{filas(CLAVES.empaque).map(filaParam)}</div>
         <div className="acciones">
-          <button className="big primario" onClick={() => setPanel({ tipo: 'producto', producto: null })}>Agregar sabor o tamaño</button>
+          <button className="big primario" onClick={() => setPanel({ tipo: 'producto', producto: null })}>
+            {perfilActual.rubro === 'granizados' ? 'Agregar sabor o tamaño' : 'Agregar ' + palabraItem(perfilActual)}
+          </button>
         </div>
       </>
     )
+  } else if (seccion === 'impuestos') {
+    titulo = 'Impuestos'
+    cuerpo = <ImpuestosAjustes actual={impuestoActual} rubro={perfilActual.rubro} onGuardar={guardarImpuesto} />
   } else if (seccion === 'metas') {
     titulo = 'Metas y premios'
     cuerpo = (
@@ -275,7 +309,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
     titulo = 'Pedido al proveedor'
     cuerpo = (
       <>
-        <p className="ayuda">Con esto la app arma el mensaje de WhatsApp para pedirle a Energy Cocktails, según lo que vendes.</p>
+        <p className="ayuda">Con esto la app arma el mensaje de WhatsApp para pedirle a {nombreProveedor(perfilActual)}, según lo que vendes.</p>
         <div className="list">{filas([...CLAVES.pedido, ...otras.map(o => o.clave)]).map(filaParam)}</div>
       </>
     )
@@ -297,6 +331,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
     titulo = 'Equipo'
     cuerpo = (
       <div className="equipo-vista">
+        <CodigoNegocio />
         <Equipo productos={productos} avisar={avisar} />
         <h2 className="eq-seccion">Pagos y premios</h2>
         <TarifasEquipo params={params} onGuardar={guardarTarifas} />
@@ -307,7 +342,14 @@ export function Ajustes({ avisar, onCambio }: Props) {
     cuerpo = <PlanCalle params={params} productos={productos} onGuardar={guardarTarifas} />
   } else if (seccion === 'seguridad') {
     titulo = 'Seguridad'
-    cuerpo = <SeccionFaceId avisar={avisar} />
+    cuerpo = (
+      <>
+        <SeccionFaceId avisar={avisar} />
+        <CerrarSesiones avisar={avisar} />
+        <CodigoNegocio />
+        <ConsejosSeguridad />
+      </>
+    )
   } else {
     titulo = 'Datos y celular'
     cuerpo = (
@@ -331,7 +373,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       <div className={seccion === null ? '' : 'aj-contenido'}>{cuerpo}</div>
 
       <Sheet abierto={!!panel} onCerrar={() => setPanel(null)}>
-        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
+        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} perfil={perfilActual} impuesto={impuestoActual} categorias={categoriasExistentes(productos)} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
         {panel?.tipo === 'param' && <FormParam param={panel.param} onGuardar={guardarParam} />}
         {panel?.tipo === 'perfil' && <PerfilAjustes actual={perfilActual} onGuardar={guardarPerfil} />}
       </Sheet>
@@ -354,8 +396,13 @@ function Entrada({ icono, titulo, detalle, estado, onClick }: {
   )
 }
 
-function FormProducto({ producto, costoEmpaque, onGuardar, onEliminar }: {
+function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, onGuardar, onEliminar }: {
   producto: Producto | null
+  perfil: Perfil
+  /** El impuesto general del negocio: si cobra alguno, cada producto puede llevar uno distinto. */
+  impuesto: ConfigImpuesto
+  /** Las que ya usa el negocio: salen como sugerencia para no escribir la misma de dos formas. */
+  categorias: string[]
   /** Logo y pitillo por granizado: se suman al costo al vender (no a la cerveza). */
   costoEmpaque: number
   onGuardar: (id: number | null, d: DatosProducto) => void
@@ -364,42 +411,69 @@ function FormProducto({ producto, costoEmpaque, onGuardar, onEliminar }: {
   const [confirmando, setConfirmando] = useState(false)
   const [sabor, setSabor] = useState(producto?.sabor ?? '')
   const [tipo, setTipo] = useState<Tipo>(producto?.tipo ?? 'NORMAL')
-  const [precio, setPrecio] = useState(String(producto?.precio ?? PRECIO_POR_TIPO.NORMAL))
+  const [precio, setPrecio] = useState(String(producto?.precio ?? (perfil.rubro === 'granizados' ? PRECIO_POR_TIPO.NORMAL : '')))
   const [costo, setCosto] = useState(String(producto?.costo ?? 0))
   const [minimo, setMinimo] = useState(String(producto?.stockMinimo ?? 3))
   const [activo, setActivo] = useState(producto?.activo ?? true)
+  const [categoria, setCategoria] = useState(producto?.categoria ?? '')
+  // 'general' = el del negocio; si no, el porcentaje propio de este producto (0 = excluido)
+  const [tarifaPropia, setTarifaPropia] = useState<string>(producto?.tarifaImpuesto == null ? 'general' : String(producto.tarifaImpuesto))
+  const cosa = palabraItem(perfil)
+  const unidad = perfil.rubro === 'granizados' ? 'vaso' : palabra(perfil)
+  // Sin tamaños (crochet, tienda…) no se pregunta el tipo, salvo que este producto ya tenga uno
+  const tipos = tiposVisibles(perfil, producto ? [producto] : [])
 
   const cambiarTipo = (t: Tipo) => {
     setTipo(t)
-    if (!producto) setPrecio(String(PRECIO_POR_TIPO[t]))
+    // Los precios sugeridos son de granizados: en otro rubro cada quien pone el suyo
+    if (!producto && perfil.rubro === 'granizados') setPrecio(String(PRECIO_POR_TIPO[t]))
   }
 
   const p = aEntero(precio)
   const c = aEntero(costo)
   const valido = sabor.trim().length > 0 && p > 0 // un precio vacío o en 0 no es un precio
-  const margen = p - c - (tipo === 'CERVEZA' ? 0 : costoEmpaque)
+  const tarifaEfectiva = impuesto.tipo === 'NINGUNO' ? 0 : tarifaPropia === 'general' ? impuesto.tarifa : Number(tarifaPropia)
+  const elImpuesto = impuestoIncluido(p, tarifaEfectiva)
+  const margen = p - c - (tipo === 'CERVEZA' ? 0 : costoEmpaque) - elImpuesto
+  // Lo que ya está descontado de la ganancia, para decírselo
+  const descuentos: string[] = []
+  if (costoEmpaque > 0 && tipo !== 'CERVEZA') descuentos.push(perfil.rubro === 'granizados' ? 'logo y pitillo' : 'el empaque')
+  if (elImpuesto > 0) descuentos.push('el impuesto de ' + pesos(elImpuesto))
   return (
     <form onSubmit={e => {
       e.preventDefault()
       if (valido) onGuardar(producto?.id ?? null, {
         sabor: sabor.trim(), tipo, precio: p, costo: c, stockMinimo: aEntero(minimo), activo,
+        categoria: categoria.trim(),
+        // Sin impuesto en el negocio no se toca el que tuviera el producto
+        tarifaImpuesto: impuesto.tipo === 'NINGUNO' ? undefined : tarifaPropia === 'general' ? -1 : Number(tarifaPropia),
       })
     }}>
-      <h2>{producto ? 'Editar sabor' : 'Nuevo sabor'}</h2>
-      <p>{producto ? 'El stock se cambia desde Inventario.' : 'Para un cremoso o grande de un sabor que ya existe, usa el mismo nombre.'}</p>
+      <h2>{producto ? 'Editar ' + cosa : 'Nuevo ' + cosa}</h2>
+      <p>{producto ? 'El stock se cambia desde Inventario.'
+        : perfil.rubro === 'granizados' ? 'Para un cremoso o grande de un sabor que ya existe, usa el mismo nombre.'
+        : tipos.length > 1 ? 'Para otro tamaño del mismo producto, usa el mismo nombre y cambia el tipo.'
+        : 'Ponle un nombre que reconozcas de una, con el color o la talla si tienes varias.'}</p>
       <div className="campo">
-        <label htmlFor="sabor">Sabor</label>
-        <input id="sabor" value={sabor} maxLength={80} onChange={e => setSabor(e.target.value)} placeholder="Ej: Piña colada" />
+        <label htmlFor="sabor">{mayuscula(cosa)}</label>
+        <input id="sabor" value={sabor} maxLength={80} onChange={e => setSabor(e.target.value)}
+          placeholder={'Ej: ' + RUBROS[perfil.rubro].ejemplo} />
       </div>
       <div className="campo">
-        <label htmlFor="tipo">Tamaño o tipo</label>
-        <select id="tipo" value={tipo} onChange={e => cambiarTipo(e.target.value as Tipo)}>
-          <option value="NORMAL">Normal</option>
-          <option value="CREMOSO">Cremoso</option>
-          <option value="GRANDE">Grande</option>
-          <option value="CERVEZA">Cerveza</option>
-        </select>
+        <label htmlFor="categoria">Categoría (opcional)</label>
+        <input id="categoria" list="categorias-sugeridas" value={categoria} maxLength={30} onChange={e => setCategoria(e.target.value)}
+          placeholder={'Ej: ' + (RUBROS[perfil.rubro].plantilla[0]?.categoria ?? 'Lo más vendido')} autoComplete="off" />
+        <datalist id="categorias-sugeridas">{categorias.map(c => <option key={c} value={c} />)}</datalist>
+        <small className="mut">Con categorías, Vender e Inventario se separan por ellas{tipos.length > 1 ? ' en vez de por tipo' : ''}.</small>
       </div>
+      {tipos.length > 1 && (
+        <div className="campo">
+          <label htmlFor="tipo">Tamaño o tipo</label>
+          <select id="tipo" value={tipo} onChange={e => cambiarTipo(e.target.value as Tipo)}>
+            {tipos.map(t => <option key={t} value={t}>{etiquetaTipo(perfil, t)}</option>)}
+          </select>
+        </div>
+      )}
       <div className="dos">
         <div className="campo">
           <label htmlFor="precio">Precio de venta</label>
@@ -408,28 +482,38 @@ function FormProducto({ producto, costoEmpaque, onGuardar, onEliminar }: {
         <div className="campo">
           <label htmlFor="costo">Costo</label>
           <CampoNumero id="costo" miles max={7} value={costo} onCambio={setCosto} descrito="nota-costo" />
-          <small id="nota-costo" className="mut">Lo que te cuesta comprarlo</small>
+          <small id="nota-costo" className="mut">{perfil.rubro === 'granizados' ? 'Lo que te cuesta comprarlo' : 'Lo que te cuesta comprarlo o hacerlo'}</small>
         </div>
       </div>
       {p > 0 && (
         <p className={margen < 0 ? 'aviso' : 'mut'} style={{ marginTop: -4 }}>
-          {margen < 0 ? 'Ojo: vendes por debajo del costo (' + pesos(margen) + ' por vaso)'
-            : 'Ganas ' + pesos(margen) + ' por vaso' + (costoEmpaque > 0 && tipo !== 'CERVEZA' ? ' (ya sin logo y pitillo)' : '')}
+          {margen < 0 ? 'Ojo: vendes por debajo del costo (' + pesos(margen) + ' por ' + unidad + ')'
+            : 'Ganas ' + pesos(margen) + ' por ' + unidad + (descuentos.length ? ' (ya sin ' + descuentos.join(' ni ') + ')' : '')}
         </p>
+      )}
+      {impuesto.tipo !== 'NINGUNO' && (
+        <div className="campo">
+          <label htmlFor="impuesto">Impuesto de este {cosa}</label>
+          <select id="impuesto" value={tarifaPropia} onChange={e => setTarifaPropia(e.target.value)}>
+            <option value="general">El de siempre ({impuesto.tarifa} %)</option>
+            {TARIFAS_COMUNES.map(t => <option key={t} value={String(t)}>{t === 0 ? 'Excluido (0 %)' : t + ' %'}</option>)}
+          </select>
+          <small className="mut">El precio ya lo incluye: la app saca el impuesto de cada venta.</small>
+        </div>
       )}
       <div className="campo">
         <label htmlFor="minimo">Avisarme cuando queden</label>
         <CampoNumero id="minimo" max={3} value={minimo} onCambio={setMinimo} />
       </div>
-      <label className="interruptor">
-        <span>Mostrar en la caja</span>
+      <label className="check-fila">
         <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} />
+        <span>Mostrar en la caja</span>
       </label>
       <button className="big primario" type="submit" disabled={!valido}>Guardar</button>
       {producto && producto.stock <= 0 && (confirmando ? (
         <button className="big peligro" type="button" onClick={() => onEliminar(producto)}>Sí, quitar {producto.nombre}</button>
       ) : (
-        <button className="big ghost" type="button" onClick={() => setConfirmando(true)}>Eliminar sabor</button>
+        <button className="big ghost" type="button" onClick={() => setConfirmando(true)}>Eliminar {cosa}</button>
       ))}
       {producto && producto.stock > 0 && <p className="mut">Para eliminarlo primero deja el stock en 0 desde Inventario.</p>}
     </form>
@@ -558,7 +642,7 @@ function SeccionImportar({ avisar }: { avisar: (m: string) => void }) {
     <div className="list">
       <h3><Icono nombre="calendario" /> Importar ventas históricas</h3>
       <p className="mut" style={{ padding: '0 4px 10px' }}>
-        Un CSV con columnas <b>fecha;sabor;cantidad;precioUnitario</b> (fecha AAAA-MM-DD). No toca el stock y puedes
+        Un CSV con columnas <b>fecha;producto;cantidad;precioUnitario</b> (fecha AAAA-MM-DD). No toca el stock y puedes
         resubir el mismo archivo sin que se dupliquen las ventas.
       </p>
       <label className="big ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: cargando ? 'default' : 'pointer' }}>
@@ -584,7 +668,11 @@ function SeccionImportar({ avisar }: { avisar: (m: string) => void }) {
 }
 
 function FormParam({ param, onGuardar }: { param: Param; onGuardar: (clave: string, valor: string) => void }) {
+  const t = usePalabras()
+  const perfil = usePerfil()
   const m = metaDe(param.clave)
+  // El logo y el pitillo son de los granizados: a los demás se les habla de empaque
+  const empaque = param.clave === 'COSTO_EMPAQUE' && perfil.rubro !== 'granizados'
   const numerico = m.clase === 'dinero' || m.clase === 'entero'
   // Los números se editan como dígitos limpios; el texto, tal cual
   const [valor, setValor] = useState(numerico ? String(aEntero(param.valor)) : param.valor)
@@ -606,10 +694,10 @@ function FormParam({ param, onGuardar }: { param: Param; onGuardar: (clave: stri
       e.preventDefault()
       if (valido) onGuardar(param.clave, numerico ? String(n) : valor.trim())
     }}>
-      <h2>{m.titulo}</h2>
-      <p>{param.nota}</p>
+      <h2>{tituloAjuste(perfil, param.clave)}</h2>
+      <p>{empaque ? 'Lo que gastas en cada venta además del producto: bolsa, caja, etiqueta. Se suma al costo para que la ganancia salga real.' : t(param.nota ?? '')}</p>
       <div className="campo">
-        <label htmlFor="param">{m.unidad ? m.unidad : m.clase === 'dinero' ? 'Pesos' : 'Valor'}</label>
+        <label htmlFor="param">{m.unidad ? t(m.unidad) : m.clase === 'dinero' ? 'Pesos' : 'Valor'}</label>
         {campo}
         {m.clase === 'dinero' && n > 0 && <small>{pesos(n)}</small>}
         {m.apagable && n === 0 && numerico && <small>Está apagada. Pon un número para prenderla.</small>}

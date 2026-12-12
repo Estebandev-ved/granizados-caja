@@ -20,11 +20,13 @@ import { NotasPanel } from './NotasTrabajador'
 import { Plegable } from './Plegable'
 import { Sheet } from './Sheet'
 import { Unidades } from './Unidades'
+import { usePalabras } from '../perfil'
 
 type Panel = { tipo: 'nuevo' } | { tipo: 'ver'; id: number } | { tipo: 'carga'; id: number } | { tipo: 'agregar'; id: number } | { tipo: 'pagar'; id: number }
 
 /** Los que venden contigo: cada uno con su PIN, su carga del día y sus cuentas. Necesita señal (no pasa por la cola). */
 export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (m: string) => void }) {
+  const pal = usePalabras()
   const [lista, setLista] = useState<Trabajador[] | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
 
@@ -148,7 +150,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
         {panel?.tipo === 'pagar' && trabajador && <PagarPanel t={trabajador} guardar={guardar} volver={() => setPanel({ tipo: 'ver', id: trabajador.id })} />}
         {panel?.tipo === 'carga' && trabajador && (
           <CargaDelDia productos={activos} titulo={'Carga de ' + trabajador.nombre}
-            ayuda="Cuántos de cada sabor le entregas para vender hoy. Él ve en Vender cuántos le quedan; el inventario de la casa baja cuando venda."
+            ayuda={pal('Cuántos de cada sabor le entregas para vender hoy. Él ve en Vender cuántos le quedan; el inventario de la casa baja cuando venda.')}
             textoQuitar="Quitarle la carga de hoy"
             actual={trabajador.carga.length ? cargaDe(trabajador) : null}
             onGuardar={async llevo => {
@@ -274,6 +276,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
   onAnular: (pagoId: number) => Promise<void>
   onCambiar: (d: { nombre?: string; pin?: string; comisionPct?: number; activo?: boolean }, mensaje: string) => Promise<void>
 }) {
+  const pal = usePalabras()
   const [rango, setRango] = useState<'hoy' | 'semana' | 'quincena'>('hoy')
   const [cuentas, setCuentas] = useState<Liquidacion | null | 'error'>(null)
   const [editando, setEditando] = useState(false)
@@ -323,7 +326,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
       </div>
 
       <div className="eq-kpis">
-        <div><span>Vendido hoy</span><b>{pesos(t.totalHoy)}</b><small>{t.unidadesHoy} granizado{t.unidadesHoy === 1 ? '' : 's'}</small></div>
+        <div><span>Vendido hoy</span><b>{pesos(t.totalHoy)}</b><small>{pal(t.unidadesHoy + ' granizado' + (t.unidadesHoy === 1 ? '' : 's'))}</small></div>
         <div><span>Carga</span><b>{llevo ? vendi + ' / ' + llevo : '—'}</b><small>{llevo ? 'quedan ' + (llevo - vendi) : 'sin carga hoy'}</small></div>
         <div><span>Meta de hoy</span><b>{t.metaHoy ?? '—'}</b><small>{t.metaHoy != null ? (t.unidadesHoy >= t.metaHoy ? 'cumplida' : 'faltan ' + (t.metaHoy - t.unidadesHoy)) : 'no la ha puesto'}</small></div>
         <div><span>Base para vueltos</span><b>{pesos(t.baseHoy ?? 0)}</b><small>{(t.baseHoy ?? 0) > 0 ? 'la devuelve al cerrar' : 'no le has pasado'}</small></div>
@@ -341,7 +344,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
                 y <b>{pesos(Math.round(proyeccion.ganaDia * proyeccion.diasSemana * 30 / 7 / 500) * 500)}</b> al mes.
               </span>
               <small className="mut">
-                Su mejor día: {proyeccion.mejorUnidades} granizados, {pesos(proyeccion.mejorGana)}. Sale de sus últimas 4 semanas (trabajó {textoDias(proyeccion.dias)}), ya con premios y descuentos.
+                {pal('Su mejor día: ' + proyeccion.mejorUnidades + ' granizados, ' + pesos(proyeccion.mejorGana) + '.')} Sale de sus últimas 4 semanas (trabajó {textoDias(proyeccion.dias)}), ya con premios y descuentos.
               </small>
             </>
           ) : (

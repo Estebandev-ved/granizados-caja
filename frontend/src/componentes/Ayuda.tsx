@@ -1,3 +1,4 @@
+import { usePalabras } from '../perfil'
 import { Sheet } from './Sheet'
 
 export type TemaAyuda = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes' | 'dia'
@@ -40,6 +41,7 @@ const AYUDA: Record<TemaAyuda, { titulo: string; entradas: Entrada[] }> = {
 
 /** Ayuda corta y contextual: abre en el tema de la pantalla donde estás. */
 export function Ayuda({ tema, abierto, onCerrar }: { tema: TemaAyuda; abierto: boolean; onCerrar: () => void }) {
+  const pal = usePalabras()
   // El trabajador solo ve lo suyo y vender; el dueño ve todo menos "Mi día"
   const resto = (Object.keys(AYUDA) as TemaAyuda[]).filter(t => t !== tema && (tema === 'dia' ? t === 'vender' : t !== 'dia'))
   const orden = [tema, ...resto]
@@ -53,8 +55,8 @@ export function Ayuda({ tema, abierto, onCerrar }: { tema: TemaAyuda; abierto: b
             <h3>{AYUDA[t].titulo}</h3>
             {AYUDA[t].entradas.map((e, j) => (
               <details key={e.titulo} open={i === 0 && j === 0}>
-                <summary>{e.titulo}</summary>
-                <ol>{e.pasos.map(p => <li key={p}>{p}</li>)}</ol>
+                <summary>{pal(e.titulo)}</summary>
+                <ol>{e.pasos.map(p => <li key={p}>{pal(p)}</li>)}</ol>
               </details>
             ))}
           </div>

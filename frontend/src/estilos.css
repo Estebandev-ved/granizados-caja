@@ -396,8 +396,6 @@ button.pago-fila:active { background: var(--card2) }
 .campo input:focus, .campo select:focus { outline: 2px solid var(--primario); border-color: transparent }
 .campo small { color: var(--mut); font-size: 12px }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
-.interruptor { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px }
-.interruptor input { width: 24px; height: 24px; accent-color: var(--primario) }
 .row.clic { cursor: pointer }
 .inactivo { opacity: .45 }
 .quitar { background: none; border: 1px solid var(--line); color: var(--bad-txt); border-radius: var(--r-full); padding: 6px 12px; font-size: 13px; font-weight: 600 }
@@ -816,10 +814,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 button { touch-action: manipulation }
 
 /* Cada pantalla entra con un fundido corto; las tarjetas suben escalonadas */
-.vista { animation: entra .28s var(--ease-salida) both }
+/* `backwards` y no `both`: una animación que deja un transform al final encierra las hojas (`position: fixed`) dentro
+   del bloque animado, y se ven cortadas por el encabezado y la barra de abajo. */
+.vista { animation: entra .28s var(--ease-salida) backwards }
 @keyframes entra { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
-.grid > .prod { animation: entra .34s var(--ease-salida) both; animation-delay: calc(var(--i, 0) * 28ms) }
-.cards > .card, .list, .accion { animation: entra .32s var(--ease-salida) both }
+.grid > .prod { animation: entra .34s var(--ease-salida) backwards; animation-delay: calc(var(--i, 0) * 28ms) }
+.cards > .card, .list, .accion { animation: entra .32s var(--ease-salida) backwards }
 .cards > .card:nth-child(2) { animation-delay: 40ms } .cards > .card:nth-child(3) { animation-delay: 80ms } .cards > .card:nth-child(4) { animation-delay: 120ms }
 
 /* Tarjetas con un poco de relieve y respuesta al toque */
@@ -1309,3 +1309,11 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 .campo-bienvenida[readonly] { opacity: .75; cursor: default }
 .pp-ver { display: block; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 0 2px; color: var(--mut); font-size: 12px; font-weight: 600; text-align: center }
 .stock small { font-size: 10px; font-weight: 600; opacity: .75 }
+
+/* Seguridad */
+.seg-bloque { margin: 18px 0 }
+.seg-bloque h3 { margin: 0 0 4px; font-size: 15px }
+.seg-lista { margin: 0; padding-left: 20px; color: var(--mut); font-size: 13px; line-height: 1.5 }
+.aviso-seg { display: flex; flex-direction: column; gap: 2px; background: var(--primario-bg); color: var(--primario-txt); border-radius: var(--r-md, 12px); padding: 10px 14px; margin: 0 0 12px }
+.aviso-seg small { color: var(--mut); font-size: 13px }
+.campo-codigo { width: 100%; max-width: 240px; text-align: center; margin: 0 auto 8px; display: block }

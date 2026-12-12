@@ -3,6 +3,7 @@ import { api } from '../api'
 import { pesos } from '../formato'
 import { escaleraAuto } from '../premios'
 import type { BonosEquipo, BonoTrabajador, Escalon } from '../tipos'
+import { usePalabras } from '../perfil'
 
 const PARTES = [30, 35, 40, 45]
 
@@ -19,6 +20,7 @@ export function BonosAutomaticos({ activo, parte, rebaja, onActivo, onParte }: {
   onActivo: (activo: boolean) => void
   onParte: (parte: number) => void
 }) {
+  const pal = usePalabras()
   const [datos, setDatos] = useState<BonosEquipo | null | 'error'>(null)
   useEffect(() => {
     let vivo = true
@@ -31,7 +33,7 @@ export function BonosAutomaticos({ activo, parte, rebaja, onActivo, onParte }: {
       <h3>⚡ Bonos automáticos</h3>
       <p className="ayuda">
         La app arma sola los premios de cada trabajador con sus propias ventas. Lo que venda por encima de su día normal
-        lo parten: una parte para él y el resto para ti. Solo pagas por granizados que no se iban a vender.
+        lo parten: una parte para él y el resto para ti. Solo pagas por {pal('granizados')} que no se iban a vender.
       </p>
       <div className="chips">
         <button type="button" className={activo ? 'on' : ''} onClick={() => onActivo(true)}>Automáticos</button>
@@ -50,7 +52,7 @@ export function BonosAutomaticos({ activo, parte, rebaja, onActivo, onParte }: {
           </div>
           <p className="mut">
             Pasando un 30 % arriba de su día normal se lleva 5 puntos más (máximo 45 %), para que valga la pena ir por el
-            premio gordo. A ti siempre te queda el 55 % o más de cada granizado de más, y todo lo de un día normal.
+            premio gordo. A ti siempre te queda el 55 % o más de cada {pal('granizado')} de más, y todo lo de un día normal.
           </p>
           {datos === null && <p className="mut">Cargando cómo le queda a cada uno…</p>}
           {datos === 'error' && <p className="aviso">No se pudo traer cómo le queda a cada uno, revisa la señal.</p>}
@@ -65,11 +67,12 @@ export function BonosAutomaticos({ activo, parte, rebaja, onActivo, onParte }: {
 }
 
 function Trabajador({ t, parte, rebaja }: { t: BonoTrabajador; parte: number; rebaja: number }) {
+  const pal = usePalabras()
   if (t.margen <= 0) {
     return (
       <div className="bono-trabajador">
         <b>{t.nombre}</b>
-        <p className="aviso">Todavía no se sabe cuánto deja cada granizado (faltan ventas con costo). Mientras tanto le aplican los premios a mano.</p>
+        <p className="aviso">{pal('Todavía no se sabe cuánto deja cada granizado (faltan ventas con costo).')} Mientras tanto le aplican los premios a mano.</p>
       </div>
     )
   }
@@ -82,9 +85,9 @@ function Trabajador({ t, parte, rebaja }: { t: BonoTrabajador; parte: number; re
     <div className="bono-trabajador">
       <b>{t.nombre}</b>
       <small className="mut">
-        Su día normal: {t.base} granizados{t.pocosDatos ? ' (todavía usa el del equipo: lleva pocos días)' : ' (sus últimas 4 semanas)'}
+        Su día normal: {t.base} {pal('granizados')}{t.pocosDatos ? ' (todavía usa el del equipo: lleva pocos días)' : ' (sus últimas 4 semanas)'}
       </small>
-      <small>Cada granizado de más: <b>{pesos(paraEl)}</b> para él y <b>{pesos(t.margen - paraEl)}</b> para ti, además de su comisión.</small>
+      <small>{pal('Cada granizado de más:')} <b>{pesos(paraEl)}</b> para él y <b>{pesos(t.margen - paraEl)}</b> para ti, además de su comisión.</small>
       <Escalera escalones={normal} />
       {promo.length > 0 && <small className="mut">Día de promo: {promo.map(e => e.granizados + ' → ' + pesos(e.total)).join(' · ')}</small>}
     </div>

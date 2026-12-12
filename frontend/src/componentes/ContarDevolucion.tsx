@@ -6,6 +6,7 @@ import type { PorContar, Producto, ResultadoConteo, Trabajador } from '../tipos'
 import { Icono } from './Icono'
 import { fechaHora } from './PagoTrabajador'
 import { Personaje } from './Personaje'
+import { usePalabras } from '../perfil'
 
 type Dia = 'hoy' | 'ayer'
 
@@ -15,6 +16,7 @@ type Dia = 'hoy' | 'ayer'
  * vez no cobra dos veces. Necesita señal.
  */
 export function ContarDevolucion({ t, productos, onCambio }: { t: Trabajador; productos: Producto[]; onCambio: () => void }) {
+  const pal = usePalabras()
   const [dia, setDia] = useState<Dia>('hoy')
   const [datos, setDatos] = useState<PorContar | null | 'error'>(null)
   const [contados, setContados] = useState<Record<number, number>>({})
@@ -102,7 +104,7 @@ export function ContarDevolucion({ t, productos, onCambio }: { t: Trabajador; pr
     <div className="list conteo">
       <h3><Icono nombre="caja" /> ¿Cuánto te devolvió?</h3>
       <p className="mut" style={{ margin: '0 0 8px' }}>
-        Cuenta lo que te entrega de cada sabor y ajusta con − y +. La app lo compara con lo que debería quedarle; lo que falte se le descuenta solo.
+        {pal('Cuenta lo que te entrega de cada sabor y ajusta con − y +.')} La app lo compara con lo que debería quedarle; lo que falte se le descuenta solo.
       </p>
       <div className="chips">
         <button className={dia === 'hoy' ? 'on' : ''} onClick={() => setDia('hoy')}>Lo de hoy</button>

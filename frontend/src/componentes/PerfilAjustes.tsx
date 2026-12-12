@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { RUBROS, textoPerfil, type Perfil, type Rubro } from '../perfil'
+import { MAX_ETIQUETA, MAX_PROVEEDOR, RUBROS, TIPOS, textoPerfil, tiposDelNegocio, type Perfil, type Rubro } from '../perfil'
+import type { Tipo } from '../tipos'
 import { sesion } from '../api'
 import { SelectorColor } from './SelectorColor'
 
@@ -9,6 +10,7 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
   const [guardando, setGuardando] = useState(false)
   const nombreDeCuenta = sesion.nombreNegocio
   const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 400
+  const ponerEtiqueta = (t: Tipo, texto: string) => setP({ ...p, etiquetas: { ...p.etiquetas, [t]: texto } })
 
   return (
     <>
@@ -26,9 +28,28 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
       </div>
       <span className="campo-etiqueta">Color de tu caja</span>
       <SelectorColor actual={p.color} onElegir={color => setP({ ...p, color })} />
+      {/* Los rubros sin tamaños (crochet, tienda…) se organizan con categorías */}
+      {tiposDelNegocio(p).length > 1 && (
+        <>
+          <span className="campo-etiqueta">Cómo llamas a los tipos de producto</span>
+          <p className="mut" style={{ margin: '0 0 6px' }}>Déjalos en blanco para usar los del rubro. Ej: Sencillo, Doble, Familiar.</p>
+          <div className="dos">
+            {TIPOS.map(t => (
+              <input key={t} className="campo-bienvenida" maxLength={MAX_ETIQUETA} aria-label={'Nombre del tipo ' + RUBROS[p.rubro].etiquetas[t]}
+                placeholder={RUBROS[p.rubro].etiquetas[t]} value={p.etiquetas?.[t] ?? ''} onChange={e => ponerEtiqueta(t, e.target.value)} />
+            ))}
+          </div>
+        </>
+      )}
+      <label className="campo-etiqueta" htmlFor="perfil-proveedor">A quién le compras (opcional)</label>
+      <input id="perfil-proveedor" className="campo-bienvenida" maxLength={MAX_PROVEEDOR} placeholder="Tu proveedor" value={p.proveedor ?? ''} onChange={e => setP({ ...p, proveedor: e.target.value })} />
       <div className="interruptor-fila">
         <span><b>Trabajo con equipo</b><small>Muestra Equipo en Ajustes</small></span>
         <button role="switch" aria-checked={p.equipo} aria-label="Trabajo con equipo" className={'interruptor' + (p.equipo ? ' on' : '')} onClick={() => setP({ ...p, equipo: !p.equipo })}><i /></button>
+      </div>
+      <div className="interruptor-fila">
+        <span><b>Salgo a vender a la calle</b><small>Muestra el plan de ventas en la calle en Ajustes</small></span>
+        <button role="switch" aria-checked={p.calle !== false} aria-label="Salgo a vender a la calle" className={'interruptor' + (p.calle !== false ? ' on' : '')} onClick={() => setP({ ...p, calle: p.calle === false })}><i /></button>
       </div>
       <div className="interruptor-fila">
         <span><b>Fío a mis clientes</b><small>Muestra «Me deben» y el botón Fiado</small></span>

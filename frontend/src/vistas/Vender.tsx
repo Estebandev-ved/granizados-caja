@@ -9,9 +9,10 @@ import { CampoNumero } from '../componentes/CampoNumero'
 import { aEntero, pesos, vibrar } from '../formato'
 import { ChuloVenta } from '../componentes/ChuloVenta'
 import { BotonFoto } from '../componentes/FotoComprobante'
-import { etiquetaTipo, usePerfil } from '../perfil'
+import { agrupar, usaCategorias } from '../categorias'
+import { conPalabra, usePerfil } from '../perfil'
 import { aplicaPromo, cobrarLineas, daDescuento, nombrePromo, promosUsadas, totalConPromos, type LineaCobrada, type Promo } from '../promo'
-import type { Metodo, PorSabor, Producto, TarifasDia, Tipo } from '../tipos'
+import type { Metodo, PorSabor, Producto, TarifasDia } from '../tipos'
 
 interface Props {
   productos: Producto[]
@@ -37,8 +38,8 @@ type Linea = LineaCobrada
 const CLAVE_RAPIDO = 'gz_rapido'
 
 
-type Filtro = 'todos' | Tipo
-const TIPOS: Tipo[] = ['NORMAL', 'CREMOSO', 'GRANDE', 'CERVEZA']
+/** 'todos' o la clave de un grupo (una categoría del dueño o, sin categorías, un tipo). */
+type Filtro = string
 
 export function Vender({ productos, porSabor, trabajador = false, promos: todas, consumo = null, tarifas = null, onVender }: Props) {
   const perfil = usePerfil()
@@ -75,9 +76,9 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
     })
   }
 
-  const tiposPresentes = useMemo(
-    () => TIPOS.filter(t => productos.some(p => p.tipo === t)),
-    [productos])
+  const grupos = useMemo(() => agrupar(productos, perfil, usaCategorias(productos)), [productos, perfil])
+  // Si el grupo escogido ya no existe (se quitó la categoría), se vuelve a mostrar todo
+  const delFiltro = filtro === 'todos' ? null : grupos.find(g => g.clave === filtro) ?? null
 
   /** Lo que te queda de la carga: undefined = no hay carga hoy, null = ese sabor no lo llevas. */
   const queda = (p: Producto) => (carga ? quedaDeCarga(carga, p, porSabor) : undefined)
@@ -89,8 +90,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
   }
 
   // Los agotados al final; el resto en el orden de Ajustes
-  const orden = [...productos]
-    .filter(p => filtro === 'todos' || p.tipo === filtro)
+  const orden = [...(delFiltro ? delFiltro.items : productos)]
     .sort((a, b) => Number(agotado(a)) - Number(agotado(b)))
 
   const resumen = useMemo(() => {
@@ -128,7 +128,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
                 {' '}· promo{promos.length > 1 ? 's' : ''} prendida{promos.length > 1 ? 's' : ''}
               </span>}
           {tarifas && tarifas.porcentaje === null && tarifas.promo > 0 && <> · en promo ganas {pesos(tarifas.promo)} c/u</>}
-          {promos.length > 2 && verPromos && <small style={{ display: 'block', marginTop: 4 }}>Arma el combo tocando «¿Llevan otro sabor?» o con «Varios a la vez»: la app cobra la combinación más barata.</small>}
+          {promos.length > 2 && verPromos && <small style={{ display: 'block', marginTop: 4 }}>{conPalabra(perfil, 'Arma el combo tocando «¿Llevan otro sabor?» o con «Varios a la vez»: la app cobra la combinación más barata.')}</small>}
         </div>
       )}
       {!trabajador && (
@@ -146,11 +146,11 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
           ⚡ Varios a la vez
         </button>
       </div>
-      {tiposPresentes.length > 1 && (
+      {grupos.length > 1 && (
         <div className="chips categorias">
-          <button className={filtro === 'todos' ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos</button>
-          {tiposPresentes.map(t => (
-            <button key={t} className={filtro === t ? 'on' : ''} onClick={() => setFiltro(t)}>{etiquetaTipo(perfil, t)}</button>
+          <button className={!delFiltro ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos</button>
+          {grupos.map(g => (
+            <button key={g.clave} className={delFiltro?.clave === g.clave ? 'on' : ''} onClick={() => setFiltro(g.clave)}>{g.titulo}</button>
           ))}
         </div>
       )}
@@ -281,7 +281,7 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
       {otros.length > 0 && (
         <div className="vueltas">
           <button type="button" className="link" onClick={() => setMezclando(m => !m)}>
-            {mezclando ? 'Ocultar otros sabores' : promos.length === 1 ? `¿Otro sabor en la promo ${nombrePromo(promos[0], pesos)}?` : '¿Llevan otro sabor? (arma el combo)'}
+            {conPalabra(perfil, mezclando ? 'Ocultar otros sabores' : promos.length === 1 ? `¿Otro sabor en la promo ${nombrePromo(promos[0], pesos)}?` : '¿Llevan otro sabor? (arma el combo)')}
           </button>
           {(mezclando || unidades > cantidad) && (
             <div className="list">
@@ -398,6 +398,7 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
   onVaciar: () => void
   onCobrar: (lineas: Linea[], metodo: Metodo) => void
 }) {
+  const perfil = usePerfil()
   const [mixto, setMixto] = useState(false)
   const [efectivoTxt, setEfectivoTxt] = useState('')
   const cobrando = useRef(false) // un doble toque no puede registrar dos veces lo mismo
@@ -451,7 +452,7 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
           </>
         ) : (
           <p className="mut" style={{ margin: 0, textAlign: 'center' }}>
-            Toca un sabor por cada granizado que vendiste{trabajador ? '' : ' (o vendiste en el rato)'}. Al final cobras todo junto.
+            {conPalabra(perfil, 'Toca un sabor por cada granizado que vendiste')}{trabajador ? '' : ' (o vendiste en el rato)'}. Al final cobras todo junto.
           </p>
         )}
       </div>

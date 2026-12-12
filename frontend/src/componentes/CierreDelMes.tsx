@@ -3,6 +3,7 @@ import { api } from '../api'
 import { avanceEquilibrio, cambio, moverMes, renglones } from '../cierre'
 import { diaBogota } from '../estadoLocal'
 import { pesos } from '../formato'
+import { usePalabras } from '../perfil'
 import { CATEGORIA_TEXTO } from '../reportes'
 import type { CierreMes } from '../tipos'
 import { Icono } from './Icono'
@@ -45,6 +46,7 @@ export function CierreDelMes() {
 }
 
 function Contenido({ c }: { c: CierreMes }) {
+  const pal = usePalabras()
   if (c.unidades === 0 && c.gastos === 0) {
     return <p className="mut">No hubo ventas ni gastos en {c.nombre.toLowerCase()}.</p>
   }
@@ -94,7 +96,7 @@ function Contenido({ c }: { c: CierreMes }) {
       )}
 
       {c.porSabor.length > 0 && (
-        <Plegable icono="trofeo" titulo="Lo que deja cada sabor"
+        <Plegable icono="trofeo" titulo={pal('Lo que deja cada sabor')}
           resumen={c.porSabor[0].sabor + ' deja más: ' + pesos(c.porSabor[0].ganancia)}>
           <PorSabor c={c} />
         </Plegable>
@@ -118,11 +120,12 @@ function Contenido({ c }: { c: CierreMes }) {
 
 /** Cuántos al día cubren los gastos frente a cuántos vende, con una barra. */
 function Equilibrio({ c }: { c: CierreMes }) {
+  const pal = usePalabras()
   const e = c.equilibrio
   const avance = avanceEquilibrio(c)
   if (e.granizadosAlDia === null || avance === null) {
     if (e.dejaPorGranizado <= 0 && c.unidades > 0) {
-      return <p className="aviso">Con lo que cuesta el producto y el equipo, cada granizado no te está dejando nada. Revisa precios y costos.</p>
+      return <p className="aviso">{pal('Con lo que cuesta el producto y el equipo, cada granizado no te está dejando nada.')} Revisa precios y costos.</p>
     }
     return null
   }
@@ -137,7 +140,7 @@ function Equilibrio({ c }: { c: CierreMes }) {
         <div className="eq-barra-barra" style={{ width: Math.min(100, avance) + '%' }} />
       </div>
       <p className="mut">
-        Tus gastos son unos {pesos(e.gastoPorDia)} al día y cada granizado te deja {pesos(e.dejaPorGranizado)} (ya pagado el producto y el equipo).
+        {pal(`Tus gastos son unos ${pesos(e.gastoPorDia)} al día y cada granizado te deja ${pesos(e.dejaPorGranizado)} (ya pagado el producto y el equipo).`)}
         {' '}{cubre
           ? `Los cubriste ${e.diasQueCubrieron} de ${e.diasConVenta} días con ventas: de ahí en adelante todo es ganancia.`
           : `Te faltan ${Math.ceil(e.granizadosAlDia - e.promedioAlDia)} al día para cubrirlos.`}

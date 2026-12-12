@@ -3,6 +3,7 @@ package co.granizados.pos.seguridad.passkey;
 import co.granizados.pos.comun.ApiErrores;
 import co.granizados.pos.seguridad.AuthController;
 import co.granizados.pos.seguridad.IntentosLogin;
+import jakarta.servlet.http.HttpServletRequest;
 import co.granizados.pos.seguridad.TokenService;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import jakarta.validation.Valid;
@@ -52,18 +53,19 @@ public class PasskeyController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> entrar(@Valid @RequestBody Respuesta r) {
-        if (intentos.bloqueado()) {
+    public ResponseEntity<?> entrar(@Valid @RequestBody Respuesta r, HttpServletRequest request) {
+        String ip = IntentosLogin.ipDe(request);
+        if (intentos.bloqueado(ip, null)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body(new ApiErrores.Error("Muchos intentos. Espera 5 minutos."));
         }
         try {
             servicio.verificarEntrada(r.solicitud(), r.credencial());
         } catch (PasskeyService.FaceIdInvalidoException e) {
-            intentos.fallo();
+            intentos.fallo(ip, null);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiErrores.Error(e.getMessage()));
         }
-        intentos.exito();
+        intentos.exito(ip);
         return ResponseEntity.ok(new AuthController.Token(tokens.emitir()));
     }
 

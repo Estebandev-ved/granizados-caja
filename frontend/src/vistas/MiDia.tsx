@@ -9,6 +9,7 @@ import { EntregaAlDueno } from '../componentes/EntregaAlDueno'
 import { Icono } from '../componentes/Icono'
 import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
+import { usePalabras } from '../perfil'
 import { pesos } from '../formato'
 import { PagoPreferido } from '../componentes/PagoPreferido'
 import { NOMBRE_PAGO } from '../pagos'
@@ -44,6 +45,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
   onElegirPago: (f: FrecuenciaPago) => Promise<void>
   onDeshacer: (v: VentaReciente) => Promise<void>
 }) {
+  const pal = usePalabras()
   const h = estado.hoy
   const [borrar, setBorrar] = useState<VentaReciente | null>(null)
   const [cierre, setCierre] = useState<CierreTurno | null>(null)
@@ -119,7 +121,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
         <div className="mi-hero-texto">
           <span className="mi-hero-saludo">{sesion.nombre ? 'Hola, ' + sesion.nombre : 'Mi día'}</span>
           <b className="mi-hero-monto">{pesos(premios ? Math.max(0, ganado) : h.total)}</b>
-          <span className="mi-hero-pie">{premios ? 'ganado hoy' : 'vendido hoy'} · {h.unidades} granizado{h.unidades === 1 ? '' : 's'}</span>
+          <span className="mi-hero-pie">{premios ? 'ganado hoy' : 'vendido hoy'} · {pal(h.unidades + ' granizado' + (h.unidades === 1 ? '' : 's'))}</span>
         </div>
         <Personaje nombre="sofia" libre />
       </div>
@@ -136,7 +138,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
       {premios && (
         <div className="list ganado">
           <h3><Icono nombre="moneda" /> Lo que llevas ganado hoy</h3>
-          <div className="row"><span>Comisión por tus {premios.vendidas} granizados</span><b>{pesos(premios.comision)}</b></div>
+          <div className="row"><span>{pal('Comisión por tus ' + premios.vendidas + ' granizados')}</span><b>{pesos(premios.comision)}</b></div>
           {premios.escalones.length > 0 && (
             <div className="row"><span>Premio del día</span><b>{pesos(premios.premio)}</b></div>
           )}
@@ -168,7 +170,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
 
       {premios?.tarifas && (
         <div className="list">
-          <h3><Icono nombre="vaso" /> Lo que ganas por granizado</h3>
+          <h3><Icono nombre="vaso" /> {pal('Lo que ganas por granizado')}</h3>
           {premios.tarifas.porcentaje !== null ? (
             <p className="mut" style={{ margin: 0 }}>Ganas el {premios.tarifas.porcentaje}% de lo que vendes.</p>
           ) : (
@@ -195,7 +197,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
           {(premios.tarifas.promo > 0 || premios.tarifas.rebajaPromo > 0) && (
             <p className={premios.diaPromo ? 'aviso' : 'mut'} style={{ margin: '6px 0 0' }}>
               {premios.diaPromo ? 'Hoy hay promo: ' : 'Los días de promo '}
-              {premios.tarifas.porcentaje === null && premios.tarifas.promo > 0 ? 'cada granizado que vendas en promo te deja ' + pesos(premios.tarifas.promo) : 'el granizado sale más barato'}
+              {premios.tarifas.porcentaje === null && premios.tarifas.promo > 0 ? pal('cada granizado que vendas en promo te deja ') + pesos(premios.tarifas.promo) : pal('el granizado sale más barato')}
               {premios.tarifas.rebajaPromo > 0 ? ' y los premios bajan ' + pesos(premios.tarifas.rebajaPromo) : ''}
               . Los que vendas sueltos te dejan lo normal.
             </p>
@@ -212,7 +214,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
       <div className="list recaudo">
         <h3><Icono nombre="cara" /> Lo que recaudaste</h3>
         <div className="recaudo-fila">
-          <span>{h.unidades} granizado{h.unidades === 1 ? '' : 's'}</span>
+          <span>{pal(h.unidades + ' granizado' + (h.unidades === 1 ? '' : 's'))}</span>
           <span>{pesos(h.efectivo)} efectivo</span>
           <span>{pesos(h.nequi)} Nequi</span>
         </div>
@@ -226,11 +228,11 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
           <Personaje nombre="nova" libre />
           <p>
             {premios.gratis > consumidos
-              ? <><b>Tu granizado del día:</b> tienes derecho a tomarte {premios.gratis === 1 ? '1' : premios.gratis} sin costo, te lo ganaste. Del siguiente en adelante se cobra al precio de venta.</>
+              ? <><b>{pal('Tu granizado del día:')}</b> tienes derecho a tomarte {premios.gratis === 1 ? '1' : premios.gratis} sin costo, te lo ganaste. Del siguiente en adelante se cobra al precio de venta.</>
               : premios.gratis > 0
                 ? <><b>Ya te tomaste el del día.</b> Si quieres otro, se cobra al precio de venta y se descuenta de tu pago.</>
-                : <>Los granizados del puesto son para vender. Si te tomas uno, se cobra al precio de venta y se descuenta de tu pago.</>}
-            {' '}Anótalo en Vender: toca el sabor y luego <b>«Me lo tomo yo»</b>.
+                : <>{pal('Los granizados del puesto son para vender.')} Si te tomas uno, se cobra al precio de venta y se descuenta de tu pago.</>}
+            {' '}{pal('Anótalo en Vender: toca el sabor y luego')} <b>«Me lo tomo yo»</b>.
             {consumidos > 0 && <> Hoy llevas {consumidos}{descuento > 0 ? ': se te descuentan ' + pesos(descuento) : ', sin costo'}.</>}
           </p>
         </div>
@@ -267,7 +269,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
           <h3><Icono nombre="reloj" /> Mis ventas de hoy</h3>
           <p className="mut" style={{ margin: '0 0 6px' }}>
             {estado.ultimas.length} venta{estado.ultimas.length === 1 ? '' : 's'}
-            {' · '}{estado.ultimas.filter(u => u.metodo !== 'CONSUMO' && u.metodo !== 'FALTANTE').reduce((a, u) => a + (u.cantidad ?? 1), 0)} granizados vendidos (una venta puede traer varios).
+            {' · '}{estado.ultimas.filter(u => u.metodo !== 'CONSUMO' && u.metodo !== 'FALTANTE').reduce((a, u) => a + (u.cantidad ?? 1), 0)} {pal('granizados')} vendidos (una venta puede traer varios).
             {' '}Toca una para agregarle la foto del comprobante o borrarla si te equivocaste.
           </p>
           {estado.ultimas.map(u => (
@@ -329,7 +331,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
               <p>Se te devuelven {pesos(cierre.pasajes ?? 0)} de pasajes de la calle: ya van restados de lo que entregas.</p>
             )}
             {(cierre.faltantes ?? 0) > 0 && (
-              <p>Faltaron granizados en tu carga: se te descuentan {pesos(cierre.faltantes ?? 0)} al precio de venta, que ya van dentro de lo que entregas.</p>
+              <p>{pal('Faltaron granizados en tu carga:')} se te descuentan {pesos(cierre.faltantes ?? 0)} al precio de venta, que ya van dentro de lo que entregas.</p>
             )}
             {(cierre.consumidos ?? 0) > 0 && (
               <p>

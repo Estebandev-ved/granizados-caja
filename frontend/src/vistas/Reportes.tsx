@@ -7,7 +7,7 @@ import { ComparaSemanas } from '../componentes/ComparaSemanas'
 import { VentasBorradas } from '../componentes/VentasBorradas'
 import { ComprobantesGuardados } from '../componentes/ComprobantesGuardados'
 import { HistorialEquipo } from '../componentes/HistorialEquipo'
-import { usePerfil } from '../perfil'
+import { conPalabra, unidades as unidadesDe, usePerfil } from '../perfil'
 import { MiPlata } from '../componentes/MiPlata'
 import { Personaje } from '../componentes/Personaje'
 import { diaBogota } from '../estadoLocal'
@@ -108,7 +108,7 @@ export function Reportes({ avisar }: Props) {
       <MiPlata avisar={avisar} />
 
       <CierreDelMes />
-      <MapaCalle />
+      {perfil.calle !== false && <MapaCalle />}
 
       <ComparaSemanas />
 
@@ -160,7 +160,8 @@ export function Reportes({ avisar }: Props) {
               <div className="k"><Icono nombre="grafico" /> Ganancia</div>
               <div className="v">{pesos(t.ganancia)}</div>
               <div className="desglose">
-                <span>producto {pesos(t.costo)}</span>
+                <span>producto {pesos(t.costo - (t.impuesto ?? 0))}</span>
+                {(t.impuesto ?? 0) > 0 && <span title="IVA o consumo que venía incluido en tus precios: es lo que le debes a la DIAN">impuesto {pesos(t.impuesto ?? 0)}</span>}
                 {t.gastos > 0 && <span>gastos {pesos(t.gastos)}</span>}
                 {t.mermas > 0 && <span>mermas {pesos(t.mermas)}</span>}
                 {vGanancia && <span className={vGanancia.clase}>{vGanancia.texto}</span>}
@@ -177,7 +178,7 @@ export function Reportes({ avisar }: Props) {
               </div>
             )}
             <div className="card">
-              <div className="k"><Icono nombre="vaso" /> Granizados</div>
+              <div className="k"><Icono nombre="vaso" /> {conPalabra(perfil, 'Granizados')}</div>
               <div className="v">{t.unidades - (t.cerveza?.unidades ?? 0)}</div>
             </div>
             <div className="card">
@@ -274,6 +275,7 @@ const NOMBRE_TIPO: Record<string, string> = { NORMAL: 'Normal', CREMOSO: 'Cremos
 
 /** Cómo compran, qué tipo deja más y cuánto se rebajó: lo que sirve para decidir cómo vender más. */
 function Analisis({ a }: { a: Reporte['analisis'] }) {
+  const perfil = usePerfil()
   if (a.compras === 0) return null
   const variadas = Math.round(a.comprasDeVarios / a.compras * 100)
   const unidades = a.porTipo.reduce((s, t) => s + t.unidades, 0)
@@ -322,7 +324,7 @@ function Analisis({ a }: { a: Reporte['analisis'] }) {
 
       {a.unidadesConDescuento > 0 && (
         <p className="mut" style={{ marginTop: 10 }}>
-          {a.unidadesConDescuento} granizado{a.unidadesConDescuento === 1 ? '' : 's'} se vendieron con descuento: dejaste de cobrar {pesos(a.descuento)} frente al precio normal.
+          {unidadesDe(perfil, a.unidadesConDescuento)} se vendieron con descuento: dejaste de cobrar {pesos(a.descuento)} frente al precio normal.
         </p>
       )}
     </section>
@@ -396,13 +398,14 @@ function esFinDeSemana(dia: string): boolean {
 }
 
 function MejorDia({ datos }: { datos: Reporte['porDia'] }) {
+  const perfil = usePerfil()
   const mejor = datos.reduce((a, d) => (d.total > a.total ? d : a), datos[0])
   if (!mejor || mejor.total <= 0) return null
   const [, mes, dia] = mejor.dia.split('-')
   return (
     <div className="nova-tip" style={{ marginTop: 12 }}>
       <Personaje nombre="sofia" libre />
-      <p>Tu mejor día fue el {Number(dia)}/{Number(mes)}: {pesos(mejor.total)} y {mejor.unidades} granizados.</p>
+      <p>Tu mejor día fue el {Number(dia)}/{Number(mes)}: {pesos(mejor.total)} y {unidadesDe(perfil, mejor.unidades)}.</p>
     </div>
   )
 }

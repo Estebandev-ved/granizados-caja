@@ -158,9 +158,12 @@ public class VentaService {
         boolean enPromo = !regalo && !consumo && venta.getTotal() < normal;
         venta.enPromo(enPromo);
         // Logo y pitillo no los cobra el proveedor, pero sí cuestan: entran al costo de cada granizado (no a la cerveza)
+        Map<String, String> cfg = ajustes.mapa();
         if (p.getTipo() != TipoProducto.CERVEZA) {
-            venta.conCostoExtra(AjustesService.entero(ajustes.mapa(), "COSTO_EMPAQUE", 0));
+            venta.conCostoExtra(AjustesService.entero(cfg, "COSTO_EMPAQUE", 0));
         }
+        // IVA o consumo: va incluido en el precio; se saca de lo cobrado para que no cuente como ganancia
+        venta.conImpuesto(Impuestos.porUnidad(venta.getTotal(), v.cantidad(), Impuestos.tarifaDe(cfg, p.getTarifaImpuesto())));
         Long vendedor = Sesion.vendedorId();
         if (v.metodo() == MetodoPago.FALTANTE) throw new IllegalArgumentException("Los faltantes se anotan en Equipo");
         if (consumo && vendedor == null) {
@@ -309,7 +312,7 @@ public class VentaService {
 
             String[] col = linea.split(";", -1);
             if (col.length < 4) {
-                errores.add(new ErrorImportacion(fila, "Faltan columnas: se esperan al menos fecha;sabor;cantidad;precioUnitario"));
+                errores.add(new ErrorImportacion(fila, "Faltan columnas: se esperan al menos fecha;producto;cantidad;precioUnitario"));
                 continue;
             }
             try {
@@ -325,7 +328,7 @@ public class VentaService {
                 clave = ALIAS_SABOR.getOrDefault(clave, clave);
                 Producto p = porSabor.get(clave);
                 if (p == null) {
-                    errores.add(new ErrorImportacion(fila, "Sabor no encontrado en el catálogo: " + saborTexto));
+                    errores.add(new ErrorImportacion(fila, "Producto no encontrado en el catálogo: " + saborTexto));
                     continue;
                 }
 

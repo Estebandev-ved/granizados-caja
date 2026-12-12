@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react'
 import { aEntero, pesos } from '../formato'
-import type { Param } from '../tipos'
+import { conPalabra, etiquetaTipo, palabra, usePerfil, tiposVisibles } from '../perfil'
+import type { Param, Tipo } from '../tipos'
+
+const mayus = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 import { Icono } from './Icono'
 import { BonosAutomaticos } from './BonosAutomaticos'
 import { PremiosInteligentes } from './PremiosInteligentes'
 import { Plegable } from './Plegable'
 
-const TARIFAS = [
-  { clave: 'COMISION_NORMAL', titulo: 'Granizado Normal' },
-  { clave: 'COMISION_CREMOSO', titulo: 'Granizado Cremoso' },
-  { clave: 'COMISION_GRANDE', titulo: 'Granizado Grande' },
-  { clave: 'COMISION_CERVEZA', titulo: 'Cerveza' },
+const TARIFAS: { clave: string; tipo: Tipo }[] = [
+  { clave: 'COMISION_NORMAL', tipo: 'NORMAL' },
+  { clave: 'COMISION_CREMOSO', tipo: 'CREMOSO' },
+  { clave: 'COMISION_GRANDE', tipo: 'GRANDE' },
+  { clave: 'COMISION_CERVEZA', tipo: 'CERVEZA' },
 ]
 
 /** Las que cambian lo que dicen los términos del trabajo: el equipo tiene que aceptarlos otra vez. */
@@ -82,6 +85,10 @@ function Paso({ etiqueta, valor, min, max, paso, formato, onCambio }: {
  * botón para guardar. Lo que se cambia solo vale para las ventas nuevas.
  */
 export function TarifasEquipo({ params, onGuardar }: { params: Param[]; onGuardar: (cambios: Record<string, string>) => Promise<void> }) {
+  const perfil = usePerfil()
+  const pal = (t: string) => conPalabra(perfil, t)
+  const visibles = tiposVisibles(perfil)
+  const tarifas = TARIFAS.filter(t => visibles.includes(t.tipo))
   const original = useMemo(() => desdeParams(params), [params])
   const [numeros, setNumeros] = useState(original.numeros)
   const [escalones, setEscalones] = useState(original.escalones)
@@ -130,13 +137,13 @@ export function TarifasEquipo({ params, onGuardar }: { params: Param[]; onGuarda
 
   return (
     <>
-      <Plegable icono="moneda" titulo="Comisión por granizado"
+      <Plegable icono="moneda" titulo={pal('Comisión por granizado')}
         resumen={TARIFAS.filter(t => numeros[t.clave] > 0).map(t => pesos(numeros[t.clave])).join(' · ') || 'Por porcentaje'}>
       <div className="list">
-        <h3><Icono nombre="moneda" /> Comisión por granizado</h3>
-        <p className="ayuda">Lo que gana cada trabajador por cada granizado que vende. Con todas en $0 gana su porcentaje.</p>
-        {TARIFAS.map(t => (
-          <Barra key={t.clave} etiqueta={t.titulo} valor={numeros[t.clave]} max={3000} paso={100} apagado="No paga"
+        <h3><Icono nombre="moneda" /> {pal('Comisión por granizado')}</h3>
+        <p className="ayuda">{pal('Lo que gana cada trabajador por cada granizado que vende. Con todas en $0 gana su porcentaje.')}</p>
+        {tarifas.map(t => (
+          <Barra key={t.clave} etiqueta={tarifas.length === 1 ? 'Por cada ' + palabra(perfil) : t.tipo === 'CERVEZA' ? etiquetaTipo(perfil, t.tipo) : mayus(palabra(perfil)) + ' ' + etiquetaTipo(perfil, t.tipo)} valor={numeros[t.clave]} max={3000} paso={100} apagado="No paga"
             onCambio={n => poner(t.clave, n)} />
         ))}
       </div>
@@ -148,7 +155,7 @@ export function TarifasEquipo({ params, onGuardar }: { params: Param[]; onGuarda
       <div className="list">
         <h3><Icono nombre="ticket" /> Días de promo</h3>
         <p className="ayuda">Cuando se vende con la promo hay menos margen: por eso la comisión y los premios son un poco menores.</p>
-        <Barra etiqueta="Comisión por granizado en promo" valor={numeros.COMISION_PROMO} max={3000} paso={100} apagado="La normal"
+        <Barra etiqueta={pal('Comisión por granizado en promo')} valor={numeros.COMISION_PROMO} max={3000} paso={100} apagado="La normal"
           onCambio={n => poner('COMISION_PROMO', n)} />
         <Barra etiqueta="Los premios bajan" valor={rebaja} max={10000} paso={500} apagado="No bajan"
           onCambio={n => poner('PREMIO_REBAJA_PROMO', n)} />
@@ -166,15 +173,15 @@ export function TarifasEquipo({ params, onGuardar }: { params: Param[]; onGuarda
         resumen={numeros.BONOS_AUTO === 1 ? 'Mandan los automáticos' : ordenados.length ? ordenados.length + ' escalones' : 'Sin premios'} abierto={!!error}>
       <div className="list">
         <h3><Icono nombre="trofeo" /> Premios del día</h3>
-        <p className="ayuda">Mientras más granizados venda en el día, más gana. Cada escalón es lo que lleva en total, no se suma al anterior.</p>
+        <p className="ayuda">{pal('Mientras más granizados venda en el día, más gana.')} Cada escalón es lo que lleva en total, no se suma al anterior.</p>
         {numeros.BONOS_AUTO === 1 && <p className="aviso">Ahora mandan los bonos automáticos. Estos solo se usan si los pasas a «A mano».</p>}
         {ordenados.length === 0 && <p className="mut" style={{ margin: '4px 0 10px' }}>Sin premios por ahora.</p>}
         {escalones.map((e, i) => (
           <div className="escalon-fila" key={i}>
             <div className="escalon-campos">
               <div className="escalon-campo">
-                <small>Granizados</small>
-                <Paso etiqueta={'granizados del escalón ' + (i + 1)} valor={e.granizados} min={1} max={999} paso={1} formato={n => String(n)}
+                <small>{pal('Granizados')}</small>
+                <Paso etiqueta={pal('granizados del escalón ' + (i + 1))} valor={e.granizados} min={1} max={999} paso={1} formato={n => String(n)}
                   onCambio={n => cambiarEscalon(i, { granizados: n })} />
               </div>
               <div className="escalon-campo">
@@ -207,12 +214,12 @@ export function TarifasEquipo({ params, onGuardar }: { params: Param[]; onGuarda
 
       </Plegable>
 
-      <Plegable icono="vaso" titulo="Granizados de regalo" resumen={numeros.GRANIZADOS_GRATIS ? numeros.GRANIZADOS_GRATIS + ' por día' : 'Ninguno'}>
+      <Plegable icono="vaso" titulo={pal('Granizados de regalo')} resumen={numeros.GRANIZADOS_GRATIS ? numeros.GRANIZADOS_GRATIS + ' por día' : 'Ninguno'}>
       <div className="list">
-        <h3><Icono nombre="vaso" /> Granizados de regalo</h3>
+        <h3><Icono nombre="vaso" /> {pal('Granizados de regalo')}</h3>
         <p className="ayuda">Los que el trabajador puede tomarse sin pagar por cada día que trabaja.</p>
         <div className="escalon-fila">
-          <Paso etiqueta="granizados gratis por día" valor={numeros.GRANIZADOS_GRATIS} min={0} max={5} paso={1}
+          <Paso etiqueta={pal('granizados gratis por día')} valor={numeros.GRANIZADOS_GRATIS} min={0} max={5} paso={1}
             formato={n => (n === 0 ? 'Ninguno' : n + ' por día')} onCambio={n => poner('GRANIZADOS_GRATIS', n)} />
         </div>
       </div>

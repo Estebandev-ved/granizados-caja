@@ -38,6 +38,12 @@ public class Producto {
 
     private int orden;
 
+    /** Grupo libre que escribe el dueño («Panadería»). Null = sin categoría: se agrupa por tipo. */
+    private String categoria;
+
+    /** Impuesto propio de este producto en % (0 = excluido). Null = lleva el general del negocio (IMPUESTO_TARIFA). */
+    private Integer tarifaImpuesto;
+
     /** El negocio dueño de esta fila. Hibernate lo llena y lo filtra solo (ver TenantResolver). */
     @TenantId
     @Column(name = "negocio_id", updatable = false)
@@ -68,7 +74,11 @@ public class Producto {
     public int getStockMinimo() { return stockMinimo; }
     public boolean isActivo() { return activo; }
     public int getOrden() { return orden; }
+    public String getCategoria() { return categoria; }
+    public Integer getTarifaImpuesto() { return tarifaImpuesto; }
+    public void setTarifaImpuesto(Integer tarifaImpuesto) { this.tarifaImpuesto = tarifaImpuesto; }
 
+    public void setCategoria(String categoria) { this.categoria = categoria; }
     public void setSabor(String sabor) { this.sabor = sabor; }
     public void setTipo(TipoProducto tipo) { this.tipo = tipo; }
     public void setPrecio(long precio) { this.precio = precio; }

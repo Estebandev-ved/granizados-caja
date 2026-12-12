@@ -8,11 +8,12 @@ import { ResumenInventario } from '../componentes/ResumenInventario'
 import { Sheet } from '../componentes/Sheet'
 import { TarjetaProducto } from '../componentes/TarjetaProducto'
 import { vibrar } from '../formato'
-import { etiquetaTipo, usePerfil } from '../perfil'
+import { agrupar, usaCategorias } from '../categorias'
+import { palabraItem, usePerfil } from '../perfil'
 import { diasQueAlcanza, ritmoPorSabor, textoAlcanza, VENTANA_RITMO } from '../ritmo'
 import { restarDias } from '../reportes'
 import { diaBogota } from '../estadoLocal'
-import type { LineaPedido, LugarPlata, MotivoMerma, Producto, Tipo, PedidoEnCamino as PedidoEnCaminoDto } from '../tipos'
+import type { LineaPedido, LugarPlata, MotivoMerma, Producto, PedidoEnCamino as PedidoEnCaminoDto } from '../tipos'
 
 type Modo = 'sumar' | 'contar' | 'merma'
 
@@ -60,12 +61,10 @@ export function Inventario({ productos, pedido, onReponer, onContar, onContarTod
     return q ? productos.filter(p => p.nombre.toLowerCase().includes(q)) : productos
   }, [productos, busqueda])
 
-  const grupos = useMemo(() => {
-    const tipos: Tipo[] = ['NORMAL', 'CREMOSO', 'GRANDE', 'CERVEZA']
-    return tipos
-      .map(t => ({ tipo: t, items: filtrados.filter(p => p.tipo === t) }))
-      .filter(g => g.items.length > 0)
-  }, [filtrados])
+  // Por categoría del dueño si usa alguna; si no, por tipo. La búsqueda no cambia la forma de agrupar.
+  const grupos = useMemo(() => agrupar(filtrados, perfil, usaCategorias(productos)), [filtrados, productos, perfil])
+  const cosa = palabraItem(perfil)
+  const cosas = palabraItem(perfil, true)
 
   const critico = productos.filter(p => p.stock <= p.stockMinimo).length
 
@@ -89,26 +88,26 @@ export function Inventario({ productos, pedido, onReponer, onContar, onContarTod
       {critico > 0 && (
         <div className="aviso-stock">
           <Icono nombre="alerta" />
-          <span>{critico} sabor{critico === 1 ? '' : 'es'} con poco stock</span>
+          <span>{critico} {critico === 1 ? cosa : cosas} con poco stock</span>
         </div>
       )}
 
       {critico === 0 && productos.length > 0 && (
-        <ConsejoNova clave="inventario-surtido" personaje="sofia">Todo surtido: ningún sabor está bajo el mínimo 🙌</ConsejoNova>
+        <ConsejoNova clave="inventario-surtido" personaje="sofia">Todo surtido: ningún {cosa} está bajo el mínimo 🙌</ConsejoNova>
       )}
 
       <ResumenInventario productos={productos} />
 
       <div className="buscador">
         <Icono nombre="buscar" />
-        <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar sabor…" />
+        <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder={'Buscar ' + cosa + '…'} />
       </div>
 
-      <div className="modo">Toca un sabor para sumar, contar o anotar una merma</div>
+      <div className="modo">Toca un {cosa} para sumar, contar o anotar una merma</div>
 
       {grupos.length > 1 ? grupos.map(g => (
-        <div key={g.tipo} className="seccion-grupo">
-          <div className="grupo-titulo"><Icono nombre="vaso" /> {etiquetaTipo(perfil, g.tipo)}<span className="mut">{g.items.length}</span></div>
+        <div key={g.clave} className="seccion-grupo">
+          <div className="grupo-titulo"><Icono nombre="vaso" /> {g.titulo}<span className="mut">{g.items.length}</span></div>
           <div className="grid">
             {g.items.map(p => <TarjetaProducto key={p.id} p={p} onClick={() => setElegido(p)} alcanza={alcanza(p)} />)}
           </div>
@@ -121,7 +120,7 @@ export function Inventario({ productos, pedido, onReponer, onContar, onContarTod
       {!filtrados.length && (
         <div className="vacio">
           <Personaje nombre="vacio-pedidos" />
-          {productos.length ? 'Nada con ese nombre' : 'Aún no tienes sabores. Agrégalos en Ajustes'}
+          {productos.length ? 'Nada con ese nombre' : `Aún no tienes ${cosas}. Agrégalos en Ajustes`}
         </div>
       )}
 
@@ -230,6 +229,7 @@ function Stepper({ valor, onCambio, min = 0, max = 1000 }: { valor: number; onCa
 }
 
 function PanelContarTodo({ productos, onGuardar }: { productos: Producto[]; onGuardar: (r: Readonly<Record<number, number>>) => void }) {
+  const perfil = usePerfil()
   const [valores, setValores] = useState<Record<number, number>>(
     () => Object.fromEntries(productos.map(p => [p.id, p.stock])))
   const hecho = useRef(false)
@@ -245,7 +245,7 @@ function PanelContarTodo({ productos, onGuardar }: { productos: Producto[]; onGu
   return (
     <>
       <h2>Contar todo</h2>
-      <p>Pon lo que hay en el anaquel sabor por sabor. Se guarda de una sola vez.</p>
+      <p>Pon lo que hay en el anaquel {palabraItem(perfil)} por {palabraItem(perfil)}. Se guarda de una sola vez.</p>
       <div className="list pedido-lista">
         {productos.map(p => (
           <div className="row" key={p.id}>
@@ -259,7 +259,7 @@ function PanelContarTodo({ productos, onGuardar }: { productos: Producto[]; onGu
         ))}
       </div>
       <button className="big primario" onClick={guardar}>
-        Guardar conteo · {productos.length} sabor{productos.length === 1 ? '' : 'es'}
+        Guardar conteo · {productos.length} {palabraItem(perfil, productos.length !== 1)}
         {cambiados ? ` · ${cambiados} cambió${cambiados === 1 ? '' : 'ron'}` : ''}
       </button>
     </>

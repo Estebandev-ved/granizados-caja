@@ -5,6 +5,7 @@ import type { LugarPlata, MetodoPagoEquipo, PagoEquipo } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Unidades } from './Unidades'
 import { Personaje } from './Personaje'
+import { usePalabras } from '../perfil'
 
 export function fechaHora(iso: string): string {
   return new Date(iso).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' })
@@ -183,6 +184,7 @@ export function ConfirmarPago({ pago, onResponder }: {
   pago: PagoEquipo
   onResponder: (recibido: boolean, firma?: string) => Promise<void>
 }) {
+  const pal = usePalabras()
   const [firma, setFirma] = useState('')
   const [acepto, setAcepto] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -222,8 +224,8 @@ export function ConfirmarPago({ pago, onResponder }: {
       <p>
         El dueño dice que te pagó {pago.metodo === 'MIXTO' ? pesos(parteEfectivo) + ' en efectivo y ' + pesos(pago.monto - parteEfectivo) + ' por Nequi por' : pago.metodo === 'EFECTIVO' ? 'en efectivo' : 'por Nequi'} tus comisiones{pago.bonos > 0 ? ' y premios' : ''} de {pago.unidades} granizado{pago.unidades === 1 ? '' : 's'}.
       </p>
-      {(pago.consumos ?? 0) > 0 && <p className="mut">Ya van descontados {pesos(pago.consumos ?? 0)} de los granizados que te tomaste.</p>}
-      {(pago.faltantes ?? 0) > 0 && <p className="mut">Ya van descontados {pesos(pago.faltantes ?? 0)} de granizados que faltaron en tu carga.</p>}
+      {(pago.consumos ?? 0) > 0 && <p className="mut">Ya van descontados {pesos(pago.consumos ?? 0)} {pal('de los granizados')} que te tomaste.</p>}
+      {(pago.faltantes ?? 0) > 0 && <p className="mut">Ya van descontados {pesos(pago.faltantes ?? 0)} {pal('de granizados')} que faltaron en tu carga.</p>}
       {(pago.prestamos ?? 0) > 0 && <p className="mut">Ya van descontados {pesos(pago.prestamos ?? 0)} que te prestaron.</p>}
       {(pago.pasajes ?? 0) > 0 && <p className="mut">Incluye {pesos(pago.pasajes ?? 0)} de pasajes de la calle que se te devuelven.</p>}
       {pendiente > 0 && <p className="mut">Es un abono: te quedan debiendo {pesos(pendiente)}, que te pagan después.</p>}
