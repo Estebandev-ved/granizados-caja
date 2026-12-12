@@ -14,3 +14,4 @@ data/
 .vscode/
 *.iml
 .DS_Store
+clave-local.yml

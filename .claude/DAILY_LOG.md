@@ -44,7 +44,8 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 - **Rubros nuevos** «Tejidos y artesanías» y «Tienda y ropa»: productos de ejemplo, ícono propio y sin preguntar Normal/Cremoso/Grande. «Agregar producto» habla del negocio y ya no trae precio de granizado.
 - **Sin «granizado» ni «sabor»** en negocios de otra cosa: empaque, promo, importar ventas, comisiones, carga, términos, paz y salvo y CSV (`comun/Palabras`).
 - **Arreglos**: hojas cortadas en el celular, «Mostrar en la caja» desacomodado y nombres con apóstrofo dañados (el apóstrofo salía como «â…»).
-- Se juntaron los 3 commits de `origin/main` (Ajustes nuevo). Probado como negocio de crochet en base de memoria; backend 326 y vitest 194 en verde. Sin migraciones nuevas. **Sin publicar** (falta commit y push): la página en línea sigue igual.
+- Se juntaron los 3 commits de `origin/main` (Ajustes nuevo). Probado como negocio de crochet en base de memoria; backend 326 y vitest 194 en verde. Sin migraciones nuevas. **Publicado** (commit `509c316` en `main`; Vercel y Railway en verde).
+- La clave del Postgres local salió de `application-local.yml` (repo público): ahora va en `backend/clave-local.yml`, ignorado por git. Sigue en el historial: conviene cambiarla.
 
 ### 2026-12-07 (seguridad de la caja)
 - **Intentos de PIN por celular**: 5 fallos desde una misma IP = 5 min de espera, más un tope por negocio (30 fallos = 15 min). Un tercero ya no puede dejar al dueño sin entrar. Face ID usa lo mismo.

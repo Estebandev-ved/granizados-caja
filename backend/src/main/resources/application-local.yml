@@ -1,8 +1,15 @@
 # Desarrollo en tu PC: conexión a PostgreSQL local
+# La clave NO va aquí (este archivo se sube a GitHub): va en backend/clave-local.yml, que está en .gitignore,
+# o en la variable de entorno PG_LOCAL_PASSWORD.
 spring:
+  config:
+    # Las dos rutas: según desde dónde se arranque (backend/ o la raíz del proyecto)
+    import:
+      - optional:file:./clave-local.yml
+      - optional:file:./backend/clave-local.yml
   datasource:
     url: jdbc:postgresql://127.0.0.1:5432/granizados
     username: postgres
-    password: pola0912345
+    password: ${PG_LOCAL_PASSWORD:}
     hikari:
       maximum-pool-size: 5
