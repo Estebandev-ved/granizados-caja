@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERFIL_ANTIGUO, conNombreDeCuenta, conPalabra, etiquetaTipo, iniciales, leerPerfil, nombreProveedor, palabra, textoPerfil, unidades } from './perfil'
+import { PERFIL_ANTIGUO, conNombreDeCuenta, conPalabra, deCaja, etiquetaTipo, iniciales, leerPerfil, nombreProveedor, palabra, textoPerfil, unidades } from './perfil'
 
 describe('perfil del negocio', () => {
   it('sin perfil guardado se comporta como siempre: todo prendido', () => {
@@ -60,6 +60,17 @@ describe('el nombre de la cuenta de Antigravity', () => {
 
   it('sin cuenta de Antigravity deja el perfil como está', () => {
     expect(conNombreDeCuenta(PERFIL_ANTIGUO, '')).toBe(PERFIL_ANTIGUO)
+  })
+})
+
+describe('cómo trabaja el equipo', () => {
+  it('cajeros se guarda como comision:false y con comisión no se guarda nada', () => {
+    const cajeros = textoPerfil({ ...PERFIL_ANTIGUO, rubro: 'cafe', comision: false })
+    // El servidor busca exactamente esto en el texto del perfil
+    expect(cajeros).toContain('"comision":false')
+    expect(deCaja(leerPerfil(cajeros))).toBe(true)
+    expect(textoPerfil({ ...PERFIL_ANTIGUO, comision: true })).not.toContain('comision')
+    expect(deCaja(PERFIL_ANTIGUO)).toBe(false)
   })
 })
 

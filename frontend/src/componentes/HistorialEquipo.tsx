@@ -6,6 +6,7 @@ import type { HistorialTrabajador } from '../tipos'
 import { Icono } from './Icono'
 import { comoSePago } from './PagoTrabajador'
 import { NOMBRE_LUGAR } from './PrestamosPanel'
+import { deCaja, usePerfil } from '../perfil'
 
 /**
  * Reportes → Tu equipo: por trabajador, lo que vendió, lo que ganó y lo que se le descontó en el periodo, día por día,
@@ -14,6 +15,7 @@ import { NOMBRE_LUGAR } from './PrestamosPanel'
 export function HistorialEquipo({ desde, hasta }: { desde: string; hasta: string }) {
   const [lista, setLista] = useState<HistorialTrabajador[] | null | 'error'>(null)
   const [abierto, setAbierto] = useState<number | null>(null)
+  const caja = deCaja(usePerfil())
 
   useEffect(() => {
     let vivo = true
@@ -56,9 +58,9 @@ export function HistorialEquipo({ desde, hasta }: { desde: string; hasta: string
                 <div className="carga-totales" style={{ marginTop: 10 }}>
                   <div><b>{pesos(t.efectivo)}</b><span>efectivo</span></div>
                   <div><b>{pesos(t.nequi)}</b><span>Nequi</span></div>
-                  <div><b>{pesos(ganado)}</b><span>ganó</span></div>
+                  <div><b>{caja ? pesos(t.total) : pesos(ganado)}</b><span>{caja ? 'en total' : 'ganó'}</span></div>
                 </div>
-                <div className="row"><span>Comisión</span><b>{pesos(t.comision)}</b></div>
+                {!caja && <div className="row"><span>Comisión</span><b>{pesos(t.comision)}</b></div>}
                 {t.bonos > 0 && <div className="row"><span>Premios</span><b>{pesos(t.bonos)}</b></div>}
                 {(t.consumidos ?? 0) > 0 && (
                   <div className="row"><span>Se tomó {t.consumidos}</span><b>{(t.consumos ?? 0) > 0 ? '−' + pesos(t.consumos ?? 0) : 'gratis'}</b></div>
@@ -101,7 +103,7 @@ export function HistorialEquipo({ desde, hasta }: { desde: string; hasta: string
           </div>
         )
       })}
-      <p className="mut">Toca a alguien para ver su día a día. Lo que ganó ya tiene restado lo que se tomó y lo que faltó.</p>
+      <p className="mut">Toca a alguien para ver su día a día.{caja ? '' : ' Lo que ganó ya tiene restado lo que se tomó y lo que faltó.'}</p>
     </section>
   )
 }

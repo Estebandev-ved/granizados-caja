@@ -9,7 +9,7 @@ import { EntregaAlDueno } from '../componentes/EntregaAlDueno'
 import { Icono } from '../componentes/Icono'
 import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
-import { usePalabras } from '../perfil'
+import { deCaja, usePalabras, usePerfil } from '../perfil'
 import { pesos } from '../formato'
 import { PagoPreferido } from '../componentes/PagoPreferido'
 import { NOMBRE_PAGO } from '../pagos'
@@ -46,6 +46,9 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
   onDeshacer: (v: VentaReciente) => Promise<void>
 }) {
   const pal = usePalabras()
+  // Cajero: sin comisión ni carga. Ve la plata que recibió y lo que hay en el inventario del local
+  const caja = deCaja(usePerfil())
+  const inventario = estado.productos.filter(p => !p.sinInventario)
   const h = estado.hoy
   const [borrar, setBorrar] = useState<VentaReciente | null>(null)
   const [cierre, setCierre] = useState<CierreTurno | null>(null)
@@ -238,6 +241,18 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
         </div>
       )}
 
+      {caja ? inventario.length > 0 && (
+        <div className="list">
+          <h3><Icono nombre="caja" /> Lo que hay en inventario</h3>
+          {inventario.map(p => (
+            <div className="row" key={p.id}>
+              <span>{p.nombre}</span>
+              <b className={p.stock <= p.stockMinimo ? 'aviso' : ''}>{p.stock <= 0 ? 'Agotado' : p.stock}</b>
+            </div>
+          ))}
+          <p className="mut" style={{ margin: '6px 0 0' }}>Solo el dueño lo cambia. Si algo no cuadra, avísale.</p>
+        </div>
+      ) : (
       <div className="list">
         <h3><Icono nombre="caja" /> Lo que llevé hoy</h3>
         {filas.length ? (
@@ -261,6 +276,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
           </>
         ) : <p className="mut" style={{ margin: 0 }}>Nada cargado por ahora. Pídele al dueño que te anote lo que sacas a vender.</p>}
       </div>
+      )}
 
       <EntregaAlDueno />
 
@@ -292,12 +308,16 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
       ) : <div className="vacio"><Personaje nombre="sofia" />Aún no has vendido hoy</div>}
 
       <div className="acciones">
-        <button className="big" onClick={() => void cerrarDia()} disabled={cerrando}>{cerrando ? 'Cerrando…' : 'Terminé mi día'}</button>
+        <button className="big" onClick={() => void cerrarDia()} disabled={cerrando}>{cerrando ? 'Cerrando…' : caja ? 'Terminé mi turno' : 'Terminé mi día'}</button>
         {errorCierre && <p className="aviso" style={{ textAlign: 'center' }}>{errorCierre}</p>}
-        <button className="big ghost" onClick={() => setCambiandoPago(true)}>
-          {pago ? 'Me pagan ' + NOMBRE_PAGO[pago] + ' · cambiar' : 'Escoger cada cuánto me pagan'}
-        </button>
-        <button className="big ghost" onClick={verTerminos}>Ver mis términos del trabajo</button>
+        {!caja && (
+          <>
+            <button className="big ghost" onClick={() => setCambiandoPago(true)}>
+              {pago ? 'Me pagan ' + NOMBRE_PAGO[pago] + ' · cambiar' : 'Escoger cada cuánto me pagan'}
+            </button>
+            <button className="big ghost" onClick={verTerminos}>Ver mis términos del trabajo</button>
+          </>
+        )}
         <button className="big ghost" onClick={onVerGuia}>Ver cómo se usa la app</button>
         <InterruptorSonido />
         <BotonRecargar />
@@ -317,7 +337,21 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
       </Sheet>
 
       <Sheet abierto={!!cierre} onCerrar={() => setCierre(null)}>
-        {cierre && (
+        {cierre && caja && (
+          <>
+            <Personaje nombre="exito" />
+            <h2>{cierre.entregar >= 0 ? 'Entrega ' + pesos(cierre.entregar) : 'Te deben ' + pesos(-cierre.entregar)}</h2>
+            <p className="recaudo-cierre">
+              {pesos(cierre.efectivo)} en efectivo{cierre.base > 0 && <> más {pesos(cierre.base)} de tu base para vueltos</>}.
+              {' '}Por Nequi entraron {pesos(cierre.nequi)}, que ya le llegaron al dueño. Vendiste {pesos(cierre.total)} en total.
+            </p>
+            <p className="mut">Ya le avisamos al dueño.</p>
+            <div className="acciones">
+              <button className="big" onClick={() => setCierre(null)}>Listo</button>
+            </div>
+          </>
+        )}
+        {cierre && !caja && (
           <>
             <Personaje nombre="exito" />
             {cierre.comision + cierre.bonos > 0

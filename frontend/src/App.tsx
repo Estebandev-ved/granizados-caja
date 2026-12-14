@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Ayuda, type TemaAyuda } from './componentes/Ayuda'
 import { Bienvenida, CLAVE_BIENVENIDA } from './componentes/Bienvenida'
 import { PrimerosPasos } from './componentes/PrimerosPasos'
-import { conNombreDeCuenta, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
+import { conNombreDeCuenta, deCaja, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
 import { DIBUJOS_RUBRO } from './componentes/Icono'
 import { NumeroAnimado } from './componentes/NumeroAnimado'
 import { api, sesion } from './api'
@@ -159,14 +159,17 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
 
   // Los términos del trabajo: tiene que aceptarlos para empezar, y otra vez si el dueño cambia tarifas o premios
   const [terminos, setTerminos] = useState<Terminos | null>(null)
+  const cajero = trabajador && deCaja(leerPerfil(estado?.perfil))
+  const conPerfil = !!estado
   useEffect(() => {
-    if (!trabajador) return
+    // Un cajero no tiene comisiones que aceptar ni frecuencia de pago que escoger
+    if (!trabajador || !conPerfil || cajero) return
     const traer = () => { api.terminos().then(setTerminos).catch(() => { /* sin señal: se sigue trabajando */ }) }
     traer()
     const alVolver = () => { if (document.visibilityState === 'visible') traer() }
     document.addEventListener('visibilitychange', alVolver)
     return () => document.removeEventListener('visibilitychange', alVolver)
-  }, [trabajador])
+  }, [trabajador, conPerfil, cajero])
 
   // La promo que corre hoy: viene del servidor, así el dueño la prende desde Ajustes y la venden todos
   // Plan de la calle: la salida en curso vive en este celular y, mientras dura, Vender cobra los precios de la calle
@@ -235,7 +238,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   const [guia, setGuia] = useState<'primera' | 'pedida' | null>(() => (trabajador && !guiaVista(sesion.quien) ? 'primera' : null))
   const cerrarGuia = () => { marcarGuiaVista(sesion.quien); setGuia(null); irA('vender') }
   // La primera vez espera a que haya aceptado los términos y escogido cada cuánto le pagan
-  const guiaLista = guia === 'pedida' || (guia === 'primera' && !!terminos?.aceptadaEn && !!terminos.frecuenciaPago)
+  const guiaLista = guia === 'pedida' || (guia === 'primera' && (cajero ? true : !!terminos?.aceptadaEn && !!terminos.frecuenciaPago))
 
   let contenido: ReactNode
   if (!estado) {
@@ -246,7 +249,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         </div>
   } else if (vista === 'vender') {
     contenido = <>
-      <SalidaCalle calle={calle} salida={salida} trabajador={trabajador} avisar={avisar}
+      <SalidaCalle calle={calle} salida={salida} trabajador={trabajador && !cajero} avisar={avisar}
         onEmpezar={(lugar, ubic, prueba) => {
           const uid = caja.iniciarSalida(lugar, ubic, prueba)
           actualizarSalida(() => ({ clientUid: uid, lugar, inicio: Date.now(), prueba, ventas: [] }))
@@ -322,7 +325,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     contenido = <Ajustes avisar={avisar} onCambio={caja.recargar} />
   }
 
-  if (trabajador && terminos && !terminos.aceptadaEn) {
+  if (trabajador && !cajero && terminos && !terminos.aceptadaEn) {
     return (
       <main style={{ padding: '0 16px' }}>
         <TerminosTrabajo terminos={terminos} onAceptar={async () => {
@@ -338,7 +341,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     )
   }
 
-  if (trabajador && terminos && terminos.aceptadaEn && !terminos.frecuenciaPago) {
+  if (trabajador && !cajero && terminos && terminos.aceptadaEn && !terminos.frecuenciaPago) {
     return (
       <main style={{ padding: '0 16px' }}>
         <PagoPreferido actual={null} onElegir={async f => {

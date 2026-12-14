@@ -932,6 +932,10 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 .bienvenida-puntos.centro { justify-content: center }
 .opcion.fila { display: flex; align-items: center; justify-content: space-between; gap: 10px }
 .opcion-precio { font-weight: 700; color: var(--mut) }
+/* Producto de ejemplo en la bienvenida: la fila y, debajo, si se cuenta o se prepara al momento */
+.opcion-producto .opcion { width: 100% }
+.opcion-producto .chips { margin: 6px 0 0 }
+.opcion-producto .chips button { padding: 8px 12px; font-size: 13px }
 .qty.compacta { margin: 0 0 4px } .qty.compacta span { font-size: 28px }
 .campo-etiqueta { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 14px 0 6px }
 .interruptor-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line) }

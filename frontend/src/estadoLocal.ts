@@ -122,7 +122,7 @@ function sumarSabor(lista: { sabor: string; unidades: number }[], sabor: string,
 function aplicarVenta(e: Estado, op: Extract<Operacion, { tipo: 'venta' }>, hoy: string, pendiente: boolean) {
   const p = producto(e, op.productoId)
   if (!p) return
-  p.stock -= op.cantidad
+  if (!p.sinInventario) p.stock -= op.cantidad // lo que se prepara al momento no se cuenta
   if (diaBogota(op.creadaEn) !== hoy) return
 
   if (op.metodo === 'CONSUMO') {

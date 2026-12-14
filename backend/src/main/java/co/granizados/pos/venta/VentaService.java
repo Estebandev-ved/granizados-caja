@@ -169,11 +169,16 @@ public class VentaService {
         if (consumo && vendedor == null) {
             throw new IllegalArgumentException("Eso lo anota el trabajador desde su celular. Si es tuyo, usa Regalo");
         }
+        if (consumo && equipo.deCaja()) {
+            throw new IllegalArgumentException("En tu negocio eso no aplica: pídele al dueño que lo anote como regalo");
+        }
         if (vendedor != null) {
             if (v.metodo() == MetodoPago.FIADO) throw new IllegalArgumentException("Los trabajadores no pueden fiar");
             if (regalo) throw new IllegalArgumentException("Los trabajadores no pueden regalar");
             venta.porVendedor(vendedor);
-            if (!consumo) {
+            if (equipo.deCaja()) {
+                venta.conComision(0L); // cajero: no gana por venta, ni con el porcentaje
+            } else if (!consumo) {
                 venta.conComision(enCalle ? equipo.comisionEnCalle(calle, p.getTipo(), enPromo)
                         : equipo.comisionPorGranizado(p.getTipo(), enPromo));
             }
@@ -192,12 +197,14 @@ public class VentaService {
             deudas.save(new Deuda(v.clientUid(), nombreCliente, tel.isEmpty() ? null : tel, cobrado,
                     v.cantidad() + " " + nombre, cuando));
         }
-        productos.sumarStock(p.getId(), -v.cantidad());
-
-        int despues = productos.stockActual(p.getId()).orElseThrow();
-        int antes = despues + v.cantidad();
-        if (antes > minimo && despues <= minimo) {
-            eventos.publishEvent(new StockBajo(TenantContext.actual(), p.getId(), nombre, despues, minimo));
+        // Lo que se prepara al momento no se cuenta: ni baja el inventario ni avisa que queda poco
+        if (!p.isSinInventario()) {
+            productos.sumarStock(p.getId(), -v.cantidad());
+            int despues = productos.stockActual(p.getId()).orElseThrow();
+            int antes = despues + v.cantidad();
+            if (antes > minimo && despues <= minimo) {
+                eventos.publishEvent(new StockBajo(TenantContext.actual(), p.getId(), nombre, despues, minimo));
+            }
         }
         if (consumo) equipo.anotarConsumo(vendedor, venta, nombre);
         if (vendedor != null) equipo.revisarPocos(vendedor, p.getId(), nombre, v.cantidad());
@@ -233,6 +240,7 @@ public class VentaService {
             deudas.delete(d);
         });
         Long productoId = v.getProducto().getId();
+        boolean contado = !v.getProducto().isSinInventario();
         int cantidad = v.getCantidad();
         boolean eraConsumo = v.esConsumo();
         Long quien = v.getVendedorId();
@@ -243,7 +251,7 @@ public class VentaService {
         if (vendedor != null) avisarBorrada(v, vendedor, ahora);
         ventas.delete(v);
         ventas.flush();
-        productos.sumarStock(productoId, cantidad);
+        if (contado) productos.sumarStock(productoId, cantidad);
         // Si borró el que le salía gratis, el siguiente que se tomó ese día pasa a ser el gratis
         if (eraConsumo && quien != null) equipo.recalcularConsumos(quien, dia);
     }

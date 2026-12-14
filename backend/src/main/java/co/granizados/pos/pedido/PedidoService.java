@@ -194,6 +194,7 @@ public class PedidoService {
         List<Item> todos = new ArrayList<>();
         Map<Long, Producto> porId = new LinkedHashMap<>();
         for (Producto p : productos.findByActivoTrueOrderByOrdenAscIdAsc()) {
+            if (p.isSinInventario()) continue; // se prepara al momento: no se le pide al proveedor por unidades
             Item i = item(p, vendidas.getOrDefault(p.getId(), 0L), dias,
                     recientes.getOrDefault(p.getId(), 0L), diasRecientes, diasCobertura);
             todos.add(i);

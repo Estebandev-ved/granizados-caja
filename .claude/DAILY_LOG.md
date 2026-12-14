@@ -40,6 +40,13 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-13 (lo esencial para la cafetería)
+- **Productos que se preparan al momento** (`producto.sin_inventario`, V50): no se cuentan, no salen «Agotado», no avisan stock bajo ni entran al pedido ni a la carga. Casilla en el producto y en la bienvenida (café y comida ya vienen marcados).
+- **Cajeros sin comisión** (`Perfil.comision = false`): reciben la plata, ven el inventario de la casa (solo lectura, en Mi día) y entregan el efectivo al cerrar; sin comisiones, premios, metas, carga, términos ni consumos. La bienvenida lo pregunta y se cambia en Ajustes → Perfil. Los negocios de antes siguen con comisión.
+- De paso: ya no sale el aviso «le quedan pocos» por un sabor que el trabajador no lleva cargado.
+- Probado como cafetería en base de memoria; backend 330 y vitest en verde. **Sin publicar** (al publicar corre V50 en producción: solo agrega una columna).
+- **Pendiente antes del sábado:** cómo borrar las ventas de prueba de la cafetería; saber si cobran al pedir o al final (mesas/cuentas abiertas no hay). Sellos de fidelidad: después de la apertura.
+
 ### 2026-12-12 (la caja de cada negocio: crochet)
 - **Rubros nuevos** «Tejidos y artesanías» y «Tienda y ropa»: productos de ejemplo, ícono propio y sin preguntar Normal/Cremoso/Grande. «Agregar producto» habla del negocio y ya no trae precio de granizado.
 - **Sin «granizado» ni «sabor»** en negocios de otra cosa: empaque, promo, importar ventas, comisiones, carga, términos, paz y salvo y CSV (`comun/Palabras`).

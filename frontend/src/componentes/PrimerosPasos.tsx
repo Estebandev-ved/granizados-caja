@@ -12,7 +12,7 @@ export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Vist
 
   const pasos: { texto: string; hecho: boolean; ir: Vista | null }[] = [
     { texto: 'Agrega tus productos', hecho: estado.productos.length > 0, ir: 'ajustes' },
-    { texto: 'Anota cuánto tienes de cada uno', hecho: estado.productos.some(p => p.stock > 0), ir: 'inventario' },
+    { texto: 'Anota cuánto tienes de cada uno', hecho: estado.productos.some(p => p.stock > 0) || (estado.productos.length > 0 && estado.productos.every(p => p.sinInventario)), ir: 'inventario' },
     { texto: 'Haz tu primera venta', hecho: estado.hoy.unidades > 0 || estado.ultimas.length > 0, ir: null },
     { texto: 'Ponte una meta diaria', hecho: estado.meta.valor > 0, ir: 'ajustes' },
   ]

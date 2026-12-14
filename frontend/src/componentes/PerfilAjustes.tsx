@@ -47,6 +47,17 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
         <span><b>Trabajo con equipo</b><small>Muestra Equipo en Ajustes</small></span>
         <button role="switch" aria-checked={p.equipo} aria-label="Trabajo con equipo" className={'interruptor' + (p.equipo ? ' on' : '')} onClick={() => setP({ ...p, equipo: !p.equipo })}><i /></button>
       </div>
+      {p.equipo && (
+        <div className="interruptor-fila">
+          <span>
+            <b>Mi equipo gana comisión</b>
+            <small>{p.comision === false
+              ? 'Apagado: son cajeros. Reciben la plata y ven el inventario, sin comisiones ni carga.'
+              : 'Sacan su carga y ganan por lo que venden. Antes de apagarlo, págales lo pendiente.'}</small>
+          </span>
+          <button role="switch" aria-checked={p.comision !== false} aria-label="Mi equipo gana comisión" className={'interruptor' + (p.comision !== false ? ' on' : '')} onClick={() => setP({ ...p, comision: p.comision === false })}><i /></button>
+        </div>
+      )}
       <div className="interruptor-fila">
         <span><b>Salgo a vender a la calle</b><small>Muestra el plan de ventas en la calle en Ajustes</small></span>
         <button role="switch" aria-checked={p.calle !== false} aria-label="Salgo a vender a la calle" className={'interruptor' + (p.calle !== false ? ' on' : '')} onClick={() => setP({ ...p, calle: p.calle === false })}><i /></button>

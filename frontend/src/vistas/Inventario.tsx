@@ -40,9 +40,12 @@ interface Props {
 }
 
 /** Inventario: sumar lo que llegó, contar lo que hay y anotar mermas. Todo funciona sin señal. */
-export function Inventario({ productos, pedido, onReponer, onContar, onContarTodo, onMerma, onLlego, onCancelar,
+export function Inventario({ productos: todos, pedido, onReponer, onContar, onContarTodo, onMerma, onLlego, onCancelar,
   avisar }: Props) {
   const perfil = usePerfil()
+  // Aquí solo lo que se cuenta: lo que se prepara al momento no tiene existencias
+  const productos = useMemo(() => todos.filter(p => !p.sinInventario), [todos])
+  const alMomento = todos.length - productos.length
   const [elegido, setElegido] = useState<Producto | null>(null)
   const [contando, setContando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
@@ -120,8 +123,14 @@ export function Inventario({ productos, pedido, onReponer, onContar, onContarTod
       {!filtrados.length && (
         <div className="vacio">
           <Personaje nombre="vacio-pedidos" />
-          {productos.length ? 'Nada con ese nombre' : `Aún no tienes ${cosas}. Agrégalos en Ajustes`}
+          {productos.length ? 'Nada con ese nombre'
+            : alMomento ? `Todo lo que vendes se prepara al momento: no hay nada que contar`
+            : `Aún no tienes ${cosas}. Agrégalos en Ajustes`}
         </div>
+      )}
+
+      {alMomento > 0 && productos.length > 0 && (
+        <p className="mut">{alMomento} {alMomento === 1 ? cosa + ' se prepara' : cosas + ' se preparan'} al momento y no se cuentan.</p>
       )}
 
       <div className="acciones" style={{ marginTop: 12 }}>

@@ -44,6 +44,9 @@ public class Producto {
     /** Impuesto propio de este producto en % (0 = excluido). Null = lleva el general del negocio (IMPUESTO_TARIFA). */
     private Integer tarifaImpuesto;
 
+    /** Se prepara cuando lo piden (un capuchino): no se cuenta en inventario, nunca sale «Agotado». */
+    private boolean sinInventario;
+
     /** El negocio dueño de esta fila. Hibernate lo llena y lo filtra solo (ver TenantResolver). */
     @TenantId
     @Column(name = "negocio_id", updatable = false)
@@ -76,6 +79,8 @@ public class Producto {
     public int getOrden() { return orden; }
     public String getCategoria() { return categoria; }
     public Integer getTarifaImpuesto() { return tarifaImpuesto; }
+    public boolean isSinInventario() { return sinInventario; }
+    public void setSinInventario(boolean sinInventario) { this.sinInventario = sinInventario; }
     public void setTarifaImpuesto(Integer tarifaImpuesto) { this.tarifaImpuesto = tarifaImpuesto; }
 
     public void setCategoria(String categoria) { this.categoria = categoria; }

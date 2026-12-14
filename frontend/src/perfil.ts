@@ -25,6 +25,8 @@ export interface Perfil {
   fiados: boolean
   /** Solo se guarda cuando es false: vende en un local fijo y no sale a la calle, así Ajustes no le muestra el plan de la calle. */
   calle?: boolean
+  /** Solo se guarda cuando es false: el equipo es de cajeros (reciben la plata en el local, sin comisión). El servidor también lo lee. */
+  comision?: boolean
   /** Nombres propios de los 4 tipos («Sencillo», «Doble»…). Lo que falta usa el del rubro. */
   etiquetas?: Partial<Record<Tipo, string>>
   /** A quién le compra el negocio. Sin nombre se dice «tu proveedor»: la caja no habla de ningún proveedor en particular. */
@@ -38,7 +40,8 @@ export function nombreProveedor(p: Perfil): string {
   return p.proveedor?.trim() || 'tu proveedor'
 }
 
-interface PlantillaProducto { sabor: string; tipo: Tipo; precio: number; categoria?: string }
+/** `alMomento`: se prepara cuando lo piden, así que no se cuenta en inventario. */
+interface PlantillaProducto { sabor: string; tipo: Tipo; precio: number; categoria?: string; alMomento?: boolean }
 interface InfoRubro {
   titulo: string
   detalle: string
@@ -71,9 +74,9 @@ export const RUBROS: Record<Rubro, InfoRubro> = {
     titulo: 'Café y panadería', detalle: 'Tinto, pan, postres', unidad: 'producto', item: 'producto', ejemplo: 'Capuchino',
     etiquetas: { NORMAL: 'Sencillo', CREMOSO: 'Especial', GRANDE: 'Grande', CERVEZA: 'Cerveza' },
     plantilla: [
-      { sabor: 'Tinto', tipo: 'NORMAL', precio: 2000, categoria: 'Bebidas' },
-      { sabor: 'Café con leche', tipo: 'NORMAL', precio: 4000, categoria: 'Bebidas' },
-      { sabor: 'Capuchino', tipo: 'NORMAL', precio: 6000, categoria: 'Bebidas' },
+      { sabor: 'Tinto', tipo: 'NORMAL', precio: 2000, categoria: 'Bebidas', alMomento: true },
+      { sabor: 'Café con leche', tipo: 'NORMAL', precio: 4000, categoria: 'Bebidas', alMomento: true },
+      { sabor: 'Capuchino', tipo: 'NORMAL', precio: 6000, categoria: 'Bebidas', alMomento: true },
       { sabor: 'Pan de bono', tipo: 'NORMAL', precio: 3000, categoria: 'Panadería' },
     ],
   },
@@ -82,9 +85,9 @@ export const RUBROS: Record<Rubro, InfoRubro> = {
     etiquetas: { NORMAL: 'Sencillo', CREMOSO: 'Combo', GRANDE: 'Grande', CERVEZA: 'Cerveza' },
     plantilla: [
       { sabor: 'Empanada', tipo: 'NORMAL', precio: 3000, categoria: 'Fritos' },
-      { sabor: 'Papas', tipo: 'NORMAL', precio: 5000, categoria: 'Fritos' },
-      { sabor: 'Perro caliente', tipo: 'CREMOSO', precio: 8000, categoria: 'Platos' },
-      { sabor: 'Hamburguesa', tipo: 'GRANDE', precio: 15000, categoria: 'Platos' },
+      { sabor: 'Papas', tipo: 'NORMAL', precio: 5000, categoria: 'Fritos', alMomento: true },
+      { sabor: 'Perro caliente', tipo: 'CREMOSO', precio: 8000, categoria: 'Platos', alMomento: true },
+      { sabor: 'Hamburguesa', tipo: 'GRANDE', precio: 15000, categoria: 'Platos', alMomento: true },
     ],
   },
   artesanias: {
@@ -128,6 +131,7 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
       fiados: j.fiados !== false,
       color: COLORES.find(c => c.id === j.color && c.id !== 'rojo')?.id,
       ...(j.calle === false ? { calle: false } : {}),
+      ...(j.comision === false ? { comision: false } : {}),
       ...(etiquetas ? { etiquetas } : {}),
       ...(typeof j.proveedor === 'string' && j.proveedor.trim() ? { proveedor: j.proveedor.trim().slice(0, MAX_PROVEEDOR) } : {}),
     }
@@ -173,10 +177,14 @@ export function textoPerfil(p: Perfil): string {
     nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados,
     color: p.color === 'rojo' ? undefined : p.color,
     ...(p.calle === false ? { calle: false } : {}),
+    ...(p.comision === false ? { comision: false } : {}),
     ...(etiquetas ? { etiquetas } : {}),
     ...(p.proveedor?.trim() ? { proveedor: p.proveedor.trim().slice(0, MAX_PROVEEDOR) } : {}),
   })
 }
+
+/** ¿El equipo es de cajeros? Sin comisiones, premios ni carga: venden del inventario del local. */
+export const deCaja = (p: Perfil): boolean => p.comision === false
 
 /** "1 granizado", "3 granizados": la palabra del rubro con su plural. */
 export function unidades(p: Perfil, n: number): string {

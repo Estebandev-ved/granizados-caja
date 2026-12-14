@@ -19,7 +19,7 @@ import { PerfilAjustes } from '../componentes/PerfilAjustes'
 import { categoriasExistentes } from '../categorias'
 import { ImpuestosAjustes } from '../componentes/ImpuestosAjustes'
 import { TARIFAS_COMUNES, impuestoIncluido, leerImpuesto, nombreImpuesto, type ConfigImpuesto } from '../impuestos'
-import { RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
+import { deCaja, RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
@@ -238,7 +238,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : conPalabra(perfilActual, 'Descuentos por día o por sabor')} estado={promoEstado} onClick={() => abrir('promo')} />
               {(perfilActual.calle !== false || calleOn) && <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />}
               <Entrada icono="trofeo" titulo="Metas y premios" detalle={metaDiaria ? 'Meta de hoy ' + pesos(metaDiaria) : 'Sin meta diaria'} onClick={() => abrir('metas')} />
-              {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle="Trabajadores, PIN y cargas" onClick={() => abrir('equipo')} />}
+              {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle={deCaja(perfilActual) ? 'Cajeros, PIN y entregas' : 'Trabajadores, PIN y cargas'} onClick={() => abrir('equipo')} />}
             </div>
           </section>
           <div className="aj-columna">
@@ -277,7 +277,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <span className="pago-avatar"><Icono nombre="vaso" /></span>
               <div className="sabor-info">
                 <div className="sabor-cabeza"><b>{p.nombre}</b><b>{pesos(p.precio)}</b></div>
-                <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}mínimo {p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
+                <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}{p.sinInventario ? 'al momento' : 'mínimo ' + p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
               </div>
             </div>
           ))}
@@ -302,7 +302,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
     cuerpo = (
       <>
         <p className="ayuda">La meta diaria llena la barra de arriba y cuenta tu racha. La del equipo es por trabajador. Pon 0 para apagarlas.</p>
-        <div className="list">{filas(CLAVES.metas).map(filaParam)}</div>
+        <div className="list">{filas(deCaja(perfilActual) ? ['META_DIARIA'] : CLAVES.metas).map(filaParam)}</div>
       </>
     )
   } else if (seccion === 'pedido') {
@@ -333,8 +333,12 @@ export function Ajustes({ avisar, onCambio }: Props) {
       <div className="equipo-vista">
         <CodigoNegocio />
         <Equipo productos={productos} avisar={avisar} />
-        <h2 className="eq-seccion">Pagos y premios</h2>
-        <TarifasEquipo params={params} onGuardar={guardarTarifas} />
+        {!deCaja(perfilActual) && (
+          <>
+            <h2 className="eq-seccion">Pagos y premios</h2>
+            <TarifasEquipo params={params} onGuardar={guardarTarifas} />
+          </>
+        )}
       </div>
     )
   } else if (seccion === 'calle') {
@@ -415,6 +419,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
   const [costo, setCosto] = useState(String(producto?.costo ?? 0))
   const [minimo, setMinimo] = useState(String(producto?.stockMinimo ?? 3))
   const [activo, setActivo] = useState(producto?.activo ?? true)
+  const [alMomento, setAlMomento] = useState(producto?.sinInventario ?? false)
   const [categoria, setCategoria] = useState(producto?.categoria ?? '')
   // 'general' = el del negocio; si no, el porcentaje propio de este producto (0 = excluido)
   const [tarifaPropia, setTarifaPropia] = useState<string>(producto?.tarifaImpuesto == null ? 'general' : String(producto.tarifaImpuesto))
@@ -443,7 +448,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
     <form onSubmit={e => {
       e.preventDefault()
       if (valido) onGuardar(producto?.id ?? null, {
-        sabor: sabor.trim(), tipo, precio: p, costo: c, stockMinimo: aEntero(minimo), activo,
+        sabor: sabor.trim(), tipo, precio: p, costo: c, stockMinimo: aEntero(minimo), activo, sinInventario: alMomento,
         categoria: categoria.trim(),
         // Sin impuesto en el negocio no se toca el que tuviera el producto
         tarifaImpuesto: impuesto.tipo === 'NINGUNO' ? undefined : tarifaPropia === 'general' ? -1 : Number(tarifaPropia),
@@ -501,21 +506,27 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
           <small className="mut">El precio ya lo incluye: la app saca el impuesto de cada venta.</small>
         </div>
       )}
-      <div className="campo">
-        <label htmlFor="minimo">Avisarme cuando queden</label>
-        <CampoNumero id="minimo" max={3} value={minimo} onCambio={setMinimo} />
-      </div>
+      <label className="check-fila">
+        <input type="checkbox" checked={alMomento} onChange={e => setAlMomento(e.target.checked)} />
+        <span>Se prepara cuando lo piden (no cuento inventario)</span>
+      </label>
+      {!alMomento && (
+        <div className="campo">
+          <label htmlFor="minimo">Avisarme cuando queden</label>
+          <CampoNumero id="minimo" max={3} value={minimo} onCambio={setMinimo} />
+        </div>
+      )}
       <label className="check-fila">
         <input type="checkbox" checked={activo} onChange={e => setActivo(e.target.checked)} />
         <span>Mostrar en la caja</span>
       </label>
       <button className="big primario" type="submit" disabled={!valido}>Guardar</button>
-      {producto && producto.stock <= 0 && (confirmando ? (
+      {producto && (producto.stock <= 0 || producto.sinInventario) && (confirmando ? (
         <button className="big peligro" type="button" onClick={() => onEliminar(producto)}>Sí, quitar {producto.nombre}</button>
       ) : (
         <button className="big ghost" type="button" onClick={() => setConfirmando(true)}>Eliminar {cosa}</button>
       ))}
-      {producto && producto.stock > 0 && <p className="mut">Para eliminarlo primero deja el stock en 0 desde Inventario.</p>}
+      {producto && producto.stock > 0 && !producto.sinInventario && <p className="mut">Para eliminarlo primero deja el stock en 0 desde Inventario.</p>}
     </form>
   )
 }

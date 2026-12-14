@@ -12,7 +12,7 @@ class ProductoCategoriaTest extends PruebaIntegracion {
     ProductoService productos;
 
     private ProductoService.DatosProducto datos(String sabor, String categoria) {
-        return new ProductoService.DatosProducto(sabor, TipoProducto.NORMAL, 3000, null, 2, null, null, categoria, null);
+        return new ProductoService.DatosProducto(sabor, TipoProducto.NORMAL, 3000, null, 2, null, null, categoria, null, null);
     }
 
     @Test

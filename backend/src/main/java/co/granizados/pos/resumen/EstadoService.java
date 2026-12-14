@@ -178,14 +178,18 @@ public class EstadoService {
 
     /**
      * Lo que ve un trabajador: solo sus ventas, sin costos ni ganancia, y como "stock" lo que le queda de su carga,
-     * así la pantalla de Vender funciona igual y no puede vender lo que no sacó.
+     * así la pantalla de Vender funciona igual y no puede vender lo que no sacó. Un cajero (equipo sin comisión) no
+     * saca carga: ve el inventario de la casa, sin costos, y no tiene metas ni premios.
      */
     private Estado estadoDeTrabajador(Long vendedor, LocalDate dia, List<Venta> delDia) {
         List<Venta> mias = delDia.stream().filter(v -> vendedor.equals(v.getVendedorId())).toList();
-        Map<Long, Integer> queda = equipo.queda(vendedor, dia, delDia);
+        boolean deCaja = equipo.deCaja();
+        Map<Long, Integer> queda = deCaja ? Map.of() : equipo.queda(vendedor, dia, delDia);
         List<ProductoDto> suyos = productos.findByActivoTrueOrderByOrdenAscIdAsc().stream()
                 .map(p -> new ProductoDto(p.getId(), p.getSabor(), p.getTipo(), p.nombre(), p.getPrecio(), 0,
-                        queda.getOrDefault(p.getId(), 0), EquipoService.POCOS, true, p.getOrden(), p.getCategoria(), p.getTarifaImpuesto()))
+                        deCaja ? p.getStock() : queda.getOrDefault(p.getId(), 0),
+                        deCaja ? p.getStockMinimo() : EquipoService.POCOS, true, p.getOrden(), p.getCategoria(),
+                        p.getTarifaImpuesto(), p.isSinInventario()))
                 .toList();
         List<VentaReciente> ultimas = mias.stream().limit(MAX_ULTIMAS)
                 .map(v -> new VentaReciente(v.getClientUid(), HORA.format(v.getCreadaEn().atZone(zona)),
@@ -198,8 +202,8 @@ public class EstadoService {
         int consumidos = mias.stream().filter(Venta::esDelTrabajador).mapToInt(Venta::getCantidad).sum();
         ResumenDia visible = new ResumenDia(r.total(), r.nequi(), r.efectivo(), r.unidades() - consumidos, r.porSabor(), 0, 0, 0,
                 r.total(), 0, r.porSabor(), r.cerveza(), 0);
-        return new Estado(suyos, visible, ultimas, dia, null, new Meta(0, 0), equipo.metaDe(vendedor, dia),
-                equipo.premiosDe(vendedor, mias), promoDe(), textoDe("PERFIL"), null, null, null, equipo.calle());
+        return new Estado(suyos, visible, ultimas, dia, null, new Meta(0, 0), deCaja ? null : equipo.metaDe(vendedor, dia),
+                deCaja ? null : equipo.premiosDe(vendedor, mias), promoDe(), textoDe("PERFIL"), null, null, null, equipo.calle());
     }
 
     /** Marca las ventas que tienen foto del comprobante. */

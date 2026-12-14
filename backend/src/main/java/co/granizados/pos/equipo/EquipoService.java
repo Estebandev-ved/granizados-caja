@@ -4,6 +4,7 @@ import co.granizados.pos.ajustes.AjustesService;
 import co.granizados.pos.calle.CalleConfig;
 import co.granizados.pos.calle.SalidaCalle;
 import co.granizados.pos.calle.SalidaCalleRepository;
+import co.granizados.pos.comun.ModoEquipo;
 import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.comun.NoEncontradoException;
 import co.granizados.pos.comun.Palabras;
@@ -366,8 +367,11 @@ public class EquipoService {
      */
     @Transactional(readOnly = true)
     public void revisarPocos(Long vendedorId, Long productoId, String sabor, int vendidos) {
+        if (deCaja()) return; // vende del inventario de la casa: no tiene carga
         LocalDate dia = hoy();
-        int despues = queda(vendedorId, dia, ventasDelDia(dia)).getOrDefault(productoId, 0);
+        Integer quedan = queda(vendedorId, dia, ventasDelDia(dia)).get(productoId);
+        if (quedan == null) return; // ese no lo lleva cargado
+        int despues = quedan;
         int antes = despues + vendidos;
         if (antes <= POCOS || despues > POCOS) return;
         String quien = vendedores.findById(vendedorId).map(Vendedor::getNombre).orElse("Un trabajador");
@@ -407,7 +411,8 @@ public class EquipoService {
         boolean diaPromo = delDia.stream().anyMatch(x -> vendedorId.equals(x.getVendedorId()) && x.isEnPromo())
                 || PromoCalendario.vigente(ajustes.mapa().get("PROMO"), dia);
         int vendidasHoy = unidades;
-        long bonos = (meta > 0 && unidades >= meta ? premio : 0)
+        boolean deCaja = deCaja();
+        long bonos = deCaja ? 0 : (meta > 0 && unidades >= meta ? premio : 0)
                 + Math.max(Escalones.premioDe(escaleraDe(v.getId(), v.getComisionPct(), dia, diaPromo, ajustes.mapa(), null), unidades),
                         metas.findByVendedorIdAndDia(vendedorId, dia).map(m -> m.ganado(vendidasHoy)).orElse(0L));
         long base = baseDeHoy(vendedorId);
@@ -415,7 +420,7 @@ public class EquipoService {
         long entregar = efectivo + base - comision - bonos + consumos + faltantes - pasajes;
         List<FilaCarga> devuelve = filasDe(vendedorId, dia, delDia).stream().filter(f -> f.queda() > 0).toList();
 
-        StringBuilder t = new StringBuilder(v.getNombre() + " cerró su día: " + unidades + " vendidos, " + Pesos.formato(total)
+        StringBuilder t = new StringBuilder(v.getNombre() + (deCaja ? " cerró su turno: " : " cerró su día: ") + unidades + " vendidos, " + Pesos.formato(total)
                 + "\n• Efectivo: " + Pesos.formato(efectivo) + "\n• Nequi: " + Pesos.formato(nequi));
         if (base > 0) t.append("\n\u2022 Base para vueltos que le pasaste: ").append(Pesos.formato(base));
         if (comision > 0) t.append("\n• Su comisión: ").append(Pesos.formato(comision));
@@ -425,11 +430,13 @@ public class EquipoService {
         if (faltantes > 0) t.append("\n• Faltantes de su carga: ").append(Pesos.formato(faltantes));
         if (pasajes > 0) t.append("\n• Pasajes que se le devuelven: ").append(Pesos.formato(pasajes));
         t.append(entregar >= 0 ? "\nTe entrega " + Pesos.formato(entregar) : "\nTú le debes " + Pesos.formato(-entregar));
-        if (devuelve.isEmpty()) t.append("\nNo devuelve nada.");
+        if (deCaja) { /* no saca carga: no hay nada que devolver */ }
+        else if (devuelve.isEmpty()) t.append("\nNo devuelve nada.");
         else t.append("\nDevuelve: ").append(String.join(", ", devuelve.stream().map(f -> f.queda() + " " + f.nombre()).toList()))
                 .append("\n👉 Cuéntalos cuando te los entregue: Ajustes → Equipo → ").append(v.getNombre())
                 .append(" → «Contar lo que devolvió». Si falta alguno, se le descuenta solo.");
-        eventos.publishEvent(new AvisoEquipo(TenantContext.actual(), "🧾 " + v.getNombre() + " cerró su día", t.toString()));
+        eventos.publishEvent(new AvisoEquipo(TenantContext.actual(),
+                "🧾 " + v.getNombre() + (deCaja ? " cerró su turno" : " cerró su día"), t.toString()));
         return new CierreTurno(unidades, total, efectivo, nequi, comision, bonos, base, entregar, devuelve, consumidos, consumos,
                 faltantes, pasajes);
     }
@@ -442,6 +449,12 @@ public class EquipoService {
         Long porUnidad = venta.getComisionUnitaria();
         if (porUnidad != null) return porUnidad * venta.getCantidad();
         return venta.getTotal() * vendedor.getComisionPct() / 100;
+    }
+
+    /** ¿El equipo es de caja (sin comisión)? Ver {@link ModoEquipo}. */
+    @Transactional(readOnly = true)
+    public boolean deCaja() {
+        return ModoEquipo.deCaja(ajustes.mapa().get("PERFIL"));
     }
 
     /**
@@ -632,7 +645,8 @@ public class EquipoService {
                         reto == null ? 0 : reto.ganado(e.getValue()));
             }
         }
-        long bonos = diasMeta * premio + premiosEscalon;
+        // Un cajero no gana premios (sus ventas ya guardan comisión 0)
+        long bonos = ModoEquipo.deCaja(cfg.get("PERFIL")) ? 0 : diasMeta * premio + premiosEscalon;
         long pasajes = sumaPasajes(v.getId(), pasajesRango);
         return new Liquidacion(v.getId(), v.getNombre(), v.getComisionPct(), unidades, total, efectivo, nequi,
                 comision, diasMeta, bonos, efectivo - comision - bonos + consumos + faltantes - pasajes, consumidos, consumos,

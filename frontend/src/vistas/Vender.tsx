@@ -10,7 +10,7 @@ import { aEntero, pesos, vibrar } from '../formato'
 import { ChuloVenta } from '../componentes/ChuloVenta'
 import { BotonFoto } from '../componentes/FotoComprobante'
 import { agrupar, usaCategorias } from '../categorias'
-import { conPalabra, usePerfil } from '../perfil'
+import { conPalabra, deCaja, usePerfil } from '../perfil'
 import { aplicaPromo, cobrarLineas, daDescuento, nombrePromo, promosUsadas, totalConPromos, type LineaCobrada, type Promo } from '../promo'
 import type { Metodo, PorSabor, Producto, TarifasDia } from '../tipos'
 
@@ -43,6 +43,8 @@ type Filtro = string
 
 export function Vender({ productos, porSabor, trabajador = false, promos: todas, consumo = null, tarifas = null, onVender }: Props) {
   const perfil = usePerfil()
+  // Un cajero no saca carga: vende del inventario del local
+  const cajero = trabajador && deCaja(perfil)
   const [ok, setOk] = useState(0)
   const [elegido, setElegido] = useState<Producto | null>(null)
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -81,10 +83,13 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
   const delFiltro = filtro === 'todos' ? null : grupos.find(g => g.clave === filtro) ?? null
 
   /** Lo que te queda de la carga: undefined = no hay carga hoy, null = ese sabor no lo llevas. */
-  const queda = (p: Producto) => (carga ? quedaDeCarga(carga, p, porSabor) : undefined)
+  const queda = (p: Producto) => (carga && !p.sinInventario ? quedaDeCarga(carga, p, porSabor) : undefined)
+  // Lo que se cuenta: lo que se prepara al momento no se carga ni se agota
+  const contados = productos.filter(p => !p.sinInventario)
 
   // Con carga armada, "agotado" es lo que ya no te queda en la mano (o no llevas); si no, el inventario de la casa
   const agotado = (p: Producto) => {
+    if (p.sinInventario) return false
     const q = queda(p)
     return q === undefined ? p.stock <= 0 : q === null || q <= 0
   }
@@ -131,13 +136,13 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
           {promos.length > 2 && verPromos && <small style={{ display: 'block', marginTop: 4 }}>{conPalabra(perfil, 'Arma el combo tocando «¿Llevan otro sabor?» o con «Varios a la vez»: la app cobra la combinación más barata.')}</small>}
         </div>
       )}
-      {!trabajador && (
+      {!trabajador && contados.length > 0 && (
         <button type="button" className={'carga-boton' + (carga ? ' on' : '')} onClick={() => setArmando(true)}>
           <b>Lo que llevo hoy</b>
           <span>{resumen ? `Te quedan ${resumen.resta} de ${resumen.llevo}` : 'Toca para anotar lo que sacas a vender'}</span>
         </button>
       )}
-      {trabajador && !productos.some(p => p.stock > 0) && (
+      {trabajador && !cajero && contados.length > 0 && !contados.some(p => p.stock > 0) && contados.length === productos.length && (
         <p className="aviso" style={{ textAlign: 'center' }}>No tienes nada cargado. Pídele al dueño que te anote lo que sacas a vender.</p>
       )}
       <div className="modo modo-fila">
@@ -172,7 +177,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
       )}
       {ok > 0 && <ChuloVenta key={ok} />}
       <Sheet abierto={armando} onCerrar={() => setArmando(false)}>
-        <CargaDelDia productos={productos} actual={carga} onGuardar={guardar} onLimpiar={limpiar} />
+        <CargaDelDia productos={contados} actual={carga} onGuardar={guardar} onLimpiar={limpiar} />
       </Sheet>
       <Sheet abierto={!!elegido} onCerrar={() => setElegido(null)}>
         {elegido && (
@@ -233,7 +238,8 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
   }
 
   // Con carga armada manda lo que llevas en la mano; si no, el inventario de la casa
-  const conCarga = queda !== undefined || trabajador // al trabajador el servidor ya le manda lo que le queda como stock
+  // Un cajero mira el inventario del local, como el dueño
+  const conCarga = queda !== undefined || (trabajador && !deCaja(perfil)) // al trabajador el servidor ya le manda lo que le queda como stock
   const disponible = conCarga ? (queda ?? p.stock) : p.stock
   const lineas = [{ p, cantidad }, ...otros.filter(o => extra[o.id]).map(o => ({ p: o, cantidad: extra[o.id] }))]
   const unidades = lineas.reduce((a, l) => a + l.cantidad, 0)
@@ -266,12 +272,14 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
       </div>
       {tarifas && <p className="ganas-venta">Con esta venta ganas <b>{pesos(ganasCon(tarifas, cobrarLineas(lineas, 'EFECTIVO', usar)))}</b></p>}
       {hayPromo && <InterruptorPromo conPromo={conPromo} normal={normal} sinPromo={sinPromo} onCambio={setSinPromo} />}
-      <p className={'panel-sub' + (disponible - cantidad < 0 ? ' aviso' : '')}>
-        {unidades > cantidad ? unidades + ' unidades · ' : ''}{
-          disponible <= 0
-            ? (conCarga ? 'según tu carga no te quedan' : 'según el inventario no quedan')
-            : (conCarga ? 'te quedan ' : 'quedan ') + disponible}
-      </p>
+      {p.sinInventario ? (unidades > cantidad && <p className="panel-sub">{unidades} unidades</p>) : (
+        <p className={'panel-sub' + (disponible - cantidad < 0 ? ' aviso' : '')}>
+          {unidades > cantidad ? unidades + ' unidades · ' : ''}{
+            disponible <= 0
+              ? (conCarga ? 'según tu carga no te quedan' : 'según el inventario no quedan')
+              : (conCarga ? 'te quedan ' : 'quedan ') + disponible}
+        </p>
+      )}
       <div className="qty">
         <button aria-label="Menos" onClick={() => setCantidad(c => Math.max(1, c - 1))}>−</button>
         <span>{cantidad}</span>

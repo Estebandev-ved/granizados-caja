@@ -101,6 +101,8 @@ public abstract class PruebaIntegracion {
         jdbc.update("update config set valor = 'NINGUNO' where clave = 'IMPUESTO_TIPO'");
         jdbc.update("update config set valor = '0' where clave = 'IMPUESTO_TARIFA'");
         jdbc.update("update producto set tarifa_impuesto = null");
+        jdbc.update("update producto set sin_inventario = false");
+        jdbc.update("update config set valor = '' where clave = 'PERFIL'");
     }
 
     protected long idDe(String sabor) {

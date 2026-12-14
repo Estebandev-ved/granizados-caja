@@ -16,11 +16,13 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
   marcados?: number
 }) {
   const perfil = usePerfil()
-  const conCarga = restante !== undefined
+  const contado = !p.sinInventario // lo que se prepara al momento no muestra cuántos quedan
+  const conCarga = contado && restante !== undefined
   const fuera = conCarga && restante === null
   const cantidad = conCarga ? (restante ?? 0) : p.stock
   const nivel = conCarga
     ? (cantidad <= 0 ? 'out' : cantidad <= 1 ? 'low' : '')
+    : !contado ? ''
     : p.stock <= 0 ? 'out' : p.stock <= p.stockMinimo ? 'low' : ''
   return (
     <button className={'prod' + (fuera ? ' fuera' : '') + (marcados ? ' marcado' : '')} onClick={onClick} style={{ '--i': Math.min(indice, 12) } as React.CSSProperties}>
@@ -34,7 +36,7 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
       </div>
       <div className="fila">
         <span className="precio">{pesos(p.precio)}</span>
-        <span className={'stock ' + nivel}>{fuera ? '—' : cantidad <= 0 ? 'Agotado' : <>{cantidad}<small> quedan</small></>}</span>
+        {contado && <span className={'stock ' + nivel}>{fuera ? '—' : cantidad <= 0 ? 'Agotado' : <>{cantidad}<small> quedan</small></>}</span>}
       </div>
       {alcanza && <span className="alcanza">{alcanza}</span>}
     </button>

@@ -26,6 +26,8 @@ export interface Producto {
   categoria?: string | null
   /** Impuesto propio en % (0 = excluido). null o sin él = lleva el general del negocio. */
   tarifaImpuesto?: number | null
+  /** Se prepara cuando lo piden: no se cuenta en inventario ni sale «Agotado». */
+  sinInventario?: boolean
 }
 
 export interface PorSabor {
@@ -782,6 +784,8 @@ export interface DatosProducto {
   categoria?: string
   /** -1 = que lleve el impuesto general del negocio; 0 a 30 = el suyo; sin mandarlo no se toca. */
   tarifaImpuesto?: number
+  /** Se prepara al momento (no se cuenta); sin mandarlo no se toca. */
+  sinInventario?: boolean
 }
 
 /** Un gasto del día (hielo, transporte, empaque u otro). */

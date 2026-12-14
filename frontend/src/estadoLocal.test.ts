@@ -22,6 +22,15 @@ const venta = (uid: string, productoId: number, cantidad: number, metodo: 'NEQUI
   ({ tipo: 'venta', clientUid: uid, productoId, metodo, cantidad, creadaEn })
 
 describe('estadoVisible', () => {
+  it('lo que se prepara al momento no baja el inventario, pero sí suma la venta', () => {
+    const b = base()
+    b.productos[0].sinInventario = true
+    const e = estadoVisible(b, [], [venta('p1', 1, 2)], '2026-09-25')!
+
+    expect(e.productos[0].stock).toBe(10)
+    expect(e.hoy.total).toBe(6000 + 12000)
+  })
+
   it('la barra de logros del trabajador sube al instante con cada venta pendiente', () => {
     const b = base()
     b.metaEquipo = { unidades: 10, premio: 2000, vendidas: 3, racha: 0 }

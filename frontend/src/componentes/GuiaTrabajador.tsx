@@ -5,7 +5,7 @@ import type { PremiosDia, Producto } from '../tipos'
 import { ChuloVenta } from './ChuloVenta'
 import { Personaje } from './Personaje'
 import { TarjetaProducto } from './TarjetaProducto'
-import { usePalabras } from '../perfil'
+import { deCaja, usePalabras, usePerfil } from '../perfil'
 
 /** Se guarda por trabajador: si entra otro en el mismo celular, también la ve. */
 const clave = (quien: string) => 'gz_guia_trabajador:' + quien
@@ -36,12 +36,14 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
   onTerminar: () => void
 }) {
   const pal = usePalabras()
+  // Cajero: sin comisión, premios ni carga; la guía le habla de la plata que recibe y del inventario
+  const caja = deCaja(usePerfil())
   const [paso, setPaso] = useState(0)
   const [elegido, setElegido] = useState<Producto | null>(null)
   const [metodo, setMetodo] = useState<'Nequi' | 'Efectivo'>('Efectivo')
 
   // Practica con sus sabores de verdad si ya le cargaron; si no, con dos de ejemplo
-  const conCarga = productos.filter(p => p.stock > 0)
+  const conCarga = productos.filter(p => p.stock > 0 || p.sinInventario)
   const sabores = (conCarga.length >= 2 ? conCarga : DE_EJEMPLO).slice(0, 4)
   // Lo que deja un granizado suelto (sin promo): su % o la tarifa del tipo que escogió
   const t = premios?.tarifas
@@ -73,7 +75,8 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
         {paso === 1 && <>
           <span className="guia-paso">Práctica · paso 1 de 2</span>
           <h1>{pal('Te piden un granizado')}</h1>
-          <p>{pal('Toca el sabor que te pidieron. El número de la esquina es cuántos te quedan de ese.')}</p>
+          <p>{pal(caja ? 'Toca el sabor que te pidieron. Si tiene un número, es cuántos quedan de ese.'
+            : 'Toca el sabor que te pidieron. El número de la esquina es cuántos te quedan de ese.')}</p>
           <div className="grid guia-demo">
             {sabores.map((p, i) => <TarjetaProducto key={p.id} p={p} indice={i} onClick={() => escoger(p)} />)}
           </div>
@@ -112,7 +115,18 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
           </ul>
         </>}
 
-        {paso === 4 && <>
+        {paso === 4 && caja && <>
+          <Personaje nombre="nova" />
+          <h1>La plata, siempre a la vista</h1>
+          <p>Arriba a la izquierda ves <b>lo que va vendido hoy</b>. Sube con cada venta.</p>
+          <ul className="bienvenida-lista">
+            <li>En <b>Mi día</b> ves cuánto va en efectivo y cuánto por Nequi.</li>
+            <li>Ahí mismo ves <b>lo que hay en el inventario</b>. Solo el dueño lo cambia: si algo no cuadra, avísale.</li>
+            <li>Si te pasan base para vueltos, también sale ahí.</li>
+          </ul>
+        </>}
+
+        {paso === 4 && !caja && <>
           <Personaje nombre="nova" />
           <h1>Tu plata, siempre a la vista</h1>
           <p>Arriba a la izquierda ves <b>lo que llevas ganado hoy</b>. Sube con cada venta.</p>
@@ -133,11 +147,11 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
 
         {paso === 5 && <>
           <Personaje nombre="sofia" />
-          <h1>Al terminar tu día</h1>
+          <h1>{caja ? 'Al terminar tu turno' : 'Al terminar tu día'}</h1>
           <p>Abajo tienes dos pestañas: <b>Vender</b> y <b>Mi día</b>.</p>
           <ul className="bienvenida-lista">
-            <li>En <b>Mi día</b> ves tus ventas, lo que ganaste y lo que te queda de tu carga.</li>
-            <li>Cuando acabes toca <b>«Terminé mi día»</b>: te dice cuánta plata entregas y qué devuelves.</li>
+            <li>En <b>Mi día</b> {caja ? 'ves tus ventas, la plata que recibiste y el inventario.' : 'ves tus ventas, lo que ganaste y lo que te queda de tu carga.'}</li>
+            <li>Cuando acabes toca <b>«{caja ? 'Terminé mi turno' : 'Terminé mi día'}»</b>: te dice cuánta plata entregas{caja ? '.' : ' y qué devuelves.'}</li>
             <li>¿Dudas? El botón <b>?</b> de arriba te explica cada pantalla, y esta guía la puedes repetir en Mi día.</li>
           </ul>
         </>}

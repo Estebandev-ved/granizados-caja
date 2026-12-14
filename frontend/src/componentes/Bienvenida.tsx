@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, sesion } from '../api'
 import { aEntero, pesos } from '../formato'
 import { SIN_IMPUESTO, TOPE_PESOS, nombreImpuesto, sugerirImpuesto, type ConfigImpuesto } from '../impuestos'
@@ -33,11 +33,14 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const [rubro, setRubro] = useState<Rubro | null>(null)
   const [color, setColor] = useState<ColorId>('rojo')
   const [equipo, setEquipo] = useState<boolean | null>(null)
+  // Con equipo: ¿gana comisión por vender o son cajeros que reciben la plata?
+  const [comision, setComision] = useState<boolean | null>(null)
   const [fiados, setFiados] = useState<boolean | null>(null)
   const [lugar, setLugar] = useState<Lugar | null>(null)
   // null = todavía no escoge: se le muestra (y se usa) lo que la ley sugiere para su rubro
   const [impuestoElegido, setImpuestoElegido] = useState<ConfigImpuesto | null>(null)
   const [elegidos, setElegidos] = useState<Set<number>>(new Set())
+  const [alMomento, setAlMomento] = useState<Set<number>>(new Set())
   const [cantidad, setCantidad] = useState(10)
   const [meta, setMeta] = useState(0)
   const [whatsapp, setWhatsapp] = useState('')
@@ -45,6 +48,9 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
 
   const actual = pasos[paso]
   const ultimo = paso === pasos.length - 1
+  // Cada pregunta empieza arriba, aunque en la anterior hubiera que bajar
+  const raiz = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (raiz.current) raiz.current.scrollTop = 0 }, [paso])
   const plantilla = rubro ? RUBROS[rubro].plantilla : []
   const sugerido = rubro ? sugerirImpuesto(rubro) : null
   const impuesto: ConfigImpuesto = impuestoElegido ?? (sugerido ? { tipo: sugerido.tipo, tarifa: sugerido.tarifa } : SIN_IMPUESTO)
@@ -55,12 +61,15 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const elegirRubro = (r: Rubro) => {
     setRubro(r)
     setElegidos(new Set(RUBROS[r].plantilla.map((_, i) => i)))
+    setAlMomento(new Set(RUBROS[r].plantilla.flatMap((m, i) => (m.alMomento ? [i] : []))))
   }
-  const alternar = (i: number) => setElegidos(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
+  const cambiar = (s: Set<number>, i: number) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n }
+  const alternar = (i: number) => setElegidos(s => cambiar(s, i))
+  const seCuentan = [...elegidos].some(i => !alMomento.has(i))
 
   const puedeSeguir =
     actual === 'negocio' ? nombre.trim().length > 0 && rubro !== null
-    : actual === 'opera' ? equipo !== null && fiados !== null && lugar !== null
+    : actual === 'opera' ? equipo !== null && (!equipo || comision !== null) && fiados !== null && lugar !== null
     : actual === 'meta' ? whatsapp.trim() === '' || aEntero(whatsapp) > 0
     : true
 
@@ -69,7 +78,8 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
     setGuardando(true)
     try {
       // El perfil va primero: es lo que hace que esta pantalla no vuelva a salir
-      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true, calle: lugar !== 'local' }))
+      await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true, calle: lugar !== 'local',
+        ...(equipo && comision === false ? { comision: false } : {}) }))
       if (impuesto.tipo !== 'NINGUNO') {
         await api.guardarConfig('IMPUESTO_TIPO', impuesto.tipo)
         await api.guardarConfig('IMPUESTO_TARIFA', String(impuesto.tarifa))
@@ -77,8 +87,9 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
       if (!tieneProductos) {
         for (const i of [...elegidos].sort((a, b) => a - b)) {
           const m = plantilla[i]
-          const p = await api.crearProducto({ sabor: m.sabor, tipo: m.tipo, precio: m.precio, stockMinimo: 2, categoria: m.categoria })
-          if (cantidad > 0) await api.entrada({ clientUid: 'bienvenida-' + p.id, productoId: p.id, cantidad })
+          const sinInventario = alMomento.has(i)
+          const p = await api.crearProducto({ sabor: m.sabor, tipo: m.tipo, precio: m.precio, stockMinimo: 2, categoria: m.categoria, sinInventario })
+          if (cantidad > 0 && !sinInventario) await api.entrada({ clientUid: 'bienvenida-' + p.id, productoId: p.id, cantidad })
         }
       }
       if (meta > 0) await api.guardarConfig('META_DIARIA', String(meta))
@@ -93,7 +104,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   }
 
   return (
-    <div className="bienvenida" role="dialog" aria-modal="true" aria-label="Bienvenida">
+    <div className="bienvenida" ref={raiz} role="dialog" aria-modal="true" aria-label="Bienvenida">
       <div className="bienvenida-tope">
         <div className="bienvenida-puntos" aria-label={'Paso ' + (paso + 1) + ' de ' + pasos.length}>
           {pasos.map((_, i) => <i key={i} className={i <= paso ? 'on' : ''} />)}
@@ -125,8 +136,15 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
           <h2>¿Vendes tú solo o con equipo?</h2>
           <div className="opciones cuadricula">
             <button className={'opcion' + (equipo === false ? ' on' : '')} onClick={() => setEquipo(false)}><b>Yo solo</b><small>Vendo en persona</small></button>
-            <button className={'opcion' + (equipo === true ? ' on' : '')} onClick={() => setEquipo(true)}><b>Con equipo</b><small>Otros venden y ganan comisión</small></button>
+            <button className={'opcion' + (equipo === true ? ' on' : '')} onClick={() => setEquipo(true)}><b>Con equipo</b><small>Alguien más cobra o vende</small></button>
           </div>
+          {equipo && <>
+            <h2>¿Cómo trabaja tu equipo?</h2>
+            <div className="opciones cuadricula">
+              <button className={'opcion' + (comision === false ? ' on' : '')} onClick={() => setComision(false)}><b>Atienden la caja</b><small>Reciben la plata y ven el inventario, sin comisión</small></button>
+              <button className={'opcion' + (comision === true ? ' on' : '')} onClick={() => setComision(true)}><b>Ganan comisión</b><small>Sacan su mercancía y ganan por venta</small></button>
+            </div>
+          </>}
           <h2>¿Les fías a tus clientes?</h2>
           <div className="opciones cuadricula">
             <button className={'opcion' + (fiados === false ? ' on' : '')} onClick={() => setFiados(false)}><b>No</b><small>Todo se paga al momento</small></button>
@@ -167,21 +185,32 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
           <Personaje nombre="sofia" />
           <h1>Tus primeros productos</h1>
           {plantilla.length > 0 ? <>
-            <p>Escoge los que vendes (los precios los ajustas después en Ajustes) y con cuántos arrancas cada uno:</p>
-            <div className="qty compacta">
-              <button aria-label="Menos" onClick={() => setCantidad(c => Math.max(0, c - 5))}>−</button>
-              <span>{cantidad}</span>
-              <button aria-label="Más" onClick={() => setCantidad(c => Math.min(500, c + 5))}>+</button>
-            </div>
+            <p>Escoge los que vendes (los precios los ajustas después en Ajustes). Marca si cada uno lo tienes contado o lo preparas cuando lo piden.</p>
             <div className="opciones">
               {plantilla.map((m, i) => (
-                <button key={i} className={'opcion fila' + (elegidos.has(i) ? ' on' : '')} onClick={() => alternar(i)} aria-pressed={elegidos.has(i)}>
-                  <span><b>{m.sabor}</b><small>{m.categoria ?? (rubro ? RUBROS[rubro].etiquetas[m.tipo] : '')}</small></span>
-                  <span className="opcion-precio">{pesos(m.precio)}</span>
-                </button>
+                <div key={i} className="opcion-producto">
+                  <button className={'opcion fila' + (elegidos.has(i) ? ' on' : '')} onClick={() => alternar(i)} aria-pressed={elegidos.has(i)}>
+                    <span><b>{m.sabor}</b><small>{m.categoria ?? (rubro ? RUBROS[rubro].etiquetas[m.tipo] : '')}</small></span>
+                    <span className="opcion-precio">{pesos(m.precio)}</span>
+                  </button>
+                  {elegidos.has(i) && (
+                    <div className="chips">
+                      <button className={!alMomento.has(i) ? 'on' : ''} onClick={() => alMomento.has(i) && setAlMomento(s => cambiar(s, i))}>Lo tengo contado</button>
+                      <button className={alMomento.has(i) ? 'on' : ''} onClick={() => !alMomento.has(i) && setAlMomento(s => cambiar(s, i))}>Se prepara al momento</button>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
-          </> : <p>Después de esto agrega tus productos en <b>Ajustes → Sabores y precios</b>. Toma un minuto: nombre, precio y listo.</p>}
+            {seCuentan && <>
+              <p>¿Con cuántos arrancas de cada uno de los contados?</p>
+              <div className="qty compacta">
+                <button aria-label="Menos" onClick={() => setCantidad(c => Math.max(0, c - 5))}>−</button>
+                <span>{cantidad}</span>
+                <button aria-label="Más" onClick={() => setCantidad(c => Math.min(500, c + 5))}>+</button>
+              </div>
+            </>}
+          </> : <p>Después de esto agrega tus productos en <b>Ajustes → {rubro && RUBROS[rubro].item === 'sabor' ? 'Sabores' : 'Productos'} y precios</b>. Toma un minuto: nombre, precio y listo.</p>}
         </>}
 
         {actual === 'meta' && <>

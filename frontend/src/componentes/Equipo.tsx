@@ -20,13 +20,15 @@ import { NotasPanel } from './NotasTrabajador'
 import { Plegable } from './Plegable'
 import { Sheet } from './Sheet'
 import { Unidades } from './Unidades'
-import { usePalabras } from '../perfil'
+import { deCaja, usePalabras, usePerfil } from '../perfil'
 
 type Panel = { tipo: 'nuevo' } | { tipo: 'ver'; id: number } | { tipo: 'carga'; id: number } | { tipo: 'agregar'; id: number } | { tipo: 'pagar'; id: number }
 
 /** Los que venden contigo: cada uno con su PIN, su carga del día y sus cuentas. Necesita señal (no pasa por la cola). */
 export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (m: string) => void }) {
   const pal = usePalabras()
+  // Cajeros: sin comisión ni carga, así que no hay nada que pagarles por venta ni que contarles de vuelta
+  const caja = deCaja(usePerfil())
   const [lista, setLista] = useState<Trabajador[] | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
 
@@ -52,7 +54,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
   }, [])
 
   const trabajador = panel && panel.tipo !== 'nuevo' ? lista?.find(t => t.id === panel.id) ?? null : null
-  const activos = productos.filter(p => p.activo)
+  const activos = productos.filter(p => p.activo && !p.sinInventario) // solo lo que se cuenta se puede cargar
   const porPagarTotal = lista?.reduce((a, t) => a + (t.porPagar ?? 0), 0) ?? 0
 
   const guardar = async (accion: () => Promise<unknown>, mensaje: string) => {
@@ -72,7 +74,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
       <div className="equipo-resumen">
         <div><span>Activos</span><b>{lista?.filter(t => t.activo).length ?? 0}</b></div>
         <div><span>Vendido hoy</span><b>{pesos(lista?.reduce((a, t) => a + t.totalHoy, 0) ?? 0)}</b></div>
-        <div className={porPagarTotal > 0 ? 'alerta' : ''}><span>Por pagar</span><b>{pesos(porPagarTotal)}</b></div>
+        {(!caja || porPagarTotal > 0) && <div className={porPagarTotal > 0 ? 'alerta' : ''}><span>Por pagar</span><b>{pesos(porPagarTotal)}</b></div>}
       </div>
       <div className="list eq-lista">
         <div className="eq-encabezado">
@@ -101,14 +103,14 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
                       Se propuso {t.metaHoy}{t.unidadesHoy >= t.metaHoy ? ' ✓' : ' · va en ' + t.unidadesHoy}
                     </span>
                   )}
-                  {!t.terminosAceptadosEn && t.activo && <span className="eq-tag">Sin aceptar términos</span>}
+                  {!caja && !t.terminosAceptadosEn && t.activo && <span className="eq-tag">Sin aceptar términos</span>}
                 </div>
                 {llevo > 0 ? (
                   <div className="eq-barra" aria-label={'Vendió ' + vendi + ' de ' + llevo}>
                     <div className="eq-barra-pista"><div className="eq-barra-barra" style={{ width: Math.min(100, Math.round(vendi * 100 / llevo)) + '%' }} /></div>
                     <span className="mut">{vendi} de {llevo} · quedan {llevo - vendi}</span>
                   </div>
-                ) : <span className="mut eq-sin">{t.activo ? 'Sin carga hoy' : ''}</span>}
+                ) : <span className="mut eq-sin">{t.activo && !caja ? 'Sin carga hoy' : ''}</span>}
               </div>
               <div className="eq-monto">
                 <b>{pesos(t.totalHoy)}</b>
@@ -119,7 +121,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
           )
         })}
         {lista && !lista.length && (
-          <p className="mut">Todavía no tienes a nadie. Agrega a quien venda contigo: entra con su PIN, solo ve Vender y su día.</p>
+          <p className="mut">Todavía no tienes a nadie. Agrega a quien {caja ? 'atiende la caja' : 'venda contigo'}: entra con su PIN, solo ve Vender y su día.</p>
         )}
       </div>
 
@@ -174,6 +176,7 @@ function cargaDe(t: Trabajador): Carga {
 }
 
 function FormNuevo({ onGuardar }: { onGuardar: (d: { nombre: string; pin: string; comisionPct: number }) => void }) {
+  const caja = deCaja(usePerfil())
   const [nombre, setNombre] = useState('')
   const [pin, setPin] = useState('')
   const [comision, setComision] = useState('0')
@@ -195,10 +198,12 @@ function FormNuevo({ onGuardar }: { onGuardar: (d: { nombre: string; pin: string
           <label htmlFor="eq-pin">PIN (4 a 8 números)</label>
           <CampoNumero id="eq-pin" max={8} conCeros value={pin} onCambio={setPin} />
         </div>
-        <div className="campo">
-          <label htmlFor="eq-com">Comisión %</label>
-          <CampoNumero id="eq-com" max={3} value={comision} onCambio={v => setComision(Number(v) > 100 ? '100' : v)} />
-        </div>
+        {!caja && (
+          <div className="campo">
+            <label htmlFor="eq-com">Comisión %</label>
+            <CampoNumero id="eq-com" max={3} value={comision} onCambio={v => setComision(Number(v) > 100 ? '100' : v)} />
+          </div>
+        )}
       </div>
       <div className="acciones">
         <button className="big primario" type="submit" disabled={!valido}>Agregar</button>
@@ -277,6 +282,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
   onCambiar: (d: { nombre?: string; pin?: string; comisionPct?: number; activo?: boolean }, mensaje: string) => Promise<void>
 }) {
   const pal = usePalabras()
+  const caja = deCaja(usePerfil())
   const [rango, setRango] = useState<'hoy' | 'semana' | 'quincena'>('hoy')
   const [cuentas, setCuentas] = useState<Liquidacion | null | 'error'>(null)
   const [editando, setEditando] = useState(false)
@@ -313,26 +319,28 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         <span className="eq-avatar grande">{t.nombre.trim().charAt(0).toUpperCase()}</span>
         <div>
           <h2>{t.nombre}</h2>
-          <p>{t.activo ? 'Vendedor' : 'Desactivado: ya no puede entrar'}{t.frecuenciaPago ? ' · cobra ' + NOMBRE_PAGO[t.frecuenciaPago] : ''}</p>
+          <p>{t.activo ? (caja ? 'Atiende la caja' : 'Vendedor') : 'Desactivado: ya no puede entrar'}{!caja && t.frecuenciaPago ? ' · cobra ' + NOMBRE_PAGO[t.frecuenciaPago] : ''}</p>
         </div>
       </div>
-      <div className="eq-datos">
+      {!caja && <div className="eq-datos">
         <span className={'eq-tag ' + (t.terminosAceptadosEn ? 'ok' : 'aviso-tag')}>
           {t.terminosAceptadosEn
             ? 'Términos aceptados ' + new Date(t.terminosAceptadosEn).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' })
             : 'Sin aceptar términos'}
         </span>
         {!t.frecuenciaPago && <span className="eq-tag">Sin frecuencia de pago</span>}
-      </div>
+      </div>}
 
       <div className="eq-kpis">
         <div><span>Vendido hoy</span><b>{pesos(t.totalHoy)}</b><small>{pal(t.unidadesHoy + ' granizado' + (t.unidadesHoy === 1 ? '' : 's'))}</small></div>
-        <div><span>Carga</span><b>{llevo ? vendi + ' / ' + llevo : '—'}</b><small>{llevo ? 'quedan ' + (llevo - vendi) : 'sin carga hoy'}</small></div>
-        <div><span>Meta de hoy</span><b>{t.metaHoy ?? '—'}</b><small>{t.metaHoy != null ? (t.unidadesHoy >= t.metaHoy ? 'cumplida' : 'faltan ' + (t.metaHoy - t.unidadesHoy)) : 'no la ha puesto'}</small></div>
+        {!caja && <>
+          <div><span>Carga</span><b>{llevo ? vendi + ' / ' + llevo : '—'}</b><small>{llevo ? 'quedan ' + (llevo - vendi) : 'sin carga hoy'}</small></div>
+          <div><span>Meta de hoy</span><b>{t.metaHoy ?? '—'}</b><small>{t.metaHoy != null ? (t.unidadesHoy >= t.metaHoy ? 'cumplida' : 'faltan ' + (t.metaHoy - t.unidadesHoy)) : 'no la ha puesto'}</small></div>
+        </>}
         <div><span>Base para vueltos</span><b>{pesos(t.baseHoy ?? 0)}</b><small>{(t.baseHoy ?? 0) > 0 ? 'la devuelve al cerrar' : 'no le has pasado'}</small></div>
       </div>
 
-      {proyeccion && (
+      {!caja && proyeccion && (
         <div className="eq-proyeccion">
           <b><Icono nombre="reloj" /> Cuánto se hace</b>
           {proyeccion.dias >= MIN_DIAS ? (
@@ -358,7 +366,8 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         </div>
       )}
 
-      <div className={'por-pagar' + (porPagar > 0 ? ' hay' : '')}>
+      {/* A un cajero no se le debe nada por vender; solo aparece si quedó algo de antes */}
+      {(!caja || porPagar !== 0) && <div className={'por-pagar' + (porPagar > 0 ? ' hay' : '')}>
         <span className="por-pagar-k">Por pagarle</span>
         <b>{porPagar < 0 ? 'Te debe ' + pesos(-porPagar) : pesos(porPagar)}</b>
         <span className="mut">
@@ -393,7 +402,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         )}
         {errorPasajes && <p className="aviso">{errorPasajes}</p>}
         <button className="big primario" onClick={onPagar} disabled={porPagar <= 0}>Ya le pagué {porPagar > 0 ? pesos(porPagar) : ''}</button>
-      </div>
+      </div>}
 
       {cuenta && cuenta !== 'error' && cuenta.pagos.length > 0 && (
         <Plegable icono="moneda" titulo="Historial de pagos" resumen={ETIQUETA_PAGO[cuenta.pagos[0].estado]}
@@ -433,9 +442,11 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         <NotasPanel t={t} />
       </Plegable>
 
-      <Plegable icono="billetera" titulo="Préstamos" resumen={prestado > 0 ? pesos(prestado) + ' por descontar' : 'Ninguno'} alerta={prestado > 0}>
-        <PrestamosPanel t={t} prestamos={prestamos} onCambio={onCambioBase} />
-      </Plegable>
+      {(!caja || prestado > 0) && (
+        <Plegable icono="billetera" titulo="Préstamos" resumen={prestado > 0 ? pesos(prestado) + ' por descontar' : 'Ninguno'} alerta={prestado > 0}>
+          <PrestamosPanel t={t} prestamos={prestamos} onCambio={onCambioBase} />
+        </Plegable>
+      )}
 
       <Plegable icono="billete" titulo="Entregas de plata" resumen={(t.entregaPendiente ?? 0) > 0 ? pesos(t.entregaPendiente ?? 0) + ' por confirmar' : 'Al día'}
         alerta={(t.entregaPendiente ?? 0) > 0} abierto={(t.entregaPendiente ?? 0) > 0}>
@@ -446,6 +457,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         <BaseVueltosPanel t={t} onCambio={onCambioBase} />
       </Plegable>
 
+      {!caja && <>
       <Plegable icono="caja" titulo="Carga de hoy" resumen={llevo ? 'vendió ' + vendi + ' de ' + llevo : 'Sin carga'}>
       <div className="list">
         <h3><Icono nombre="caja" /> Su carga de hoy</h3>
@@ -488,6 +500,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
       <Plegable icono="alerta" titulo="Faltantes" resumen="Si las cuentas no dan">
         <FaltantePanel t={t} productos={productos} onCambio={onCambioBase} />
       </Plegable>
+      </>}
 
       <Plegable icono="grafico" titulo="Ventas y cuentas" resumen="Hoy, 7 y 15 días">
       <div className="list">
@@ -507,7 +520,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
               <div><b>{pesos(cuentas.nequi)}</b><span>Nequi</span></div>
             </div>
             <div className="row"><span>Total vendido</span><b>{pesos(cuentas.total)}</b></div>
-            <div className="row"><span>Su comisión</span><b>{pesos(cuentas.comision)}</b></div>
+            {!caja && <div className="row"><span>Su comisión</span><b>{pesos(cuentas.comision)}</b></div>}
             {cuentas.diasMeta > 0 && (
               <div className="row">
                 <span>Premio por meta ({cuentas.diasMeta} día{cuentas.diasMeta === 1 ? '' : 's'})</span><b>{pesos(cuentas.bonos)}</b>
@@ -526,16 +539,19 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
               <span>{cuentas.saldo >= 0 ? 'Te debe entregar' : 'Le debes'}</span>
               <b>{pesos(Math.abs(cuentas.saldo))}</b>
             </div>
-            <p className="mut" style={{ margin: '6px 0 0' }}>El Nequi entra a tu cuenta; por eso lo que te entrega es el efectivo menos su comisión, su premio y los pasajes que se le devuelven.</p>
+            <p className="mut" style={{ margin: '6px 0 0' }}>
+              {caja ? 'El Nequi entra a tu cuenta; en la mano te entrega el efectivo.'
+                : 'El Nequi entra a tu cuenta; por eso lo que te entrega es el efectivo menos su comisión, su premio y los pasajes que se le devuelven.'}
+            </p>
           </>
         )}
       </div>
 
       </Plegable>
 
-      <Plegable icono="candado" titulo="Datos y acceso" resumen={'Comisión ' + t.comisionPct + '%'}>
+      <Plegable icono="candado" titulo="Datos y acceso" resumen={caja ? 'Nombre y PIN' : 'Comisión ' + t.comisionPct + '%'}>
       <div className="acciones">
-        <button className="big ghost" onClick={() => setEditando(e => !e)}>{editando ? 'Cerrar edición' : 'Cambiar nombre, PIN o comisión'}</button>
+        <button className="big ghost" onClick={() => setEditando(e => !e)}>{editando ? 'Cerrar edición' : caja ? 'Cambiar nombre o PIN' : 'Cambiar nombre, PIN o comisión'}</button>
       </div>
 
       {editando && (
@@ -556,10 +572,12 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
               <label htmlFor="ed-pin">PIN nuevo (opcional)</label>
               <CampoNumero id="ed-pin" max={8} conCeros value={pin} onCambio={setPin} placeholder="Vacío = no cambia" />
             </div>
-            <div className="campo">
-              <label htmlFor="ed-com">Comisión %</label>
-              <CampoNumero id="ed-com" max={3} value={comision} onCambio={v => setComision(Number(v) > 100 ? '100' : v)} />
-            </div>
+            {!caja && (
+              <div className="campo">
+                <label htmlFor="ed-com">Comisión %</label>
+                <CampoNumero id="ed-com" max={3} value={comision} onCambio={v => setComision(Number(v) > 100 ? '100' : v)} />
+              </div>
+            )}
           </div>
           <button className="big primario" type="submit" disabled={pin.length > 0 && pin.length < 4}>Guardar</button>
         </form>

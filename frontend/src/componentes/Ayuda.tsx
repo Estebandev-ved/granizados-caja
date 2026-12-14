@@ -1,4 +1,4 @@
-import { usePalabras } from '../perfil'
+import { deCaja, usePalabras, usePerfil } from '../perfil'
 import { Sheet } from './Sheet'
 
 export type TemaAyuda = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes' | 'dia'
@@ -39,9 +39,25 @@ const AYUDA: Record<TemaAyuda, { titulo: string; entradas: Entrada[] }> = {
   ] },
 }
 
+/** Lo que cambia cuando el equipo es de cajeros (sin comisión ni carga). */
+const AYUDA_CAJA: Partial<typeof AYUDA> = {
+  ajustes: { titulo: 'Ajustes', entradas: [
+    AYUDA.ajustes.entradas[0],
+    { titulo: 'Tus cajeros', pasos: ['En «Equipo» crea a cada uno con su PIN.', 'Les pasas la base para vueltos y confirmas la plata que te entregan.'] },
+    AYUDA.ajustes.entradas[2],
+  ] },
+  dia: { titulo: 'Mi turno', entradas: [
+    { titulo: 'Lo que recibí', pasos: ['En Mi día ves cuánto va en efectivo y cuánto por Nequi, y tus ventas.'] },
+    { titulo: 'El inventario', pasos: ['En Mi día ves cuánto queda de cada cosa. Solo el dueño lo cambia: si algo no cuadra, avísale.'] },
+    { titulo: 'Entregar la plata', pasos: ['Al terminar toca «Terminé mi turno»: te dice cuánto efectivo entregas, con la base para vueltos.', 'Anota cuánto entregaste y el dueño lo confirma.'] },
+  ] },
+}
+
 /** Ayuda corta y contextual: abre en el tema de la pantalla donde estás. */
 export function Ayuda({ tema, abierto, onCerrar }: { tema: TemaAyuda; abierto: boolean; onCerrar: () => void }) {
   const pal = usePalabras()
+  const caja = deCaja(usePerfil())
+  const de = (t: TemaAyuda) => (caja ? AYUDA_CAJA[t] : undefined) ?? AYUDA[t]
   // El trabajador solo ve lo suyo y vender; el dueño ve todo menos "Mi día"
   const resto = (Object.keys(AYUDA) as TemaAyuda[]).filter(t => t !== tema && (tema === 'dia' ? t === 'vender' : t !== 'dia'))
   const orden = [tema, ...resto]
@@ -52,8 +68,8 @@ export function Ayuda({ tema, abierto, onCerrar }: { tema: TemaAyuda; abierto: b
       <div className="ayuda-lista">
         {orden.map((t, i) => (
           <div key={t} className="ayuda-grupo">
-            <h3>{AYUDA[t].titulo}</h3>
-            {AYUDA[t].entradas.map((e, j) => (
+            <h3>{de(t).titulo}</h3>
+            {de(t).entradas.map((e, j) => (
               <details key={e.titulo} open={i === 0 && j === 0}>
                 <summary>{pal(e.titulo)}</summary>
                 <ol>{e.pasos.map(p => <li key={p}>{pal(p)}</li>)}</ol>

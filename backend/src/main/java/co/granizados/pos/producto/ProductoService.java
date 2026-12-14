@@ -26,7 +26,9 @@ public class ProductoService {
             /** Opcional. Null = no tocar (un celular sin actualizar no la manda); en blanco = quitarla. */
             @Size(max = 30) String categoria,
             /** Opcional. Null = no tocar; -1 = que lleve el impuesto general del negocio; 0 a 30 = el suyo (0 = excluido). */
-            @Min(-1) @Max(30) Integer tarifaImpuesto) {
+            @Min(-1) @Max(30) Integer tarifaImpuesto,
+            /** Opcional. Null = no tocar. */
+            Boolean sinInventario) {
     }
 
     private static String limpiar(String categoria) {
@@ -63,6 +65,7 @@ public class ProductoService {
         if (d.activo() != null) p.setActivo(d.activo());
         if (d.categoria() != null) p.setCategoria(limpiar(d.categoria()));
         aplicarImpuesto(p, d.tarifaImpuesto());
+        if (d.sinInventario() != null) p.setSinInventario(d.sinInventario());
         return ProductoDto.de(productos.saveAndFlush(p));
     }
 
@@ -79,6 +82,7 @@ public class ProductoService {
         if (d.orden() != null) p.setOrden(d.orden());
         if (d.categoria() != null) p.setCategoria(limpiar(d.categoria()));
         aplicarImpuesto(p, d.tarifaImpuesto());
+        if (d.sinInventario() != null) p.setSinInventario(d.sinInventario());
         return ProductoDto.de(productos.saveAndFlush(p));
     }
 
@@ -89,7 +93,7 @@ public class ProductoService {
     @Transactional
     public ResultadoEliminar eliminar(Long id) {
         Producto p = productos.findById(id).orElseThrow(() -> new NoEncontradoException("Producto no encontrado: " + id));
-        if (p.getStock() > 0) {
+        if (p.getStock() > 0 && !p.isSinInventario()) {
             throw new IllegalArgumentException("Todavía tienes " + p.getStock() + " en stock. Cuéntalo en 0 o véndelo primero.");
         }
         // El id ya pasó por el filtro de negocio de findById, por eso esta consulta directa no cruza datos
