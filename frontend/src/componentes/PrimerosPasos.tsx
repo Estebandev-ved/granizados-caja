@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
 import type { Estado } from '../tipos'
 import { Personaje } from './Personaje'
+import { usePerfil } from '../perfil'
 
 const CLAVE = 'gz_pasos_ok'
 type Vista = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes'
+type Destino = Vista | 'costos'
 
 /** Lista corta para el dueño nuevo: se tacha sola y desaparece cuando termina (o cuando la cierra). */
-export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Vista) => void }) {
+export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Destino) => void }) {
+  const perfil = usePerfil()
   const [abierto, setAbierto] = useState(false)
   const [oculto, setOculto] = useState(() => { try { return !!localStorage.getItem(CLAVE) } catch { return false } })
 
-  const pasos: { texto: string; hecho: boolean; ir: Vista | null }[] = [
+  const pasos: { texto: string; hecho: boolean; ir: Destino | null }[] = [
     { texto: 'Agrega tus productos', hecho: estado.productos.length > 0, ir: 'ajustes' },
     { texto: 'Anota cuánto tienes de cada uno', hecho: estado.productos.some(p => p.stock > 0) || (estado.productos.length > 0 && estado.productos.every(p => p.sinInventario)), ir: 'inventario' },
+    // Los de granizados compran por pedido y ya saben su costo: a ellos no se les agrega este paso
+    ...(perfil.rubro === 'granizados' ? [] : [{ texto: 'Saca cuánto te cuesta cada uno', hecho: estado.productos.length > 0 && estado.productos.every(p => p.costo > 0), ir: 'costos' as const }]),
     { texto: 'Haz tu primera venta', hecho: estado.hoy.unidades > 0 || estado.ultimas.length > 0, ir: null },
     { texto: 'Ponte una meta diaria', hecho: estado.meta.valor > 0, ir: 'ajustes' },
   ]

@@ -1,4 +1,4 @@
-import { deCaja, usePalabras, usePerfil } from '../perfil'
+import { deCaja, deServicios, usePalabras, usePerfil } from '../perfil'
 import { Sheet } from './Sheet'
 
 export type TemaAyuda = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes' | 'dia'
@@ -56,8 +56,15 @@ const AYUDA_CAJA: Partial<typeof AYUDA> = {
 /** Ayuda corta y contextual: abre en el tema de la pantalla donde estás. */
 export function Ayuda({ tema, abierto, onCerrar }: { tema: TemaAyuda; abierto: boolean; onCerrar: () => void }) {
   const pal = usePalabras()
-  const caja = deCaja(usePerfil())
-  const de = (t: TemaAyuda) => (caja ? AYUDA_CAJA[t] : undefined) ?? AYUDA[t]
+  const perfil = usePerfil()
+  const caja = deCaja(perfil)
+  const de = (t: TemaAyuda) => {
+    const ayuda = (caja ? AYUDA_CAJA[t] : undefined) ?? AYUDA[t]
+    if (!deServicios(perfil)) return ayuda
+    // En un salón no hay carga que entregar ni consumos que anotar
+    return { ...ayuda, entradas: ayuda.entradas.filter(e => e.titulo !== 'Si te tomas uno')
+      .map(e => (e.titulo === 'Equipo' ? { ...e, pasos: ['Crea a cada persona con su PIN y mira lo que le debes.'] } : e)) }
+  }
   // El trabajador solo ve lo suyo y vender; el dueño ve todo menos "Mi día"
   const resto = (Object.keys(AYUDA) as TemaAyuda[]).filter(t => t !== tema && (tema === 'dia' ? t === 'vender' : t !== 'dia'))
   const orden = [tema, ...resto]

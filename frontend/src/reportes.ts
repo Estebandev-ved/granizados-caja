@@ -14,8 +14,15 @@ export const CATEGORIAS_GASTO: { valor: CategoriaGasto; texto: string }[] = [
   { valor: 'OTRO', texto: 'Otro' },
 ]
 
+/**
+ * Comprar los materiales que ya van en el costo de cada venta (esmaltes, hilo, café): sale de Mi plata pero no baja
+ * la ganancia, que si no se restaría dos veces. El servidor la trata aparte (`Gasto.COMPRA_MATERIAL`).
+ */
+export const COMPRA_MATERIAL = 'COMPRA_MATERIAL'
+const DE_MATERIALES = { valor: COMPRA_MATERIAL, texto: 'Compra de materiales' }
+
 export const CATEGORIA_TEXTO: Record<CategoriaGasto, string> =
-  Object.fromEntries(CATEGORIAS_GASTO.map(c => [c.valor, c.texto]))
+  Object.fromEntries([...CATEGORIAS_GASTO, DE_MATERIALES].map(c => [c.valor, c.texto]))
 
 /** Largo máximo del nombre de una categoría propia (el mismo tope del servidor). */
 export const MAX_CATEGORIA = 20
@@ -24,8 +31,8 @@ export const MAX_CATEGORIA = 20
  * Las categorías para escoger al anotar un gasto: las de la app y, antes de «Otro», las propias que el negocio ya usó.
  * Una propia que se llama igual que una de la app (sin importar mayúsculas) no se repite.
  */
-export function categoriasParaElegir(usadas: readonly string[] | null | undefined): { valor: CategoriaGasto; texto: string }[] {
-  const conocidas = new Set(CATEGORIAS_GASTO.flatMap(c => [c.valor.toLowerCase(), c.texto.toLowerCase()]))
+export function categoriasParaElegir(usadas: readonly string[] | null | undefined, conMateriales = false): { valor: CategoriaGasto; texto: string }[] {
+  const conocidas = new Set([...CATEGORIAS_GASTO, DE_MATERIALES].flatMap(c => [c.valor.toLowerCase(), c.texto.toLowerCase()]))
   const propias: { valor: CategoriaGasto; texto: string }[] = []
   for (const u of usadas ?? []) {
     const limpia = u.trim()
@@ -34,13 +41,13 @@ export function categoriasParaElegir(usadas: readonly string[] | null | undefine
     propias.push({ valor: limpia, texto: limpia })
   }
   propias.sort((a, b) => a.texto.localeCompare(b.texto, 'es'))
-  return [...CATEGORIAS_GASTO.slice(0, -1), ...propias, CATEGORIAS_GASTO[CATEGORIAS_GASTO.length - 1]]
+  return [...(conMateriales ? [DE_MATERIALES] : []), ...CATEGORIAS_GASTO.slice(0, -1), ...propias, CATEGORIAS_GASTO[CATEGORIAS_GASTO.length - 1]]
 }
 
 /** Lo que escribió el dueño como categoría nueva → lo que se guarda: si coincide con una de la app, esa. */
 export function categoriaEscrita(texto: string): CategoriaGasto {
   const limpia = texto.trim().replace(/\s+/g, ' ').slice(0, MAX_CATEGORIA)
-  const igual = CATEGORIAS_GASTO.find(c => c.texto.toLowerCase() === limpia.toLowerCase() || c.valor.toLowerCase() === limpia.toLowerCase())
+  const igual = [...CATEGORIAS_GASTO, DE_MATERIALES].find(c => c.texto.toLowerCase() === limpia.toLowerCase() || c.valor.toLowerCase() === limpia.toLowerCase())
   return igual ? igual.valor : limpia
 }
 

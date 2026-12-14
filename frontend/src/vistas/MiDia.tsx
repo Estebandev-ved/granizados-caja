@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ConfirmarPago } from '../componentes/PagoTrabajador'
 import { api, sesion } from '../api'
-import { vendidasHoy } from '../carga'
+import { usaCarga, vendidasHoy } from '../carga'
 import { BotonRecargar } from '../componentes/BotonRecargar'
 import { InterruptorSonido } from '../componentes/InterruptorSonido'
 import { CuantoTeHaces } from '../componentes/CuantoTeHaces'
@@ -9,7 +9,7 @@ import { EntregaAlDueno } from '../componentes/EntregaAlDueno'
 import { Icono } from '../componentes/Icono'
 import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
-import { deCaja, usePalabras, usePerfil } from '../perfil'
+import { deCaja, deServicios, usePalabras, usePerfil } from '../perfil'
 import { pesos } from '../formato'
 import { PagoPreferido } from '../componentes/PagoPreferido'
 import { NOMBRE_PAGO } from '../pagos'
@@ -47,7 +47,8 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
 }) {
   const pal = usePalabras()
   // Cajero: sin comisión ni carga. Ve la plata que recibió y lo que hay en el inventario del local
-  const caja = deCaja(usePerfil())
+  const perfil = usePerfil()
+  const caja = deCaja(perfil)
   const inventario = estado.productos.filter(p => !p.sinInventario)
   const h = estado.hoy
   const [borrar, setBorrar] = useState<VentaReciente | null>(null)
@@ -226,7 +227,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
         </p>
       </div>
 
-      {premios && (
+      {premios && !deServicios(perfil) && (
         <div className="regalo">
           <Personaje nombre="nova" libre />
           <p>
@@ -241,7 +242,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
         </div>
       )}
 
-      {caja ? inventario.length > 0 && (
+      {!usaCarga(estado.productos) ? null : caja ? inventario.length > 0 && (
         <div className="list">
           <h3><Icono nombre="caja" /> Lo que hay en inventario</h3>
           {inventario.map(p => (

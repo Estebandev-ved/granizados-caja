@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { pesos } from '../formato'
 import type { Producto } from '../tipos'
 import { Palabra } from './Unidades'
+import { usePalabras } from '../perfil'
 
 /**
  * Cuántos granizados hay en total y cuánto dejarían al venderse. Se calcula con los productos que ya están en el
  * celular, así que funciona sin señal. Va discreto: una línea que se abre al tocarla.
  */
 export function ResumenInventario({ productos }: { productos: Producto[] }) {
+  const pal = usePalabras()
   const [abierto, setAbierto] = useState(false)
 
   const unidades = productos.reduce((a, p) => a + p.stock, 0)
@@ -29,7 +31,7 @@ export function ResumenInventario({ productos }: { productos: Producto[] }) {
             <span style={{ marginLeft: 'auto' }}>{pesos(venta)}</span></div>
           <div className="pago-fila"><b>Ganancia que dejaría</b>
             <b style={{ marginLeft: 'auto' }}>{pesos(venta - invertido)}</b></div>
-          {faltaCosto && <p className="aviso">Hay sabores sin costo: pónselo en Ajustes para que esta cuenta sea exacta.</p>}
+          {faltaCosto && <p className="aviso">{pal('Hay sabores sin costo: pónselo en Ajustes para que esta cuenta sea exacta.')}</p>}
         </div>
       )}
     </div>

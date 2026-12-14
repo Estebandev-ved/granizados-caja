@@ -118,7 +118,7 @@ public class CuentasService {
         }
         for (Gasto g : gastos.findByCreadoEnGreaterThanEqualAndCreadoEnLessThanOrderByCreadoEnDescIdDesc(inicio, fin)) {
             Semana s = semanas.get(lunesDe(g.getCreadoEn().atZone(zona).toLocalDate()));
-            if (s == null) continue;
+            if (s == null || g.esCompra()) continue;
             if (CierreMesService.TRABAJADORES.equalsIgnoreCase(g.getCategoria())) {
                 s.gastoTrabajadores += g.getMonto();
             } else {

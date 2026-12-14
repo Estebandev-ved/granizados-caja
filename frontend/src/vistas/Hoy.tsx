@@ -3,6 +3,7 @@ import { api, type ArqueoHoy } from '../api'
 import { CampoNumero } from '../componentes/CampoNumero'
 import { Icono } from '../componentes/Icono'
 import { ResumenCarga } from '../componentes/ResumenCarga'
+import { usaCarga } from '../carga'
 import { MeDeben } from '../componentes/MeDeben'
 import { conPalabra, nombreProveedor, usePerfil, type Perfil } from '../perfil'
 import { PedidoEnCamino } from '../componentes/PedidoEnCamino'
@@ -15,7 +16,7 @@ import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
 import { pesos, vibrar } from '../formato'
 import { diaBogota } from '../estadoLocal'
-import { CATEGORIA_TEXTO, DIAS_ATRAS_GASTO, LUGAR_GASTO, MAX_CATEGORIA, categoriaEscrita, categoriasParaElegir, fechaCorta, mediodiaDe, restarDias } from '../reportes'
+import { CATEGORIA_TEXTO, COMPRA_MATERIAL, DIAS_ATRAS_GASTO, LUGAR_GASTO, MAX_CATEGORIA, categoriaEscrita, categoriasParaElegir, fechaCorta, mediodiaDe, restarDias } from '../reportes'
 import { deQuien, quienesVendieron, TU } from '../quien'
 import { notaConDesglose } from '../billetes'
 import { ContarBilletes } from '../componentes/ContarBilletes'
@@ -179,7 +180,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
 
       {h.porSabor.length > 0 && (
         <div className="list">
-          <h3><Icono nombre="trofeo" /> Sabores más pedidos</h3>
+          <h3><Icono nombre="trofeo" /> {conPalabra(perfil, 'Sabores más pedidos')}</h3>
           {[...h.porSabor].sort((a, b) => b.unidades - a.unidades).map((s, i) => {
             const pct = h.unidades ? Math.round(s.unidades / h.unidades * 100) : 0
             return (
@@ -248,13 +249,16 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
       <GastosDelMes estado={estado} avisar={avisar} onRecargar={onRecargar} />
 
       <div className="acciones">
-        <button className="accion accion-pedido" onClick={() => void abrirPedido()}>
-          <span className="accion-icono"><Icono nombre="camion" /></span>
-          <span className="accion-texto">
-            <b>Armar pedido</b>
-            <small>Al proveedor, por WhatsApp</small>
-          </span>
-        </button>
+        {/* El pedido sale de lo que se cuenta: a un salón que solo presta servicios no le sirve */}
+        {usaCarga(estado.productos) && (
+          <button className="accion accion-pedido" onClick={() => void abrirPedido()}>
+            <span className="accion-icono"><Icono nombre="camion" /></span>
+            <span className="accion-texto">
+              <b>Armar pedido</b>
+              <small>Al proveedor, por WhatsApp</small>
+            </span>
+          </button>
+        )}
         <div className="acciones-grid">
           <button className="accion accion-gasto" onClick={() => setPanel({ tipo: 'gasto', categoria: 'HIELO', monto: '', concepto: '' })}>
             <span className="accion-icono"><Icono nombre="moneda" /></span>
@@ -633,7 +637,9 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
   const ayer = restarDias(hoy, 1)
   const [dia, setDia] = useState(hoy)
   const [otroDia, setOtroDia] = useState(false)
-  const [categoria, setCategoria] = useState<CategoriaGasto>('HIELO')
+  // Los granizados compran por pedido; los demás pueden anotar aquí los materiales que ya van en el costo
+  const conMateriales = usePerfil().rubro !== 'granizados'
+  const [categoria, setCategoria] = useState<CategoriaGasto>(conMateriales ? COMPRA_MATERIAL : 'HIELO')
   const [nueva, setNueva] = useState<string | null>(null) // null = no está escribiendo una categoría propia
   const [lugar, setLugar] = useState<LugarPlata | null>(null) // se pregunta siempre: no hay respuesta por defecto
   const [monto, setMonto] = useState('')
@@ -654,7 +660,7 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
   return (
     <form onSubmit={e => { e.preventDefault(); guardar() }}>
       <h2>Registrar gasto</h2>
-      <p>Lo que gastaste y no es producto: hielo, transporte, arriendo, servicios…</p>
+      <p>{conMateriales ? 'Materiales, arriendo, servicios, transporte…' : 'Lo que gastaste y no es producto: hielo, transporte, arriendo, servicios…'}</p>
       <div className="campo">
         <label htmlFor="gasto-monto">Monto</label>
         <CampoNumero id="gasto-monto" miles autoFocus placeholder="0" value={monto} onCambio={setMonto} />
@@ -662,7 +668,7 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
       <div className="campo">
         <label>¿En qué se fue?</label>
         <div className="chips izq" role="radiogroup" aria-label="Categoría del gasto">
-          {categoriasParaElegir(usadas).map(c => (
+          {categoriasParaElegir(usadas, conMateriales).map(c => (
             <button type="button" role="radio" aria-checked={nueva === null && categoria === c.valor} key={c.valor}
               className={nueva === null && categoria === c.valor ? 'on' : ''}
               onClick={() => { setCategoria(c.valor); setNueva(null) }}>{c.texto}</button>
@@ -678,6 +684,9 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
           </>
         )}
       </div>
+      {elegida === COMPRA_MATERIAL && (
+        <p className="mut">Sale de tu plata, pero no baja la ganancia: ya se descuenta con el costo de cada venta. Si tus precios no tienen costo puesto, escoge «Insumos».</p>
+      )}
       <div className="campo">
         <label>¿De dónde salió la plata?</label>
         <div className="chips izq" role="radiogroup" aria-label="De dónde salió la plata">

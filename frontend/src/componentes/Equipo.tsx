@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
-import type { Carga } from '../carga'
+import { usaCarga, type Carga } from '../carga'
 import { diaBogota } from '../estadoLocal'
 import { pesos } from '../formato'
 import { MIN_DIAS, textoDias } from '../proyeccion'
@@ -29,6 +29,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
   const pal = usePalabras()
   // Cajeros: sin comisión ni carga, así que no hay nada que pagarles por venta ni que contarles de vuelta
   const caja = deCaja(usePerfil())
+  const hayCarga = usaCarga(productos) // en un salón no hay nada que cargarle a nadie
   const [lista, setLista] = useState<Trabajador[] | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
 
@@ -110,7 +111,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
                     <div className="eq-barra-pista"><div className="eq-barra-barra" style={{ width: Math.min(100, Math.round(vendi * 100 / llevo)) + '%' }} /></div>
                     <span className="mut">{vendi} de {llevo} · quedan {llevo - vendi}</span>
                   </div>
-                ) : <span className="mut eq-sin">{t.activo && !caja ? 'Sin carga hoy' : ''}</span>}
+                ) : <span className="mut eq-sin">{t.activo && !caja && hayCarga ? 'Sin carga hoy' : ''}</span>}
               </div>
               <div className="eq-monto">
                 <b>{pesos(t.totalHoy)}</b>
@@ -132,7 +133,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
           }} />
         )}
         {panel?.tipo === 'ver' && trabajador && (
-          <PanelTrabajador t={trabajador} productos={activos}
+          <PanelTrabajador t={trabajador} productos={activos} hayCarga={hayCarga}
             proyeccion={proyecciones.find(x => x.vendedorId === trabajador.id) ?? null}
             onCarga={() => setPanel({ tipo: 'carga', id: trabajador.id })}
             onAgregar={() => setPanel({ tipo: 'agregar', id: trabajador.id })}
@@ -269,11 +270,12 @@ function PagarPanel({ t, guardar, volver }: {
   )
 }
 
-function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar, onAnular, onCambiar, onCambioBase }: {
+function PanelTrabajador({ t, productos, hayCarga, proyeccion, onCarga, onAgregar, onPagar, onAnular, onCambiar, onCambioBase }: {
   t: Trabajador
   /** Cómo viene vendiendo en las últimas semanas (null = no se pudo traer). */
   proyeccion: Proyeccion | null
   productos: Producto[]
+  hayCarga: boolean
   onCambioBase: () => void
   onCarga: () => void
   onAgregar: () => void
@@ -334,7 +336,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
       <div className="eq-kpis">
         <div><span>Vendido hoy</span><b>{pesos(t.totalHoy)}</b><small>{pal(t.unidadesHoy + ' granizado' + (t.unidadesHoy === 1 ? '' : 's'))}</small></div>
         {!caja && <>
-          <div><span>Carga</span><b>{llevo ? vendi + ' / ' + llevo : '—'}</b><small>{llevo ? 'quedan ' + (llevo - vendi) : 'sin carga hoy'}</small></div>
+          {hayCarga && <div><span>Carga</span><b>{llevo ? vendi + ' / ' + llevo : '—'}</b><small>{llevo ? 'quedan ' + (llevo - vendi) : 'sin carga hoy'}</small></div>}
           <div><span>Meta de hoy</span><b>{t.metaHoy ?? '—'}</b><small>{t.metaHoy != null ? (t.unidadesHoy >= t.metaHoy ? 'cumplida' : 'faltan ' + (t.metaHoy - t.unidadesHoy)) : 'no la ha puesto'}</small></div>
         </>}
         <div><span>Base para vueltos</span><b>{pesos(t.baseHoy ?? 0)}</b><small>{(t.baseHoy ?? 0) > 0 ? 'la devuelve al cerrar' : 'no le has pasado'}</small></div>
@@ -457,7 +459,7 @@ function PanelTrabajador({ t, productos, proyeccion, onCarga, onAgregar, onPagar
         <BaseVueltosPanel t={t} onCambio={onCambioBase} />
       </Plegable>
 
-      {!caja && <>
+      {!caja && hayCarga && <>
       <Plegable icono="caja" titulo="Carga de hoy" resumen={llevo ? 'vendió ' + vendi + ' de ' + llevo : 'Sin carga'}>
       <div className="list">
         <h3><Icono nombre="caja" /> Su carga de hoy</h3>

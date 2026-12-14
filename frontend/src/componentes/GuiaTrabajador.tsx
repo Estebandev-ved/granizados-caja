@@ -5,7 +5,7 @@ import type { PremiosDia, Producto } from '../tipos'
 import { ChuloVenta } from './ChuloVenta'
 import { Personaje } from './Personaje'
 import { TarjetaProducto } from './TarjetaProducto'
-import { deCaja, usePalabras, usePerfil } from '../perfil'
+import { deCaja, deServicios, usePalabras, usePerfil } from '../perfil'
 
 /** Se guarda por trabajador: si entra otro en el mismo celular, también la ve. */
 const clave = (quien: string) => 'gz_guia_trabajador:' + quien
@@ -37,7 +37,9 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
 }) {
   const pal = usePalabras()
   // Cajero: sin comisión, premios ni carga; la guía le habla de la plata que recibe y del inventario
-  const caja = deCaja(usePerfil())
+  const perfil = usePerfil()
+  const caja = deCaja(perfil)
+  const servicios = deServicios(perfil) // en un salón no hay carga ni consumos
   const [paso, setPaso] = useState(0)
   const [elegido, setElegido] = useState<Producto | null>(null)
   const [metodo, setMetodo] = useState<'Nequi' | 'Efectivo'>('Efectivo')
@@ -75,7 +77,8 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
         {paso === 1 && <>
           <span className="guia-paso">Práctica · paso 1 de 2</span>
           <h1>{pal('Te piden un granizado')}</h1>
-          <p>{pal(caja ? 'Toca el sabor que te pidieron. Si tiene un número, es cuántos quedan de ese.'
+          <p>{pal(servicios ? 'Toca el sabor que te pidieron.'
+            : caja ? 'Toca el sabor que te pidieron. Si tiene un número, es cuántos quedan de ese.'
             : 'Toca el sabor que te pidieron. El número de la esquina es cuántos te quedan de ese.')}</p>
           <div className="grid guia-demo">
             {sabores.map((p, i) => <TarjetaProducto key={p.id} p={p} indice={i} onClick={() => escoger(p)} />)}
@@ -136,7 +139,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
               ? <li>Si vendes <b>{primerPremio.granizados}</b> en el día te ganas <b>{pesos(primerPremio.total)}</b> de premio, y hay más premios si sigues. La barra te dice cuánto te falta.</li>
               : <li>Ponte una meta al empezar: la app te dice cuánto te harías si la cumples.</li>}
             <li>En <b>Mi día</b> la app calcula cuánto te vas a hacer hoy y en la semana, según cómo vienes vendiendo.</li>
-            {premios && <li>
+            {premios && !servicios && <li>
               {premios.gratis > 0
                 ? <>Tienes {pal(premios.gratis === 1 ? 'un granizado gratis' : premios.gratis + ' granizados gratis')} al día. </>
                 : <>Si te tomas uno, se descuenta de tu pago. </>}
@@ -150,7 +153,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
           <h1>{caja ? 'Al terminar tu turno' : 'Al terminar tu día'}</h1>
           <p>Abajo tienes dos pestañas: <b>Vender</b> y <b>Mi día</b>.</p>
           <ul className="bienvenida-lista">
-            <li>En <b>Mi día</b> {caja ? 'ves tus ventas, la plata que recibiste y el inventario.' : 'ves tus ventas, lo que ganaste y lo que te queda de tu carga.'}</li>
+            <li>En <b>Mi día</b> {caja ? 'ves tus ventas, la plata que recibiste y el inventario.' : servicios ? 'ves tus ventas y lo que ganaste.' : 'ves tus ventas, lo que ganaste y lo que te queda de tu carga.'}</li>
             <li>Cuando acabes toca <b>«{caja ? 'Terminé mi turno' : 'Terminé mi día'}»</b>: te dice cuánta plata entregas{caja ? '.' : ' y qué devuelves.'}</li>
             <li>¿Dudas? El botón <b>?</b> de arriba te explica cada pantalla, y esta guía la puedes repetir en Mi día.</li>
           </ul>

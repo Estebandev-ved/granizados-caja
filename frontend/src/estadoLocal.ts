@@ -1,3 +1,4 @@
+import { COMPRA_MATERIAL } from './reportes'
 import type { Estado, Operacion, ResumenDia } from './tipos'
 
 // Lo que se ve en pantalla = último estado del servidor + lo que el celular hizo y el servidor aún no refleja.
@@ -82,7 +83,8 @@ function aplicar(e: Estado, op: Operacion, hoy: string, pendiente: boolean) {
     }
     case 'gasto':
       // Un gasto de otro día no contamina "hoy"
-      if (diaBogota(op.creadaEn) === hoy) e.hoy.gastos += op.monto
+      // La compra de materiales no baja la ganancia: ya va en el costo de cada venta
+      if (diaBogota(op.creadaEn) === hoy && op.categoria !== COMPRA_MATERIAL) e.hoy.gastos += op.monto
       // Pero sí cuenta en el mes si es de este mes (para los topes de gasto)
       if (e.gastosMes && diaBogota(op.creadaEn).slice(0, 7) === hoy.slice(0, 7)) {
         e.gastosMes[op.categoria] = (e.gastosMes[op.categoria] ?? 0) + op.monto

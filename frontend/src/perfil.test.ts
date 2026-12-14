@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERFIL_ANTIGUO, conNombreDeCuenta, conPalabra, deCaja, etiquetaTipo, iniciales, leerPerfil, nombreProveedor, palabra, textoPerfil, unidades } from './perfil'
+import { PERFIL_ANTIGUO, conNombreDeCuenta, conPalabra, deCaja, etiquetaTipo, iniciales, leerPerfil, nombreProveedor, palabra, textoPerfil, unidades, cajaPorEstrenar } from './perfil'
 
 describe('perfil del negocio', () => {
   it('sin perfil guardado se comporta como siempre: todo prendido', () => {
@@ -79,5 +79,18 @@ describe('nombre del negocio dañado', () => {
     const danado = String.fromCharCode(...new TextEncoder().encode('Ana’s Tejidos'))
     expect(leerPerfil(JSON.stringify({ nombre: danado, rubro: 'artesanias' })).nombre).toBe('Ana’s Tejidos')
     expect(leerPerfil(JSON.stringify({ nombre: 'Peña y José' })).nombre).toBe('Peña y José')
+  })
+})
+
+describe('caja por estrenar', () => {
+  const nueva = { perfil: null, meta: { valor: 0 }, hoy: { unidades: 0 }, ultimas: [], productos: [] }
+  it('a un negocio nuevo se le hacen las preguntas, aunque ya haya puesto algún producto', () => {
+    expect(cajaPorEstrenar(nueva, 7)).toBe(true)
+    expect(cajaPorEstrenar({ ...nueva, productos: [{}] }, 7)).toBe(true)
+  })
+  it('al que ya venía usando la caja no se le pregunta nada', () => {
+    expect(cajaPorEstrenar({ ...nueva, productos: [{}] }, 1)).toBe(false)
+    expect(cajaPorEstrenar({ ...nueva, perfil: '{}' }, 7)).toBe(false)
+    expect(cajaPorEstrenar({ ...nueva, ultimas: [{}] }, 7)).toBe(false)
   })
 })

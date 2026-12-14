@@ -136,7 +136,9 @@ main { padding: 0 12px calc(90px + var(--safe-b)) }
 .galeria-item small { font-size: 11px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .comprobante-mini { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-lg) }
 .modo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 14px 4px 8px }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+/* Un nombre largo de una sola palabra («Semipermanente») se parte en vez de ensanchar la columna */
+.prod-cabeza > div { min-width: 0; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto }
 
 .aviso-stock { display: flex; align-items: center; gap: 8px; background: var(--bad-bg); color: var(--bad-txt);
   border: 1px solid var(--bad-line); border-radius: var(--r-md); padding: 10px 12px; font-size: 13px; font-weight: 600; margin-bottom: 10px }
@@ -1321,3 +1323,30 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 .aviso-seg { display: flex; flex-direction: column; gap: 2px; background: var(--primario-bg); color: var(--primario-txt); border-radius: var(--r-md, 12px); padding: 10px 14px; margin: 0 0 12px }
 .aviso-seg small { color: var(--mut); font-size: 13px }
 .campo-codigo { width: 100%; max-width: 240px; text-align: center; margin: 0 auto 8px; display: block }
+
+/* Sacar mis costos: la encuesta que enseña a ponerle precio a lo que se vende */
+.bienvenida.costos { z-index: 31 }
+.costos .bienvenida-cuerpo { justify-content: flex-start }
+.costos .campo { text-align: left; margin-bottom: 0 }
+.costo-conceptos { display: grid; gap: 10px; text-align: left }
+.costo-conceptos > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px }
+.costo-conceptos p { font-size: 14px; margin-top: 4px }
+.costo-material { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px; text-align: left }
+.costo-material-tope { display: flex; align-items: center; gap: 8px; margin-bottom: 8px }
+.costo-material-tope input { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 16px; font-weight: 700; color: var(--txt) }
+.costo-material-tope button { width: 40px; height: 40px; flex: none; background: none; border: 0; color: var(--mut); font-size: 16px }
+.costo-material .dos .campo { min-width: 0 }
+.bienvenida p.costo-uso { text-align: right; font-size: 13px; font-weight: 700; margin-top: 6px }
+.costos .chips { margin: 0 }
+.costos .chips button { padding: 8px 12px; font-size: 14px }
+.bienvenida p.costo-total { color: var(--txt); font-size: 17px }
+.costo-total b { color: var(--primario-txt); font-size: 20px }
+.costo-veredicto { border-radius: var(--r-lg); padding: 14px; font-weight: 700; font-size: 16px; background: var(--card2) }
+.costo-veredicto.bien { color: var(--ok-txt) }
+.costo-veredicto.poco { color: var(--warn-txt) }
+.costo-veredicto.pierde { color: var(--primario-txt); background: var(--primario-bg) }
+.costo-cuenta { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px 14px; text-align: left }
+.costo-cuenta div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px }
+.costo-cuenta div:first-child { border-top: 0 }
+.costo-cuenta .fuerte { font-size: 16px; font-weight: 700 }
+.bienvenida p.costo-nota { font-size: 13px; text-align: left }

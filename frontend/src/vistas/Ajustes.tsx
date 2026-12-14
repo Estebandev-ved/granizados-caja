@@ -16,10 +16,11 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
+import { Costos } from '../componentes/Costos'
 import { categoriasExistentes } from '../categorias'
 import { ImpuestosAjustes } from '../componentes/ImpuestosAjustes'
 import { TARIFAS_COMUNES, impuestoIncluido, leerImpuesto, nombreImpuesto, type ConfigImpuesto } from '../impuestos'
-import { deCaja, RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
+import { deCaja, deServicios, RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
@@ -93,6 +94,8 @@ interface Props {
 }
 
 type Panel = { tipo: 'producto'; producto: Producto | null } | { tipo: 'param'; param: Param } | { tipo: 'perfil' }
+/** La calculadora de costos abierta: en general o ya en un producto. */
+type Calculando = { productoId?: number } | null
 
 /** Configuración de la caja, ordenada por temas. Necesita señal (no pasa por la cola). */
 export function Ajustes({ avisar, onCambio }: Props) {
@@ -100,6 +103,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
   const [params, setParams] = useState<Param[]>([])
   const [error, setError] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [calculando, setCalculando] = useState<Calculando>(null)
   const [seccion, setSeccion] = useState<SeccionId | null>(null)
 
   const cargar = useCallback(() => Promise.all([api.productos(), api.config()]).then(
@@ -234,6 +238,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
             <p>Lo que vendes y cómo lo vendes.</p>
             <div className="aj-lista">
               <Entrada icono="vaso" titulo={mayuscula(palabraItem(perfilActual, true)) + ' y precios'} detalle={`${activos} en la caja`} onClick={() => abrir('sabores')} />
+              <Entrada icono="moneda" titulo="Sacar mis costos" detalle="Cuánto te cuesta y a qué precio vender" onClick={() => setCalculando({})} />
               <Entrada icono="billete" titulo="Impuestos" detalle={impuestoActual.tipo === 'NINGUNO' ? 'Sin impuesto' : `${nombreImpuesto(impuestoActual.tipo)} ${impuestoActual.tarifa} %`} onClick={() => abrir('impuestos')} />
               <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : conPalabra(perfilActual, 'Descuentos por día o por sabor')} estado={promoEstado} onClick={() => abrir('promo')} />
               {(perfilActual.calle !== false || calleOn) && <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />}
@@ -277,7 +282,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <span className="pago-avatar"><Icono nombre="vaso" /></span>
               <div className="sabor-info">
                 <div className="sabor-cabeza"><b>{p.nombre}</b><b>{pesos(p.precio)}</b></div>
-                <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}{p.sinInventario ? 'al momento' : 'mínimo ' + p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
+                <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}{p.sinInventario ? (deServicios(perfilActual) ? 'servicio' : 'al momento') : 'mínimo ' + p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
               </div>
             </div>
           ))}
@@ -285,7 +290,9 @@ export function Ajustes({ avisar, onCambio }: Props) {
         </div>
         {perfilActual.rubro === 'granizados'
           ? <p className="ayuda">El costo de cada sabor es lo que le pagas al proveedor. El logo y el pitillo se suman aparte a cada granizado vendido, para que la ganancia salga real.</p>
-          : <p className="ayuda">El costo de cada {palabraItem(perfilActual)} es lo que te cuesta comprarlo o prepararlo. Si cada venta gasta algo más (vaso, bolsa, servilleta), ponlo aquí abajo y se suma al costo para que la ganancia salga real.</p>}
+          : deServicios(perfilActual)
+            ? <p className="ayuda">El costo de cada servicio son los materiales que gastas en él. Si no lo sabes, sácalo en Ajustes → Sacar mis costos. Si cada venta gasta además algo igual (toalla o kit desechable), ponlo aquí abajo.</p>
+            : <p className="ayuda">El costo de cada {palabraItem(perfilActual)} es lo que te cuesta comprarlo o prepararlo. Si cada venta gasta algo más (vaso, bolsa, servilleta), ponlo aquí abajo y se suma al costo para que la ganancia salga real.</p>}
         <div className="list">{filas(CLAVES.empaque).map(filaParam)}</div>
         <div className="acciones">
           <button className="big primario" onClick={() => setPanel({ tipo: 'producto', producto: null })}>
@@ -376,8 +383,14 @@ export function Ajustes({ avisar, onCambio }: Props) {
       )}
       <div className={seccion === null ? '' : 'aj-contenido'}>{cuerpo}</div>
 
+      {calculando && (
+        <Costos productoId={calculando.productoId} avisar={avisar} onCerrar={() => setCalculando(null)}
+          onGuardado={() => { void cargar(); void onCambio() }} />
+      )}
+
       <Sheet abierto={!!panel} onCerrar={() => setPanel(null)}>
-        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} perfil={perfilActual} impuesto={impuestoActual} categorias={categoriasExistentes(productos)} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto} />}
+        {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} perfil={perfilActual} impuesto={impuestoActual} categorias={categoriasExistentes(productos)} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto}
+          onCalcular={id => { setPanel(null); setCalculando({ productoId: id }) }} />}
         {panel?.tipo === 'param' && <FormParam param={panel.param} onGuardar={guardarParam} />}
         {panel?.tipo === 'perfil' && <PerfilAjustes actual={perfilActual} onGuardar={guardarPerfil} />}
       </Sheet>
@@ -400,7 +413,7 @@ function Entrada({ icono, titulo, detalle, estado, onClick }: {
   )
 }
 
-function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, onGuardar, onEliminar }: {
+function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, onGuardar, onEliminar, onCalcular }: {
   producto: Producto | null
   perfil: Perfil
   /** El impuesto general del negocio: si cobra alguno, cada producto puede llevar uno distinto. */
@@ -411,7 +424,9 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
   costoEmpaque: number
   onGuardar: (id: number | null, d: DatosProducto) => void
   onEliminar: (p: Producto) => void
+  onCalcular: (productoId: number) => void
 }) {
+  const servicios = deServicios(perfil)
   const [confirmando, setConfirmando] = useState(false)
   const [sabor, setSabor] = useState(producto?.sabor ?? '')
   const [tipo, setTipo] = useState<Tipo>(producto?.tipo ?? 'NORMAL')
@@ -419,7 +434,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
   const [costo, setCosto] = useState(String(producto?.costo ?? 0))
   const [minimo, setMinimo] = useState(String(producto?.stockMinimo ?? 3))
   const [activo, setActivo] = useState(producto?.activo ?? true)
-  const [alMomento, setAlMomento] = useState(producto?.sinInventario ?? false)
+  const [alMomento, setAlMomento] = useState(producto?.sinInventario ?? servicios) // en un salón lo nuevo es un servicio
   const [categoria, setCategoria] = useState(producto?.categoria ?? '')
   // 'general' = el del negocio; si no, el porcentaje propio de este producto (0 = excluido)
   const [tarifaPropia, setTarifaPropia] = useState<string>(producto?.tarifaImpuesto == null ? 'general' : String(producto.tarifaImpuesto))
@@ -455,7 +470,8 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
       })
     }}>
       <h2>{producto ? 'Editar ' + cosa : 'Nuevo ' + cosa}</h2>
-      <p>{producto ? 'El stock se cambia desde Inventario.'
+      <p>{producto ? (alMomento ? 'Aquí cambias el nombre, el precio y el costo.' : 'El stock se cambia desde Inventario.')
+        : servicios && alMomento ? 'Ponle un nombre que reconozcas de una.'
         : perfil.rubro === 'granizados' ? 'Para un cremoso o grande de un sabor que ya existe, usa el mismo nombre.'
         : tipos.length > 1 ? 'Para otro tamaño del mismo producto, usa el mismo nombre y cambia el tipo.'
         : 'Ponle un nombre que reconozcas de una, con el color o la talla si tienes varias.'}</p>
@@ -487,9 +503,12 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
         <div className="campo">
           <label htmlFor="costo">Costo</label>
           <CampoNumero id="costo" miles max={7} value={costo} onCambio={setCosto} descrito="nota-costo" />
-          <small id="nota-costo" className="mut">{perfil.rubro === 'granizados' ? 'Lo que te cuesta comprarlo' : 'Lo que te cuesta comprarlo o hacerlo'}</small>
+          <small id="nota-costo" className="mut">{perfil.rubro === 'granizados' ? 'Lo que te cuesta comprarlo' : servicios && alMomento ? 'Los materiales que gastas en cada uno' : 'Lo que te cuesta comprarlo o hacerlo'}</small>
         </div>
       </div>
+      {producto && perfil.rubro !== 'granizados' && (
+        <button type="button" className="link" onClick={() => onCalcular(producto.id)}>¿No sabes cuánto? Sácalo aquí</button>
+      )}
       {p > 0 && (
         <p className={margen < 0 ? 'aviso' : 'mut'} style={{ marginTop: -4 }}>
           {margen < 0 ? 'Ojo: vendes por debajo del costo (' + pesos(margen) + ' por ' + unidad + ')'
@@ -508,7 +527,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
       )}
       <label className="check-fila">
         <input type="checkbox" checked={alMomento} onChange={e => setAlMomento(e.target.checked)} />
-        <span>Se prepara cuando lo piden (no cuento inventario)</span>
+        <span>{servicios ? 'Es un servicio (no cuento inventario)' : 'Se prepara cuando lo piden (no cuento inventario)'}</span>
       </label>
       {!alMomento && (
         <div className="campo">

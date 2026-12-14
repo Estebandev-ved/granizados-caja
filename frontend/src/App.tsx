@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ayuda, type TemaAyuda } from './componentes/Ayuda'
-import { Bienvenida, CLAVE_BIENVENIDA } from './componentes/Bienvenida'
+import { Bienvenida, claveBienvenida } from './componentes/Bienvenida'
 import { PrimerosPasos } from './componentes/PrimerosPasos'
-import { conNombreDeCuenta, deCaja, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
+import { Costos } from './componentes/Costos'
+import { cajaPorEstrenar, conNombreDeCuenta, deCaja, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
 import { DIBUJOS_RUBRO } from './componentes/Icono'
 import { NumeroAnimado } from './componentes/NumeroAnimado'
 import { api, sesion } from './api'
@@ -189,11 +190,13 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     () => (diaEstado ? promosVigentes(leerPromos(textoPromo), diaEstado) : []),
     [textoPromo, diaEstado])
 
-  // Bienvenida: solo al dueño, una vez, y solo si su caja está recién estrenada (sin meta ni ventas hoy)
+  // Bienvenida: solo al dueño, una vez, y solo si su caja está recién estrenada
   const [bienvenidaVista, setBienvenidaVista] = useState(() => {
-    try { return !!localStorage.getItem(CLAVE_BIENVENIDA) } catch { return false }
+    try { return !!localStorage.getItem(claveBienvenida()) } catch { return false }
   })
-  const bienvenida = !trabajador && !bienvenidaVista && !!estado && !estado.perfil && estado.meta.valor === 0 && estado.hoy.unidades === 0
+  const bienvenida = !trabajador && !bienvenidaVista && !!estado && cajaPorEstrenar(estado, sesion.negocioId)
+  // La calculadora de costos: se ofrece al terminar la bienvenida y desde «Primeros pasos»
+  const [sacandoCostos, setSacandoCostos] = useState(false)
   const textoPerfilServidor = estado?.perfil
   const nombreCuenta = sesion.nombreNegocio
   const perfil = useMemo(() => conNombreDeCuenta(leerPerfil(textoPerfilServidor), nombreCuenta), [textoPerfilServidor, nombreCuenta])
@@ -243,7 +246,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   let contenido: ReactNode
   if (!estado) {
     contenido = sync === 'sin-senal'
-      ? <div className="vacio"><Personaje nombre="error" />La primera vez necesitas señal para cargar los sabores.</div>
+      ? <div className="vacio"><Personaje nombre="error" />La primera vez necesitas señal para cargar tu caja.</div>
       : <div className="esqueleto" aria-busy="true" aria-label="Cargando">
           <div className="esqueleto-grid">{Array.from({ length: 6 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>
         </div>
@@ -411,11 +414,12 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         </div>
       )}
       <main data-vista={vista}><div className="vista" key={vista}>
-        {estado && !trabajador && vista === 'vender' && <PrimerosPasos estado={estado} onIr={irA} />}
+        {estado && !trabajador && vista === 'vender' && <PrimerosPasos estado={estado} onIr={v => (v === 'costos' ? setSacandoCostos(true) : irA(v))} />}
         {contenido}
       </div></main>
       <Ayuda tema={temaAyuda} abierto={ayuda} onCerrar={() => setAyuda(false)} />
-      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={destino => { setBienvenidaVista(true); caja.recargar(); if (destino === 'ajustes') irA('ajustes') }} />}
+      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
+      {sacandoCostos && !trabajador && <Costos avisar={avisar} onCerrar={() => setSacandoCostos(false)} onGuardado={caja.recargar} />}
       {trabajador && guiaLista && estado && (
         <GuiaTrabajador nombre={sesion.nombre} productos={estado.productos} premios={premios} onTerminar={cerrarGuia} />
       )}

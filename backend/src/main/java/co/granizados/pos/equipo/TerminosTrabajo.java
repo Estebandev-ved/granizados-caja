@@ -28,6 +28,7 @@ final class TerminosTrabajo {
         String perfil = cfg.get("PERFIL");
         // El nombre del negocio va como marca y se pone al final: lo que escribe el dueño no se traduce
         List<Seccion> secciones = armarTexto(cfg, comisionPct);
+        if (Palabras.deServicios(perfil)) secciones = paraServicios(secciones);
         String nombre = cfg.getOrDefault("NOMBRE", "").isBlank() ? "el negocio" : cfg.get("NOMBRE").trim();
         return secciones.stream()
                 .map(s -> new Seccion(Palabras.neutral(perfil, s.titulo()), s.lineas().stream()
@@ -39,6 +40,33 @@ final class TerminosTrabajo {
     }
 
     private static final String MARCA_NEGOCIO = "{negocio}";
+
+    /**
+     * En un negocio de servicios (uñas, peluquería) no se entrega mercancía ni hay nada que devolver: se cambian los
+     * apartados del trabajo y del efectivo, y sobra el del consumo. Lo que gana, los préstamos y la salida no cambian.
+     */
+    private static List<Seccion> paraServicios(List<Seccion> secciones) {
+        List<Seccion> r = new ArrayList<>();
+        for (Seccion s : secciones) {
+            switch (s.titulo()) {
+                case "Antes de empezar" -> r.add(new Seccion(s.titulo(), List.of(
+                        "Este es el acuerdo para trabajar atendiendo en " + MARCA_NEGOCIO + ".", s.lineas().get(1))));
+                case "Tu trabajo" -> r.add(new Seccion(s.titulo(), List.of(
+                        "Atiendes a los clientes y registras cada servicio en la app apenas lo cobras.",
+                        "No se fía: cada servicio se paga en el momento, en efectivo o por Nequi.",
+                        "Ganas por los servicios que registras tú, no por los de otra persona.",
+                        "Cuida los materiales, las herramientas y el puesto: de eso vivimos todos.")));
+                case "El efectivo y el producto" -> r.add(new Seccion("El efectivo", List.of(
+                        "Cuando te paguen por Nequi o por transferencia, toma la foto del comprobante en la app al anotar la venta.",
+                        "Al terminar tocas \"Terminé mi día\" y entregas el efectivo que te muestra la app. El Nequi entra directo a la cuenta del negocio.",
+                        "Si las cuentas no dan, lo revisamos juntos con calma para ver qué pudo pasar.")));
+                case "Lo que ganas" -> r.add(new Seccion(s.titulo(), s.lineas().stream().filter(l -> !l.startsWith("Tu reto:")).toList()));
+                case "Tu granizado" -> { }
+                default -> r.add(s);
+            }
+        }
+        return r;
+    }
 
     private static List<Seccion> armarTexto(Map<String, String> cfg, int comisionPct) {
         String negocio = MARCA_NEGOCIO;

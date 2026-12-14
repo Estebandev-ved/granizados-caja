@@ -9,7 +9,7 @@ import { Sheet } from '../componentes/Sheet'
 import { TarjetaProducto } from '../componentes/TarjetaProducto'
 import { vibrar } from '../formato'
 import { agrupar, usaCategorias } from '../categorias'
-import { palabraItem, usePerfil } from '../perfil'
+import { deServicios, palabraItem, usePerfil } from '../perfil'
 import { diasQueAlcanza, ritmoPorSabor, textoAlcanza, VENTANA_RITMO } from '../ritmo'
 import { restarDias } from '../reportes'
 import { diaBogota } from '../estadoLocal'
@@ -84,6 +84,19 @@ export function Inventario({ productos: todos, pedido, onReponer, onContar, onCo
     return d === null ? undefined : textoAlcanza(d)
   }
 
+  // Todo son servicios o cosas al momento: sobran el buscador, el resumen y «Contar todo»
+  if (!productos.length && alMomento > 0) {
+    return (
+      <section>
+        {pedido && <PedidoEnCamino pedido={pedido} onLlego={onLlego} onCancelar={onCancelar} avisar={avisar} />}
+        <div className="vacio">
+          <Personaje nombre="vacio-pedidos" />
+          {deServicios(perfil) ? 'Los servicios no se cuentan. Si además vendes productos, agrégalos en Ajustes y aquí los llevas.' : 'Todo lo que vendes se prepara al momento: no hay nada que contar.'}
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section>
       {pedido && <PedidoEnCamino pedido={pedido} onLlego={onLlego} onCancelar={onCancelar} avisar={avisar} />}
@@ -123,14 +136,12 @@ export function Inventario({ productos: todos, pedido, onReponer, onContar, onCo
       {!filtrados.length && (
         <div className="vacio">
           <Personaje nombre="vacio-pedidos" />
-          {productos.length ? 'Nada con ese nombre'
-            : alMomento ? `Todo lo que vendes se prepara al momento: no hay nada que contar`
-            : `Aún no tienes ${cosas}. Agrégalos en Ajustes`}
+          {productos.length ? 'Nada con ese nombre' : `Aún no tienes ${cosas}. Agrégalos en Ajustes`}
         </div>
       )}
 
       {alMomento > 0 && productos.length > 0 && (
-        <p className="mut">{alMomento} {alMomento === 1 ? cosa + ' se prepara' : cosas + ' se preparan'} al momento y no se cuentan.</p>
+        <p className="mut">{deServicios(perfil) ? 'Tus servicios no se cuentan.' : `${alMomento} ${alMomento === 1 ? cosa + ' se prepara' : cosas + ' se preparan'} al momento y no se cuentan.`}</p>
       )}
 
       <div className="acciones" style={{ marginTop: 12 }}>

@@ -214,6 +214,7 @@ public class CierreMesService {
 
         Map<String, Long> porCategoria = new LinkedHashMap<>();
         for (Gasto g : gastos.findByCreadoEnGreaterThanEqualAndCreadoEnLessThanOrderByCreadoEnDescIdDesc(inicio, fin)) {
+            if (g.esCompra()) continue;
             if (TRABAJADORES.equalsIgnoreCase(g.getCategoria())) c.gastoTrabajadores += g.getMonto();
             else {
                 c.gastosSinTrab += g.getMonto();

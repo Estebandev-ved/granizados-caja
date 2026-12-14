@@ -5,6 +5,7 @@ import co.granizados.pos.calle.CalleConfig;
 import co.granizados.pos.calle.SalidaCalle;
 import co.granizados.pos.calle.SalidaCalleRepository;
 import co.granizados.pos.comun.ModoEquipo;
+import co.granizados.pos.comun.Palabras;
 import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.comun.NoEncontradoException;
 import co.granizados.pos.comun.Palabras;
@@ -1368,7 +1369,8 @@ public class EquipoService {
         List<Integer> dias = porDia.values().stream().sorted().toList();
         int base = pocos ? datos.base() : dias.get(dias.size() / 2);
         long margen = diaPromo && datos.margenPromo() != null ? datos.margenPromo() : datos.margenNormal();
-        long porExtra = Math.max(0, margen) * PARTE_RETO / 100;
+        // En un salón se paga lo acordado (porcentaje o tarifa): un reto sería plata de más que la dueña no ofreció
+        long porExtra = Palabras.deServicios(ajustes.mapa().get("PERFIL")) ? 0 : Math.max(0, margen) * PARTE_RETO / 100;
         List<Escalones.Escalon> opciones = new ArrayList<>();
         int anterior = base;
         for (double m : new double[]{1.15, 1.3, 1.5, 1.8}) {

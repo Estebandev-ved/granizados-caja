@@ -40,11 +40,18 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-14 (salones de uñas y sacar costos)
+- **Rubro «Uñas y belleza»** (servicios): sin stock, sin carga, sin pedido ni consumos; el equipo gana porcentaje, sin reto ni bonos automáticos, y sus términos no hablan de mercancía.
+- **«Compra de materiales»**: gasto que sale de Mi plata sin bajar la ganancia (ya se descuenta con el costo de cada venta).
+- **Sacar mis costos**: encuesta guiada (¿sabes sacarlos? → lección → materiales, tiempo, gastos del mes → resultado y precio mínimo). Sale tras la bienvenida, en Primeros pasos, Ajustes y el producto.
+- **Arreglado:** la bienvenida con las preguntas no le salía a quien entraba con PIN o con cuenta (usaba la misma marca que el recorrido de la entrada).
+- Probado como salón en base de memoria a 375×812; backend 333 y vitest 205 en verde. Sin migraciones nuevas. **Sin publicar.**
+
 ### 2026-12-13 (lo esencial para la cafetería)
 - **Productos que se preparan al momento** (`producto.sin_inventario`, V50): no se cuentan, no salen «Agotado», no avisan stock bajo ni entran al pedido ni a la carga. Casilla en el producto y en la bienvenida (café y comida ya vienen marcados).
 - **Cajeros sin comisión** (`Perfil.comision = false`): reciben la plata, ven el inventario de la casa (solo lectura, en Mi día) y entregan el efectivo al cerrar; sin comisiones, premios, metas, carga, términos ni consumos. La bienvenida lo pregunta y se cambia en Ajustes → Perfil. Los negocios de antes siguen con comisión.
 - De paso: ya no sale el aviso «le quedan pocos» por un sabor que el trabajador no lleva cargado.
-- Probado como cafetería en base de memoria; backend 330 y vitest en verde. **Sin publicar** (al publicar corre V50 en producción: solo agrega una columna).
+- Probado como cafetería en base de memoria; backend 330 y vitest en verde. Publicado el 14 (corrió V50: solo agrega una columna).
 - **Pendiente antes del sábado:** cómo borrar las ventas de prueba de la cafetería; saber si cobran al pedir o al final (mesas/cuentas abiertas no hay). Sellos de fidelidad: después de la apertura.
 
 ### 2026-12-12 (la caja de cada negocio: crochet)

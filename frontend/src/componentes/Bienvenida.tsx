@@ -6,15 +6,16 @@ import { RUBROS, textoPerfil, type ColorId, type Rubro } from '../perfil'
 import { SelectorColor } from './SelectorColor'
 import { Personaje } from './Personaje'
 
-export const CLAVE_BIENVENIDA = 'gz_bienvenida'
+/** Por negocio y con nombre propio: `gz_bienvenida` ya la usa la pantalla de entrada para su recorrido. */
+export const claveBienvenida = () => 'gz_bienvenida_negocio:' + sesion.negocioId
 
 type Destino = 'ajustes' | null
 interface Props {
   avisar: (m: string) => void
   /** Si ya hay productos en la caja, no se ofrece crear los de ejemplo. */
   tieneProductos: boolean
-  /** Se llama al terminar o saltar. `ajustes` = llevarlo a configurar su equipo. */
-  onTerminar: (destino: Destino) => void
+  /** Se llama al terminar o saltar. `ajustes` = llevarlo a configurar su equipo; `costos` = ofrecerle sacar sus costos. */
+  onTerminar: (destino: Destino, costos?: boolean) => void
 }
 
 const METAS = [100_000, 200_000, 300_000, 500_000]
@@ -52,10 +53,11 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const raiz = useRef<HTMLDivElement>(null)
   useEffect(() => { if (raiz.current) raiz.current.scrollTop = 0 }, [paso])
   const plantilla = rubro ? RUBROS[rubro].plantilla : []
+  const servicios = !!rubro && RUBROS[rubro].servicios === true
   const sugerido = rubro ? sugerirImpuesto(rubro) : null
   const impuesto: ConfigImpuesto = impuestoElegido ?? (sugerido ? { tipo: sugerido.tipo, tarifa: sugerido.tarifa } : SIN_IMPUESTO)
 
-  const marcarVista = () => { try { localStorage.setItem(CLAVE_BIENVENIDA, '1') } catch { /* sin storage: se verá otra vez */ } }
+  const marcarVista = () => { try { localStorage.setItem(claveBienvenida(), '1') } catch { /* sin storage: se verá otra vez */ } }
   const saltar = () => { marcarVista(); onTerminar(null) }
 
   const elegirRubro = (r: Rubro) => {
@@ -92,11 +94,14 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
           if (cantidad > 0 && !sinInventario) await api.entrada({ clientUid: 'bienvenida-' + p.id, productoId: p.id, cantidad })
         }
       }
+      // En un salón se paga por porcentaje: los bonos automáticos serían plata de más que nadie pidió
+      if (servicios && equipo && comision) await api.guardarConfig('BONOS_AUTO', '0')
       if (meta > 0) await api.guardarConfig('META_DIARIA', String(meta))
       if (whatsapp.trim()) await api.guardarConfig('PROVEEDOR_WHATSAPP', whatsapp.trim())
       marcarVista()
       avisar('✓ Todo listo, a vender')
-      onTerminar(equipo ? 'ajustes' : null)
+      // Los de granizados compran por pedido y ya saben su costo; a los demás se les pregunta si saben sacarlo
+      onTerminar(equipo ? 'ajustes' : null, rubro !== 'granizados')
     } catch (e) {
       avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
       setGuardando(false)
@@ -141,8 +146,12 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
           {equipo && <>
             <h2>¿Cómo trabaja tu equipo?</h2>
             <div className="opciones cuadricula">
-              <button className={'opcion' + (comision === false ? ' on' : '')} onClick={() => setComision(false)}><b>Atienden la caja</b><small>Reciben la plata y ven el inventario, sin comisión</small></button>
-              <button className={'opcion' + (comision === true ? ' on' : '')} onClick={() => setComision(true)}><b>Ganan comisión</b><small>Sacan su mercancía y ganan por venta</small></button>
+              <button className={'opcion' + (comision === false ? ' on' : '')} onClick={() => setComision(false)}>
+                <b>{servicios ? 'Sueldo fijo' : 'Atienden la caja'}</b><small>{servicios ? 'Atienden y cobran, sin comisión' : 'Reciben la plata y ven el inventario, sin comisión'}</small>
+              </button>
+              <button className={'opcion' + (comision === true ? ' on' : '')} onClick={() => setComision(true)}>
+                <b>{servicios ? 'Por porcentaje' : 'Ganan comisión'}</b><small>{servicios ? 'Ganan una parte de cada servicio' : 'Sacan su mercancía y ganan por venta'}</small>
+              </button>
             </div>
           </>}
           <h2>¿Les fías a tus clientes?</h2>
@@ -183,9 +192,11 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
 
         {actual === 'productos' && <>
           <Personaje nombre="sofia" />
-          <h1>Tus primeros productos</h1>
+          <h1>Tus primeros {servicios ? 'servicios' : 'productos'}</h1>
           {plantilla.length > 0 ? <>
-            <p>Escoge los que vendes (los precios los ajustas después en Ajustes). Marca si cada uno lo tienes contado o lo preparas cuando lo piden.</p>
+            <p>{servicios
+              ? 'Escoge los que ofreces (los precios los ajustas después en Ajustes). Si también vendes productos, los agregas ahí.'
+              : 'Escoge los que vendes (los precios los ajustas después en Ajustes). Marca si cada uno lo tienes contado o lo preparas cuando lo piden.'}</p>
             <div className="opciones">
               {plantilla.map((m, i) => (
                 <div key={i} className="opcion-producto">
@@ -193,7 +204,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
                     <span><b>{m.sabor}</b><small>{m.categoria ?? (rubro ? RUBROS[rubro].etiquetas[m.tipo] : '')}</small></span>
                     <span className="opcion-precio">{pesos(m.precio)}</span>
                   </button>
-                  {elegidos.has(i) && (
+                  {elegidos.has(i) && !servicios && (
                     <div className="chips">
                       <button className={!alMomento.has(i) ? 'on' : ''} onClick={() => alMomento.has(i) && setAlMomento(s => cambiar(s, i))}>Lo tengo contado</button>
                       <button className={alMomento.has(i) ? 'on' : ''} onClick={() => !alMomento.has(i) && setAlMomento(s => cambiar(s, i))}>Se prepara al momento</button>

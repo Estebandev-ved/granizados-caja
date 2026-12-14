@@ -17,6 +17,12 @@ import org.hibernate.annotations.TenantId;
 @Table(name = "gasto")
 public class Gasto {
 
+    /**
+     * Comprar los materiales que ya van en el costo de cada venta (esmaltes, hilo, café). La plata sale de Mi plata,
+     * pero no baja la ganancia: se restaría dos veces, igual que un pedido al proveedor.
+     */
+    public static final String COMPRA_MATERIAL = "COMPRA_MATERIAL";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -58,6 +64,9 @@ public class Gasto {
     public void moverA(Instant cuando) {
         this.creadoEn = cuando;
     }
+
+    /** ¿Es compra de materiales? No cuenta como gasto en la ganancia. */
+    public boolean esCompra() { return COMPRA_MATERIAL.equals(categoria); }
 
     public Long getId() { return id; }
     public String getClientUid() { return clientUid; }

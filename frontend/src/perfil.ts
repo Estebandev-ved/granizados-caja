@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Tipo } from './tipos'
 
 /** Perfil del negocio: lo llena la bienvenida y lo guarda el servidor (ajuste `PERFIL`, JSON corto). */
-export type Rubro = 'granizados' | 'cafe' | 'comida' | 'artesanias' | 'tienda' | 'otro'
+export type Rubro = 'granizados' | 'cafe' | 'comida' | 'belleza' | 'artesanias' | 'tienda' | 'otro'
 
 /** Colores que puede escoger un negocio. `muestra` es el círculo del selector; el resto del tono vive en estilos.css. */
 export const COLORES = [
@@ -54,6 +54,8 @@ interface InfoRubro {
   tipos?: Tipo[]
   /** Ejemplo del nombre de un producto, para el formulario. */
   ejemplo: string
+  /** Vende servicios: lo que se agrega no se cuenta en inventario y no hay nada que cargarle al equipo. */
+  servicios?: boolean
   plantilla: PlantillaProducto[]
 }
 
@@ -88,6 +90,17 @@ export const RUBROS: Record<Rubro, InfoRubro> = {
       { sabor: 'Papas', tipo: 'NORMAL', precio: 5000, categoria: 'Fritos', alMomento: true },
       { sabor: 'Perro caliente', tipo: 'CREMOSO', precio: 8000, categoria: 'Platos', alMomento: true },
       { sabor: 'Hamburguesa', tipo: 'GRANDE', precio: 15000, categoria: 'Platos', alMomento: true },
+    ],
+  },
+  belleza: {
+    titulo: 'Uñas y belleza', detalle: 'Manicure, peluquería, barbería', unidad: 'servicio', item: 'servicio', ejemplo: 'Semipermanente', tipos: ['NORMAL'], servicios: true,
+    etiquetas: { NORMAL: 'Normal', CREMOSO: 'Especial', GRANDE: 'Grande', CERVEZA: 'Cerveza' },
+    plantilla: [
+      { sabor: 'Manicure tradicional', tipo: 'NORMAL', precio: 20000, categoria: 'Manos', alMomento: true },
+      { sabor: 'Semipermanente', tipo: 'NORMAL', precio: 45000, categoria: 'Manos', alMomento: true },
+      { sabor: 'Uñas acrílicas', tipo: 'NORMAL', precio: 90000, categoria: 'Manos', alMomento: true },
+      { sabor: 'Pedicure', tipo: 'NORMAL', precio: 30000, categoria: 'Pies', alMomento: true },
+      { sabor: 'Retiro de esmalte', tipo: 'NORMAL', precio: 10000, categoria: 'Otros servicios', alMomento: true },
     ],
   },
   artesanias: {
@@ -182,6 +195,21 @@ export function textoPerfil(p: Perfil): string {
     ...(p.proveedor?.trim() ? { proveedor: p.proveedor.trim().slice(0, MAX_PROVEEDOR) } : {}),
   })
 }
+
+/** El negocio principal, el de antes de las cuentas. A él nunca se le pregunta nada si ya tiene productos. */
+const NEGOCIO_PRINCIPAL = 1
+
+/** ¿La caja está recién estrenada? Sin perfil, meta ni ventas; y el negocio principal, además, sin productos. */
+export function cajaPorEstrenar(
+  e: { perfil?: string | null; meta: { valor: number }; hoy: { unidades: number }; ultimas: unknown[]; productos: unknown[] },
+  negocioId: number,
+): boolean {
+  if (e.perfil || e.meta.valor !== 0 || e.hoy.unidades !== 0 || e.ultimas.length > 0) return false
+  return e.productos.length === 0 || negocioId !== NEGOCIO_PRINCIPAL
+}
+
+/** ¿Vende servicios (uñas, peluquería)? */
+export const deServicios = (p: Perfil): boolean => RUBROS[p.rubro].servicios === true
 
 /** ¿El equipo es de cajeros? Sin comisiones, premios ni carga: venden del inventario del local. */
 export const deCaja = (p: Perfil): boolean => p.comision === false

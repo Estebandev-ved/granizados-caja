@@ -10,7 +10,7 @@ import { aEntero, pesos, vibrar } from '../formato'
 import { ChuloVenta } from '../componentes/ChuloVenta'
 import { BotonFoto } from '../componentes/FotoComprobante'
 import { agrupar, usaCategorias } from '../categorias'
-import { conPalabra, deCaja, usePerfil } from '../perfil'
+import { conPalabra, deCaja, deServicios, usePerfil } from '../perfil'
 import { aplicaPromo, cobrarLineas, daDescuento, nombrePromo, promosUsadas, totalConPromos, type LineaCobrada, type Promo } from '../promo'
 import type { Metodo, PorSabor, Producto, TarifasDia } from '../tipos'
 
@@ -146,7 +146,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
         <p className="aviso" style={{ textAlign: 'center' }}>No tienes nada cargado. Pídele al dueño que te anote lo que sacas a vender.</p>
       )}
       <div className="modo modo-fila">
-        <span>{rapido ? 'Un toque por cada uno que vendiste' : 'Toca un producto para vender'}</span>
+        <span>{rapido ? 'Un toque por cada uno que vendiste' : deServicios(perfil) ? 'Toca un servicio para cobrar' : 'Toca un producto para vender'}</span>
         <button type="button" className={'chip-rapido' + (rapido ? ' on' : '')} aria-pressed={rapido} onClick={cambiarRapido}>
           ⚡ Varios a la vez
         </button>
@@ -381,7 +381,7 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
           <button type="button" className="link fiado-boton" onClick={() => setMixto(true)}>Pagó mitad y mitad (efectivo + Nequi)</button>
           {!trabajador && perfil.fiados && <button type="button" className="link fiado-boton" onClick={() => setFiando(true)}>Fiado (paga después)</button>}
           {!trabajador && <button type="button" className="link fiado-boton" onClick={() => pagar('REGALO')}>🎁 Regalo (sello de fidelidad)</button>}
-          {consumo && (
+          {consumo && !(deServicios(perfil) && p.sinInventario) && (
             <button type="button" className="link fiado-boton" onClick={() => pagar('CONSUMO')}>
               🥤 Me lo tomo yo · {descuento > 0 ? 'se me descuentan ' + pesos(descuento) : 'gratis, es el del día'}
             </button>

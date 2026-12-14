@@ -38,6 +38,8 @@ export const DIBUJOS_RUBRO: Record<Rubro, string[]> = {
   cafe: ['M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z', 'M16 11h1.5a2.5 2.5 0 0 1 0 5H16', 'M8.5 3.5v3M12.5 3.5v3'],
   // Hamburguesa
   comida: ['M4 10a8 6 0 0 1 16 0z', 'M3.5 13.5h17', 'M4.5 17h15a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z'],
+  // Frasco de esmalte
+  belleza: ['M9.5 3h5v7h-5z', 'M7 13a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z', 'M10 15.5h4'],
   // Ovillo de lana
   artesanias: ['M11 4a8 8 0 1 0 .1 0z', 'M4.5 7.5c5 1 10.5 6 11.5 11', 'M8 4.8c5 1 9.5 5.5 10.6 10.4', 'M3.2 12.5c3.5 0 7.5 3.5 8 7.4', 'M17.5 18.5c1 1.5 2.5 2 4 1.5'],
   // Camiseta

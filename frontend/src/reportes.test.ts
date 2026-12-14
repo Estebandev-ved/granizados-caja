@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIA_TEXTO, categoriaEscrita, categoriasParaElegir, restarDias, rangoDe } from './reportes'
+import { CATEGORIAS_GASTO, categoriaEscrita, categoriasParaElegir, restarDias, rangoDe } from './reportes'
 
 const HOY = '2026-09-25'
 const PERSONAL = { desde: '2026-03-01', hasta: '2026-03-15' }
@@ -54,7 +54,14 @@ describe('categorias de gasto', () => {
   })
 
   it('sin categorias propias quedan solo las de la app', () => {
-    expect(categoriasParaElegir(null).map(c => c.valor)).toEqual(Object.keys(CATEGORIA_TEXTO))
+    expect(categoriasParaElegir(null).map(c => c.valor)).toEqual(CATEGORIAS_GASTO.map(c => c.valor))
+  })
+
+  it('la compra de materiales solo se ofrece a quien no compra por pedido, y no se repite como propia', () => {
+    const ofrecidas = categoriasParaElegir(['COMPRA_MATERIAL'], true).map(c => c.valor)
+    expect(ofrecidas[0]).toBe('COMPRA_MATERIAL')
+    expect(ofrecidas.filter(v => v === 'COMPRA_MATERIAL')).toHaveLength(1)
+    expect(categoriasParaElegir(['COMPRA_MATERIAL']).map(c => c.valor)).not.toContain('COMPRA_MATERIAL')
   })
 
   it('una categoria escrita que ya existe se guarda con la de la app; una nueva, limpia y con tope', () => {

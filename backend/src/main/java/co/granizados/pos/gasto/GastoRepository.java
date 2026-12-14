@@ -12,8 +12,8 @@ public interface GastoRepository extends JpaRepository<Gasto, Long> {
 
     Optional<Gasto> findByClientUid(String clientUid);
 
-    /** Suma de los gastos en [desde, hasta). Nulo si no hubo ninguno. */
-    @Query("select sum(g.monto) from Gasto g where g.creadoEn >= :desde and g.creadoEn < :hasta")
+    /** Suma de los gastos que bajan la ganancia en [desde, hasta) (sin la compra de materiales). Nulo si no hubo ninguno. */
+    @Query("select sum(g.monto) from Gasto g where g.creadoEn >= :desde and g.creadoEn < :hasta and g.categoria <> 'COMPRA_MATERIAL'")
     Long montoEntre(Instant desde, Instant hasta);
 
     /** Las categorías que el negocio ha usado desde esa fecha (para ofrecerle las suyas al anotar un gasto). */

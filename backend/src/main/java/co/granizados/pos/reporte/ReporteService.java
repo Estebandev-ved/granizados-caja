@@ -307,6 +307,7 @@ public class ReporteService {
             c.costo += (long) v.getCostoUnitario() * v.getCantidad();
         }
         for (Gasto g : gastosLista) {
+            if (g.esCompra()) continue;
             mapa.computeIfAbsent(dia(g.getCreadoEn()), Corte::nuevo).gastos += g.getMonto();
         }
         for (Map.Entry<String, Long> e : mermasPorDia.entrySet()) {
@@ -428,7 +429,7 @@ public class ReporteService {
     }
 
     private long montoGastos(List<Gasto> lista) {
-        return lista.stream().mapToLong(Gasto::getMonto).sum();
+        return lista.stream().filter(g -> !g.esCompra()).mapToLong(Gasto::getMonto).sum();
     }
 
     private long suma(Map<String, Long> mapa) {

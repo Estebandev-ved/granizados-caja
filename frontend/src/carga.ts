@@ -42,6 +42,10 @@ export function guardarCarga(c: Carga | null) {
 }
 
 /** Unidades vendidas hoy de un sabor (el resumen del día las trae por nombre). */
+/** ¿Hay algo que cargarle al equipo? En un salón, donde todo son servicios, no: se esconde lo de la carga. */
+export const usaCarga = (productos: readonly { sinInventario?: boolean }[]): boolean =>
+  productos.length === 0 || productos.some(p => !p.sinInventario)
+
 export function vendidasHoy(porSabor: readonly PorSabor[], p: Pick<Producto, 'nombre'>): number {
   return porSabor.find(s => s.sabor === p.nombre)?.unidades ?? 0
 }

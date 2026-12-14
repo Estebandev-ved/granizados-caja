@@ -75,6 +75,9 @@ export function sugerirImpuesto(rubro: Rubro): Sugerencia {
     // Con licor entran impuestos propios (los de licores, que cambian por departamento): no se adivina
     return { tipo: 'NINGUNO', tarifa: 0, razon: 'Si tus bebidas llevan licor tienen impuestos propios que cambian por departamento. Confírmalo con tu contador antes de prender uno.' }
   }
+  if (rubro === 'belleza') {
+    return { tipo: 'NINGUNO', tarifa: 0, razon: 'Si tus ventas del año no pasan de 3.500 UVT normalmente no eres responsable de IVA: déjalo sin impuesto. Si sí lo eres, los servicios de belleza llevan IVA del 19 %. Confírmalo con tu contador.' }
+  }
   if (rubro === 'artesanias' || rubro === 'tienda') {
     return { tipo: 'NINGUNO', tarifa: 0, razon: 'Si tus ventas del año no pasan de 3.500 UVT normalmente no eres responsable de IVA: déjalo sin impuesto. Confírmalo con tu contador.' }
   }
