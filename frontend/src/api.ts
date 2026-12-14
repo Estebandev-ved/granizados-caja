@@ -268,6 +268,10 @@ export const api = {
   bonosEquipo: () => pedir<BonosEquipo>('GET', '/api/equipo/bonos'),
   miProyeccion: () => pedir<Proyeccion>('GET', '/api/mi-turno/proyeccion'),
   proyeccionesEquipo: () => pedir<Proyeccion[]>('GET', '/api/equipo/proyeccion'),
+  /** El logo del negocio, como data URL (null si no tiene). */
+  verLogo: () => pedir<{ imagen: string | null }>('GET', '/api/logo'),
+  guardarLogo: (imagen: string) => pedir<void>('PUT', '/api/logo', { imagen }),
+  quitarLogo: () => pedir<void>('DELETE', '/api/logo'),
   /** La foto del comprobante de una venta, como data URL ya comprimido. */
   subirComprobante: (ventaUid: string, imagen: string) => pedir<void>('POST', '/api/comprobantes', { ventaUid, imagen }),
   /** La foto como Blob (se pide con el token, así que no sirve un <img src> directo). */

@@ -322,6 +322,22 @@ class AislamientoTest extends PruebaIntegracion {
     @Autowired
     co.granizados.pos.venta.ComprobanteService comprobantes;
 
+    @Autowired
+    co.granizados.pos.ajustes.LogoService logos;
+
+    @Test
+    void elLogoEsDeCadaNegocio() {
+        como(1, () -> { logos.guardar("data:image/png;base64,AQID"); return null; });
+        assertThat(como(2, () -> logos.leer())).isNull();
+
+        como(2, () -> { logos.guardar("data:image/png;base64,BAU="); return null; });
+        assertThat(como(1, () -> logos.leer())).isEqualTo("data:image/png;base64,AQID");
+
+        como(2, () -> { logos.quitar(); return null; });
+        assertThat(como(2, () -> logos.leer())).isNull();
+        assertThat(como(1, () -> logos.leer())).isNotNull();
+    }
+
     @Test
     void laMetaDelDiaDeUnTrabajadorEsDeSuNegocio() {
         var juan = como(1, () -> equipo.crear(new co.granizados.pos.equipo.EquipoService.NuevoVendedor("Juan", "1111", 0)));

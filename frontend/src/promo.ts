@@ -29,6 +29,16 @@ export interface Promo {
    * 4 normales + 1 cremoso). Vacío = el cliente mezcla como quiera `cantidad` de esos tipos.
    */
   partes: number[]
+  /**
+   * Los productos escogidos uno por uno (sus ids). Sin esto la promo vale para todos los de `tipos`. No aplica en los
+   * combos mixtos, que se arman por tipo.
+   */
+  productos?: number[]
+}
+
+/** ¿Ese producto es de los de la promo? (sin mirar todavía si le hace descuento) */
+export function esDeLaPromo(promo: Pick<Promo, 'tipos' | 'productos'>, p: Pick<Producto, 'id' | 'tipo'>): boolean {
+  return promo.productos?.length ? promo.productos.includes(p.id) : promo.tipos.includes(p.tipo)
 }
 
 export const PROMO_INICIAL: Promo = { activa: false, cantidad: 2, precio: 10000, tipos: ['NORMAL'], soloHoy: true, dia: '', dias: [], nombre: '', partes: [] }
@@ -71,7 +81,9 @@ export function leerPromo(texto?: string | null): Promo {
       && g.partes.every(n => Number.isInteger(n) && n >= 1) ? g.partes : []
     const suma = partes.reduce((a, n) => a + n, 0)
     const mixta = suma >= 2 && suma <= 10
+    const productos = !mixta && Array.isArray(g.productos) ? [...new Set(g.productos.filter(n => Number.isInteger(n) && n > 0))] : []
     return {
+      ...(productos.length ? { productos } : {}),
       // Las promos guardadas antes de Ajustes no tenían "activa": existir ya significaba prendida
       activa: g.activa ?? true,
       cantidad: mixta ? suma : cantidad, precio, tipos,
@@ -99,7 +111,7 @@ export function serializarPromos(ps: Promo[]): string {
   return JSON.stringify(ps.slice(0, MAX_PROMOS).map(p => ({
     activa: p.activa, cantidad: p.cantidad, precio: p.precio, tipos: p.tipos, soloHoy: p.soloHoy,
     dia: p.soloHoy ? p.dia : '', dias: p.dias, ...(p.nombre ? { nombre: p.nombre } : {}),
-    ...(esMixta(p) ? { partes: p.partes } : {}),
+    ...(esMixta(p) ? { partes: p.partes } : p.productos?.length ? { productos: p.productos } : {}),
   })))
 }
 
@@ -126,12 +138,12 @@ export function promoVigente(p: Promo, hoy = diaBogota()): boolean {
 }
 
 /**
- * ¿Ese producto puede entrar en la promo? Sencilla: si el tipo está elegido y el combo de verdad sale más barato que
+ * ¿Ese producto puede entrar en la promo? Sencilla: si está entre los escogidos (o su tipo) y el combo de verdad sale más barato que
  * llevarlos sueltos. Mixta: si su tipo es parte del combo (el descuento se mira con el combo armado, `daDescuento`).
  */
 export function aplicaPromo(promo: Promo, p: Producto): boolean {
   if (esMixta(promo)) return promo.tipos.includes(p.tipo)
-  return promo.tipos.includes(p.tipo) && promo.precio < p.precio * promo.cantidad
+  return esDeLaPromo(promo, p) && promo.precio < p.precio * promo.cantidad
 }
 
 /**
@@ -188,34 +200,43 @@ export function totalMezclado(promo: Promo, lineas: LineaCombo[]): number {
 
 const ORDEN_TIPOS: Tipo[] = ['NORMAL', 'CREMOSO', 'GRANDE', 'CERVEZA']
 
-/** Un combo concreto: cuántos de cada tipo (en el orden de ORDEN_TIPOS) y lo que cuesta. */
+/**
+ * Las unidades que pueden entrar en las mismas promos y son del mismo tipo van juntas: así da igual cuántos productos
+ * distintos haya, solo importa a qué promos sirve cada uno.
+ */
+interface Clase { tipo: Tipo; promos: Set<number> }
+
+/** Un combo concreto: cuántos de cada clase y lo que cuesta. */
 interface Receta { promo: Promo; precio: number; pide: number[] }
 
-/** Cada promo como combos concretos. Una de mezcla libre con varios tipos da una receta por cada forma de repartirla. */
-function recetasDe(promo: Promo): Receta[] {
-  const idx = promo.tipos.map(t => ORDEN_TIPOS.indexOf(t)).filter(i => i >= 0)
-  if (!idx.length) return []
-  if (esMixta(promo)) {
-    const pide = [0, 0, 0, 0]
-    promo.tipos.forEach((t, i) => { pide[ORDEN_TIPOS.indexOf(t)] += promo.partes[i] })
-    return [{ promo, precio: promo.precio, pide }]
-  }
-  const out: Receta[] = []
-  const repartir = (k: number, quedan: number, pide: number[]) => {
-    if (k === idx.length - 1) {
-      const fin = [...pide]
-      fin[idx[k]] += quedan
-      out.push({ promo, precio: promo.precio, pide: fin })
-      return
+/** Cada promo como combos concretos. Una de mezcla libre da una receta por cada forma de repartirla entre las clases. */
+function recetasDe(promo: Promo, i: number, clases: readonly Clase[]): Receta[] {
+  const suyas = clases.map((_, j) => j).filter(j => clases[j].promos.has(i))
+    .sort((a, b) => promo.tipos.indexOf(clases[a].tipo) - promo.tipos.indexOf(clases[b].tipo))
+  const repartir = (idx: number[], cuantas: number, base: number[]): number[][] => {
+    const out: number[][] = []
+    const poner = (k: number, quedan: number, pide: number[]) => {
+      if (k === idx.length - 1) {
+        const fin = [...pide]
+        fin[idx[k]] += quedan
+        out.push(fin)
+        return
+      }
+      for (let n = 0; n <= quedan; n++) {
+        const sig = [...pide]
+        sig[idx[k]] += n
+        poner(k + 1, quedan - n, sig)
+      }
     }
-    for (let n = 0; n <= quedan; n++) {
-      const sig = [...pide]
-      sig[idx[k]] += n
-      repartir(k + 1, quedan - n, sig)
-    }
+    if (idx.length) poner(0, cuantas, base)
+    return out
   }
-  repartir(0, promo.cantidad, [0, 0, 0, 0])
-  return out
+  const nada = clases.map(() => 0)
+  // Mixta: cuántos de cada tipo, repartidos entre las clases de ese tipo
+  const combos = esMixta(promo)
+    ? promo.tipos.reduce((lista, t, k) => lista.flatMap(c => repartir(suyas.filter(j => clases[j].tipo === t), promo.partes[k], c)), [nada])
+    : repartir(suyas, promo.cantidad, nada)
+  return combos.map(pide => ({ promo, precio: promo.precio, pide }))
 }
 
 /** Lo que salió de armar los combos. */
@@ -237,21 +258,26 @@ interface Plan {
 function planear(promos: readonly Promo[], lineas: LineaCombo[]): Plan {
   const normal = lineas.reduce((a, l) => a + l.p.precio * l.cantidad, 0)
   const sinCombo: Plan = { total: normal, enCombo: lineas.map(() => 0), combos: 0, usadas: [] }
-  // Las unidades de cada tipo que alguna promo acepta, de la más cara a la más barata (las caras van primero a los combos)
-  const unidades: { linea: number; precio: number }[][] = ORDEN_TIPOS.map(() => [])
+  // Las unidades que alguna promo acepta, por clase y de la más cara a la más barata (las caras van primero a los combos)
+  const porClase = new Map<string, { clase: Clase; u: { linea: number; precio: number }[] }>()
   lineas.forEach((l, i) => {
-    const t = ORDEN_TIPOS.indexOf(l.p.tipo)
-    if (t < 0 || !promos.some(pr => aplicaPromo(pr, l.p))) return
-    for (let k = 0; k < l.cantidad; k++) unidades[t].push({ linea: i, precio: l.p.precio })
+    if (!ORDEN_TIPOS.includes(l.p.tipo) || !promos.some(pr => aplicaPromo(pr, l.p))) return
+    const suyas = promos.map((_, j) => j).filter(j => esDeLaPromo(promos[j], l.p))
+    const clave = ORDEN_TIPOS.indexOf(l.p.tipo) + ':' + suyas.join(',')
+    const c = porClase.get(clave) ?? { clase: { tipo: l.p.tipo, promos: new Set(suyas) }, u: [] }
+    for (let k = 0; k < l.cantidad; k++) c.u.push({ linea: i, precio: l.p.precio })
+    porClase.set(clave, c)
   })
-  unidades.forEach(u => u.sort((a, b) => b.precio - a.precio))
-  // Lo que cuestan las `n` más baratas de cada tipo (las que se quedan por fuera de los combos)
+  const grupos = [...porClase].sort(([a], [b]) => a.localeCompare(b)).map(([, c]) => c)
+  const clases = grupos.map(g => g.clase)
+  const unidades = grupos.map(g => g.u.sort((a, b) => b.precio - a.precio))
+  // Lo que cuestan las `n` más baratas de cada clase (las que se quedan por fuera de los combos)
   const baratas = unidades.map(u => {
     const suma = [0]
     for (let k = u.length - 1; k >= 0; k--) suma.push(suma[suma.length - 1] + u[k].precio)
     return suma
   })
-  const recetas = promos.flatMap(recetasDe).filter(r => r.pide.some(n => n > 0))
+  const recetas = promos.flatMap((pr, i) => recetasDe(pr, i, clases)).filter(r => r.pide.some(n => n > 0))
   if (!recetas.length) return sinCombo
 
   type Mejor = { costo: number; veces: number[] }
@@ -276,7 +302,7 @@ function planear(promos: readonly Promo[], lineas: LineaCombo[]): Plan {
   }
 
   const { veces } = mejor(0, unidades.map(u => u.length))
-  const usados = [0, 0, 0, 0]
+  const usados = unidades.map(() => 0)
   let combos = 0
   const porPromo = new Map<Promo, number>()
   veces.forEach((k, r) => {
@@ -414,7 +440,7 @@ export const MARGEN_JUSTO = 15
  * armado con los granizados que más te cuestan. Al trabajador se le cuenta su tarifa en promo (o la normal).
  */
 export function rentabilidad(promo: Promo, productos: readonly Producto[], tarifas: TarifasEquipo, costoEmpaque = 0): Rentabilidad {
-  const delTipo = productos.filter(p => p.activo && promo.tipos.includes(p.tipo))
+  const delTipo = productos.filter(p => p.activo && esDeLaPromo(promo, p))
   const mixta = esMixta(promo)
   const sirve = !mixta || daDescuento(promo, delTipo)
   const aplica = sirve ? delTipo.filter(p => aplicaPromo(promo, p)) : []

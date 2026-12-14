@@ -5,7 +5,7 @@ import {
   leerPromos, MAX_NOMBRE_PROMO, MAX_PROMOS, nombrePromo, PROMO_INICIAL, promoVigente, rentabilidad, serializarPromos,
   textoDias, type Promo, type Rentabilidad, type TarifasEquipo,
 } from '../promo'
-import { etiquetaTipo, tiposVisibles, usePalabras, usePerfil } from '../perfil'
+import { deCaja, etiquetaTipo, palabraItem, tiposVisibles, usePalabras, usePerfil, type Perfil } from '../perfil'
 import type { Param, Producto, Tipo } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Icono } from './Icono'
@@ -23,6 +23,18 @@ export function tarifasDe(params: readonly Param[]): TarifasEquipo {
 
 function cuandoCorre(p: Promo): string {
   return p.dias.length ? 'los ' + textoDias(p.dias) : p.soloHoy ? 'solo hoy' : 'todos los días'
+}
+
+/** A quién le aplica, en palabras: los productos escogidos, los tipos o todos. */
+function aCuales(p: Promo, productos: readonly Producto[], perfil: Perfil): string {
+  if (p.productos?.length) {
+    const nombres = productos.filter(x => p.productos!.includes(x.id)).map(x => x.nombre)
+    if (!nombres.length) return 'los que escogiste ya no están'
+    return nombres.length > 3 ? nombres.slice(0, 2).join(', ') + ' y ' + (nombres.length - 2) + ' más' : nombres.join(', ')
+  }
+  // Sin tamaños («Normal» no le dice nada a una cafetería o a un salón) se dice que vale para todos
+  if (tiposVisibles(perfil, productos).filter(t => t !== 'CERVEZA').length < 2) return 'todos los ' + palabraItem(perfil, true)
+  return p.tipos.map(t => etiquetaTipo(perfil, t).toLowerCase()).join(', ')
 }
 
 const VEREDICTO: Record<Rentabilidad['veredicto'], { texto: string; clase: string }> = {
@@ -47,7 +59,9 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
 }) {
   const perfil = usePerfil()
   const promos = leerPromos(valor)
-  const tarifas = tarifasDe(params)
+  // Sin equipo, o con cajeros, nadie gana por venta: la cuenta no le resta nada a nadie
+  const sinComision = !perfil.equipo || deCaja(perfil)
+  const tarifas: TarifasEquipo = sinComision ? { NORMAL: 0, CREMOSO: 0, GRANDE: 0, CERVEZA: 0, PROMO: 0 } : tarifasDe(params)
   const costoEmpaque = aEntero(params.find(p => p.clave === 'COSTO_EMPAQUE')?.valor ?? '')
   // null = cerrado; -1 = una nueva; si no, la posición de la que se edita
   const [editando, setEditando] = useState<number | null>(null)
@@ -76,7 +90,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
                 <b>{nombrePromo(p, pesos)}</b>
                 <div className="sabor-pie">
                   <span className="mut">
-                    {p.tipos.map(t => etiquetaTipo(perfil, t).toLowerCase()).join(', ')} · {cuandoCorre(p)}
+                    {aCuales(p, productos, perfil)} · {cuandoCorre(p)}
                   </span>
                 </div>
                 <span className={'eq-tag ' + VEREDICTO[r.veredicto].clase}>{VEREDICTO[r.veredicto].texto}</span>
@@ -127,6 +141,14 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
   const [cantidad, setCantidad] = useState(String(inicial.cantidad))
   const [precio, setPrecio] = useState(String(inicial.precio))
   const [tipos, setTipos] = useState<Tipo[]>(inicial.tipos)
+  // Escogidos uno por uno (cada negocio con sus productos) en vez de «todos los de ese tipo»
+  const [escoger, setEscoger] = useState(!!inicial.productos?.length)
+  const [elegidos, setElegidos] = useState<number[]>(inicial.productos ?? [])
+  const enVenta = productos.filter(p => p.activo && p.tipo !== 'CERVEZA')
+  const marcados = enVenta.filter(p => elegidos.includes(p.id))
+  const conCategorias = enVenta.some(p => p.categoria)
+  const grupos = [...new Set(enVenta.map(p => (conCategorias ? p.categoria || 'Otros' : '')))]
+    .map(titulo => ({ titulo, items: enVenta.filter(p => !conCategorias || (p.categoria || 'Otros') === titulo) }))
   // Combo mixto (ej. 1 cremoso + 1 normal): cuántos de cada tipo. Sin esto el cliente mezcla como quiera.
   const [fijo, setFijo] = useState(inicial.partes.length > 0)
   const [partes, setPartes] = useState<Partial<Record<Tipo, string>>>(
@@ -135,18 +157,23 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
   const [dias, setDias] = useState<number[]>(inicial.dias.length ? inicial.dias : [3])
   const [quitando, setQuitando] = useState(false)
 
-  const mixta = fijo && tipos.length > 1
+  const mixta = !escoger && fijo && tipos.length > 1
   const cuantosDe = tipos.map(t => Number(partes[t] ?? '1'))
   const n = mixta ? cuantosDe.reduce((a, x) => a + x, 0) : Number(cantidad)
   const valor = Number(precio)
-  const valido = Number.isInteger(n) && n >= 2 && n <= 10 && valor > 0 && tipos.length > 0 && (duracion !== 'dias' || dias.length > 0)
+  const valido = Number.isInteger(n) && n >= 2 && n <= 10 && valor > 0 && (escoger ? marcados.length > 0 : tipos.length > 0) && (duracion !== 'dias' || dias.length > 0)
     && (!mixta || cuantosDe.every(x => Number.isInteger(x) && x >= 1))
 
   const alternar = (t: Tipo) => setTipos(ts => (ts.includes(t) ? ts.filter(x => x !== t) : [...ts, t]))
+  const alternarProducto = (id: number) => setElegidos(es => (es.includes(id) ? es.filter(x => x !== id) : [...es, id]))
+  const alternarGrupo = (ids: number[]) => setElegidos(es => (ids.every(i => es.includes(i))
+    ? es.filter(x => !ids.includes(x)) : [...new Set([...es, ...ids])]))
   const alternarDia = (d: number) => setDias(ds => (ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d]))
 
   const armar = (): Promo => ({
-    activa, cantidad: n, precio: Math.round(valor), tipos, nombre: nombre.trim().slice(0, MAX_NOMBRE_PROMO),
+    activa, cantidad: n, precio: Math.round(valor), nombre: nombre.trim().slice(0, MAX_NOMBRE_PROMO),
+    tipos: escoger ? [...new Set(marcados.map(p => p.tipo))] : tipos,
+    ...(escoger ? { productos: marcados.map(p => p.id) } : {}),
     partes: mixta ? cuantosDe : [],
     // Si ya estaba corriendo hoy conserva su día; si la prendes ahora, empieza hoy
     dia: activa && promoVigente(inicial) ? inicial.dia : diaBogota(),
@@ -188,17 +215,44 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
         <small>{valido ? 'En Vender sale: ' + nombrePromo({ cantidad: n, precio: valor, nombre: nombre.trim(), partes: mixta ? cuantosDe : [], tipos }, pesos) : pal('Revisa los datos (de 2 a 10 granizados)')}</small>
       </div>
 
-      {/* Sin tamaños (crochet, tienda…) la promo vale para todos los productos y no se pregunta */}
-      <div className="campo" hidden={opciones.length < 2 && tipos.length < 2}>
+      <div className="campo">
         <label>A cuáles aplica</label>
         <div className="chips izq">
-          {opciones.map(t => (
-            <button type="button" key={t} className={tipos.includes(t) ? 'on' : ''} onClick={() => alternar(t)}>
-              {etiquetaTipo(perfil, t)}
-            </button>
-          ))}
+          <button type="button" className={!escoger ? 'on' : ''} onClick={() => setEscoger(false)}>{opciones.length < 2 ? 'Todos' : 'Por tipo'}</button>
+          <button type="button" className={escoger ? 'on' : ''} onClick={() => setEscoger(true)}>Escoger {palabraItem(perfil, true)}</button>
         </div>
-        {tipos.length > 1 && (
+        {escoger && (
+          <>
+            {grupos.map(g => (
+              <div key={g.titulo || 'todos'} className="promo-grupo">
+                {g.titulo && (
+                  <button type="button" className="link" onClick={() => alternarGrupo(g.items.map(p => p.id))}>
+                    {g.items.every(p => elegidos.includes(p.id)) ? 'Quitar' : 'Marcar'} todo {g.titulo}
+                  </button>
+                )}
+                <div className="chips izq">
+                  {g.items.map(p => (
+                    <button type="button" key={p.id} className={elegidos.includes(p.id) ? 'on' : ''} aria-pressed={elegidos.includes(p.id)} onClick={() => alternarProducto(p.id)}>
+                      {p.nombre} · {pesos(p.precio)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <small>{marcados.length ? 'El cliente puede mezclar los ' + marcados.length + ' que marcaste.' : 'Marca al menos uno.'}</small>
+          </>
+        )}
+        {/* Sin tamaños (café, salón, tienda…) no hay tipos que preguntar */}
+        {!escoger && (opciones.length > 1 || tipos.length > 1) && (
+          <div className="chips izq" style={{ marginTop: 10 }}>
+            {opciones.map(t => (
+              <button type="button" key={t} className={tipos.includes(t) ? 'on' : ''} onClick={() => alternar(t)}>
+                {etiquetaTipo(perfil, t)}
+              </button>
+            ))}
+          </div>
+        )}
+        {!escoger && tipos.length > 1 && (
           <>
             <div className="chips izq" style={{ marginTop: 10 }}>
               <button type="button" className={!fijo ? 'on' : ''} onClick={() => setFijo(false)}>Como quieran</button>
@@ -219,7 +273,7 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
         )}
       </div>
 
-      {valido && <Calculo r={rentabilidad(armar(), productos, tarifas, costoEmpaque)} cantidad={n} />}
+      {valido && <Calculo r={rentabilidad(armar(), productos, tarifas, costoEmpaque)} cantidad={n} sinComision={!perfil.equipo || deCaja(perfil)} />}
 
       <div className="campo">
         <label>Cuándo corre</label>
@@ -252,7 +306,7 @@ function FormPromo({ inicial, nueva, productos, tarifas, costoEmpaque, onGuardar
 }
 
 /** Las cuentas de un combo: lo que cobras, lo que te cuesta, lo del trabajador y lo que te queda, con un veredicto claro. */
-function Calculo({ r, cantidad }: { r: Rentabilidad; cantidad: number }) {
+function Calculo({ r, cantidad, sinComision }: { r: Rentabilidad; cantidad: number; sinComision: boolean }) {
   const pal = usePalabras()
   if (!r.aplica.length) {
     return (
@@ -275,13 +329,17 @@ function Calculo({ r, cantidad }: { r: Rentabilidad; cantidad: number }) {
         <>
           <div className="row"><span>Cobras por combo</span><b>{pesos(r.cobras)}</b></div>
           <div className="row"><span>Te cuesta el producto</span><b>−{pesos(r.producto)}</b></div>
-          <div className="row"><span>Le pagas al trabajador</span><b>{r.trabajador > 0 ? '−' + pesos(r.trabajador) : r.hayTarifas ? '$0' : 'su %'}</b></div>
-          <div className="row"><span><b>Te queda si lo vende él</b></span><b>{pesos(r.quedaConTrabajador)} ({r.pct}%)</b></div>
-          <div className="row"><span>Te queda si lo vendes tú</span><b>{pesos(r.quedaTu)}</b></div>
+          {sinComision
+            ? <div className="row"><span><b>Te queda</b></span><b>{pesos(r.quedaTu)} ({r.pct}%)</b></div>
+            : <>
+                <div className="row"><span>Le pagas al trabajador</span><b>{r.trabajador > 0 ? '−' + pesos(r.trabajador) : r.hayTarifas ? '$0' : 'su %'}</b></div>
+                <div className="row"><span><b>Te queda si lo vende él</b></span><b>{pesos(r.quedaConTrabajador)} ({r.pct}%)</b></div>
+                <div className="row"><span>Te queda si lo vendes tú</span><b>{pesos(r.quedaTu)}</b></div>
+              </>}
           <p className="mut">
-            Sueltos, esos {cantidad} te dejarían {pesos(r.sueltos)} con trabajador.
-            {r.veredicto !== 'bien' && r.sugerido > r.cobras && <> Para que te quede al menos el 20 %, cóbralo a <b>{pesos(r.sugerido)}</b> o baja lo que le pagas en promo.</>}
-            {!r.hayTarifas && ' Le pagas a tu equipo un porcentaje: eso no está restado acá.'}
+            Sueltos, esos {cantidad} te dejarían {pesos(r.sueltos)}{sinComision ? '' : ' con trabajador'}.
+            {r.veredicto !== 'bien' && r.sugerido > r.cobras && <> Para que te quede al menos el 20 %, cóbralo a <b>{pesos(r.sugerido)}</b>{sinComision ? '' : ' o baja lo que le pagas en promo'}.</>}
+            {!sinComision && !r.hayTarifas && ' Le pagas a tu equipo un porcentaje: eso no está restado acá.'}
           </p>
         </>
       )}

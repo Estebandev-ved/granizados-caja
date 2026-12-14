@@ -40,12 +40,16 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-14 · logo, más colores y promos por producto
+- Logo del emprendimiento (V51, tabla nueva), 12 colores, promos escogiendo productos, y en negocios de local no sale la alerta.
+- Probado en H2 en memoria como dueño y como cajero de cafetería. La base local no se tocó.
+
 ### 2026-12-14 (salones de uñas y sacar costos)
 - **Rubro «Uñas y belleza»** (servicios): sin stock, sin carga, sin pedido ni consumos; el equipo gana porcentaje, sin reto ni bonos automáticos, y sus términos no hablan de mercancía.
 - **«Compra de materiales»**: gasto que sale de Mi plata sin bajar la ganancia (ya se descuenta con el costo de cada venta).
 - **Sacar mis costos**: encuesta guiada (¿sabes sacarlos? → lección → materiales, tiempo, gastos del mes → resultado y precio mínimo). Sale tras la bienvenida, en Primeros pasos, Ajustes y el producto.
 - **Arreglado:** la bienvenida con las preguntas no le salía a quien entraba con PIN o con cuenta (usaba la misma marca que el recorrido de la entrada).
-- Probado como salón en base de memoria a 375×812; backend 333 y vitest 205 en verde. Sin migraciones nuevas. **Sin publicar.**
+- Probado como salón en base de memoria a 375×812; backend 333 y vitest 205 en verde. Sin migraciones nuevas. Publicado el mismo día.
 
 ### 2026-12-13 (lo esencial para la cafetería)
 - **Productos que se preparan al momento** (`producto.sin_inventario`, V50): no se cuentan, no salen «Agotado», no avisan stock bajo ni entran al pedido ni a la carga. Casilla en el producto y en la bienvenida (café y comida ya vienen marcados).

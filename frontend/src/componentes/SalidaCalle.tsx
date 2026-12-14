@@ -3,6 +3,7 @@ import { api } from '../api'
 import { EMOJI_VEREDICTO, duracion, pasajeADevolver, resumirSalida, TEXTO_VEREDICTO, ubicacion, type ResumenSalida, type SalidaAbierta } from '../calle'
 import { nuevoUid } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
+import { usePerfil } from '../perfil'
 import type { CalleConfig, LugarSimple, TipoAlerta } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Sheet } from './Sheet'
@@ -25,6 +26,7 @@ interface Props {
  */
 export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTerminar }: Props) {
   const plan = !!calle?.activo
+  const enLocal = usePerfil().calle === false
   const [empezando, setEmpezando] = useState(false)
   const [terminando, setTerminando] = useState(false)
   const [alertando, setAlertando] = useState(false)
@@ -36,8 +38,9 @@ export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTe
     return () => window.clearInterval(r)
   }, [salida])
 
-  // El botón de alerta: siempre para un trabajador, y para el dueño solo mientras tenga el plan prendido (para probarlo)
-  const conAlerta = trabajador || plan
+  // El botón de alerta: para el trabajador de un negocio que puede salir a la calle, y para el dueño solo mientras tenga
+  // el plan prendido (para probarlo). En un local fijo (café, salón) no sale.
+  const conAlerta = (trabajador && !enLocal) || plan
   if (!plan && !conAlerta && !salida) return null
 
   const unidades = salida?.ventas.reduce((a, v) => a + v.cantidad, 0) ?? 0

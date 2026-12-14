@@ -121,6 +121,12 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
     setArmando(false)
   }
 
+  // Una promo de productos escogidos dice en cuáles, para que no haya que adivinar
+  const enCuales = (pr: Promo) => {
+    const nombres = productos.filter(p => pr.productos?.includes(p.id)).map(p => p.nombre)
+    return !nombres.length ? '' : ' en ' + (nombres.length > 3 ? nombres.slice(0, 2).join(', ') + ' y ' + (nombres.length - 2) + ' más' : nombres.join(', '))
+  }
+
   return (
     <section>
       {promos.length > 0 && (
@@ -129,7 +135,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
           {promos.length > 2 && !verPromos
             ? <button type="button" className="link" onClick={() => setVerPromos(true)}><b>🔥 {promos.length} promos prendidas</b> · ver cuáles</button>
             : <span onClick={() => setVerPromos(false)}>
-                {promos.map((pr, i) => <span key={i}>{i > 0 && ' · '}<b>{nombrePromo(pr, pesos)}</b></span>)}
+                {promos.map((pr, i) => <span key={i}>{i > 0 && ' · '}<b>{nombrePromo(pr, pesos)}</b>{enCuales(pr)}</span>)}
                 {' '}· promo{promos.length > 1 ? 's' : ''} prendida{promos.length > 1 ? 's' : ''}
               </span>}
           {tarifas && tarifas.porcentaje === null && tarifas.promo > 0 && <> · en promo ganas {pesos(tarifas.promo)} c/u</>}

@@ -16,11 +16,12 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
+import { Monograma } from '../componentes/Monograma'
 import { Costos } from '../componentes/Costos'
 import { categoriasExistentes } from '../categorias'
 import { ImpuestosAjustes } from '../componentes/ImpuestosAjustes'
 import { TARIFAS_COMUNES, impuestoIncluido, leerImpuesto, nombreImpuesto, type ConfigImpuesto } from '../impuestos'
-import { deCaja, deServicios, RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, iniciales, tiposVisibles, type Perfil } from '../perfil'
+import { deCaja, deServicios, RUBROS, conPalabra, etiquetaTipo, nombreProveedor, palabra, usePalabras, usePerfil, palabraItem, textoPerfil, leerPerfil, conNombreDeCuenta, tiposVisibles, type Perfil } from '../perfil'
 import { leerPromos, nombrePromo, promoVigente } from '../promo'
 import type { DatosProducto, Param, Producto, Tipo } from '../tipos'
 
@@ -225,7 +226,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
     cuerpo = (
       <>
         <div className="aj-negocio">
-          <span className="monograma grande" aria-hidden="true">{iniciales(perfilActual.nombre || 'Mi negocio')}</span>
+          <Monograma perfil={perfilActual} grande />
           <div className="aj-negocio-texto">
             <h1>{perfilActual.nombre || 'Mi negocio'}</h1>
             <p>{RUBROS[perfilActual.rubro].titulo}{perfilActual.equipo ? ' · con equipo' : ' · yo solo'}</p>

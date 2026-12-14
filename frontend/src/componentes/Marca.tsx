@@ -1,14 +1,16 @@
-import { iniciales, usePerfil } from '../perfil'
+import { usePerfil } from '../perfil'
 import { LogoNoma } from './LogoNoma'
+import { Monograma } from './Monograma'
 
 /** Logo y nombre de la plataforma. */
 export function Marca({ compacta = false }: { compacta?: boolean }) {
-  const { nombre } = usePerfil()
-  // Con nombre propio, el negocio es el protagonista: monograma y nombre. Sin él, la marca de la plataforma.
+  const perfil = usePerfil()
+  const { nombre } = perfil
+  // Con nombre propio, el negocio es el protagonista: su logo (o monograma) y nombre. Sin él, la marca de la plataforma.
   if (nombre) {
     return (
       <div className={'marca' + (compacta ? ' compacta' : '')}>
-        <span className="monograma" aria-hidden="true">{iniciales(nombre)}</span>
+        <Monograma perfil={perfil} />
         <div><b className="marca-negocio">{nombre}</b></div>
       </div>
     )

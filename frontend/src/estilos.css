@@ -9,6 +9,8 @@
   --bg: #ffffff; --bg-0: rgba(255, 255, 255, 0); --card: #ffffff; --card2: #f8f8f8; --line: #e4e4e4; --txt: #1a1a1a; --mut: #666666;
   --primario: #e53935; --primario-fuerte: #c62828; --primario-txt: #c62828; --primario-bg: #fdecea; --primario-bg2: #f9d3cf;
   --suave-txt: #8e1b1b; --acento: #c62828;
+  /* Los logos suelen venir pensados para fondo blanco, también con el celular en oscuro */
+  --logo-fondo: #ffffff;
   --nequi: #e0218a; --nequi-bg: #fce4f1; --nequi-txt: #b0126b;
   --cash: #2e7d32; --cash-fuerte: #2e7d32; --ok: #2e7d32; --ok-bg: #e3f2e5; --ok-txt: #1b5e20; --ok-line: #a5d6a7;
   --warn: #f9a825; --warn-bg: #fff4d6; --warn-txt: #8a5a00;
@@ -41,6 +43,12 @@
 :root[data-color="azul"] { --marca: #1565c0; --marca-fuerte: #0d47a1; --marca-clara: #64b5f6 }
 :root[data-color="morado"] { --marca: #6a3ab2; --marca-fuerte: #4f2a8a; --marca-clara: #b39ddb }
 :root[data-color="rosado"] { --marca: #c2185b; --marca-fuerte: #ad1457; --marca-clara: #f48fb1 }
+:root[data-color="lila"] { --marca: #8e24aa; --marca-fuerte: #6a1b9a; --marca-clara: #ce93d8 }
+:root[data-color="vino"] { --marca: #880e4f; --marca-fuerte: #6a0a3d; --marca-clara: #f06292 }
+:root[data-color="turquesa"] { --marca: #00796b; --marca-fuerte: #00564b; --marca-clara: #4db6ac }
+:root[data-color="cafe"] { --marca: #6d4c41; --marca-fuerte: #4e342e; --marca-clara: #c8ada3 }
+:root[data-color="dorado"] { --marca: #8d6708; --marca-fuerte: #6e5005; --marca-clara: #e2bd55 }
+:root[data-color="grafito"] { --marca: #455a64; --marca-fuerte: #2f3f47; --marca-clara: #b0bec5 }
 :root[data-color] {
   --primario: var(--marca); --primario-fuerte: var(--marca-fuerte); --primario-txt: var(--marca-fuerte); --acento: var(--marca-fuerte);
   --suave-txt: var(--marca-fuerte); --primario-bg: color-mix(in srgb, var(--marca) 12%, transparent);
@@ -890,6 +898,9 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 /* ───────── Negocio propio: marca, ayuda, primeros pasos ───────── */
 .monograma { flex: 0 0 auto; width: 28px; height: 28px; border-radius: var(--r-md); background: var(--primario); color: #fff;
   display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-head); font-weight: 800; font-size: 12px; letter-spacing: .02em }
+img.monograma.con-logo { object-fit: contain; background: var(--logo-fondo); border: 1px solid var(--line); padding: 1px }
+.logo-fila { display: flex; align-items: center; gap: 16px; margin-bottom: 4px }
+.logo-fila .link { display: inline-flex; align-items: center; margin: 0; padding: 8px 0 }
 .marca .marca-negocio { font-size: 14px; letter-spacing: 0; text-transform: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .marca-fila { display: flex; align-items: center; gap: 8px }
 .ayuda-boton { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--card2); color: var(--mut);
@@ -1350,3 +1361,7 @@ nav button.on svg { animation: salto .35s var(--ease-resorte) }
 .costo-cuenta div:first-child { border-top: 0 }
 .costo-cuenta .fuerte { font-size: 16px; font-weight: 700 }
 .bienvenida p.costo-nota { font-size: 13px; text-align: left }
+
+/* Productos de una promo, agrupados por categoría */
+.promo-grupo { margin-top: 10px }
+.promo-grupo .link { margin: 0 0 6px; padding: 4px 0 }

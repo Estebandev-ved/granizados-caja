@@ -1,15 +1,40 @@
 import { useState } from 'react'
 import { MAX_ETIQUETA, MAX_PROVEEDOR, RUBROS, TIPOS, textoPerfil, tiposDelNegocio, type Perfil, type Rubro } from '../perfil'
 import type { Tipo } from '../tipos'
-import { sesion } from '../api'
+import { api, sesion } from '../api'
+import { recordarLogo } from '../logo'
+import { LogoAjustes, type LogoElegido } from './LogoAjustes'
 import { SelectorColor } from './SelectorColor'
 
 /** Editar el perfil del negocio desde Ajustes: nombre, rubro y qué funciones usa. */
 export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar: (p: Perfil) => Promise<void> }) {
   const [p, setP] = useState<Perfil>(actual)
   const [guardando, setGuardando] = useState(false)
+  const [logo, setLogo] = useState<LogoElegido>(undefined)
+  const [errorLogo, setErrorLogo] = useState('')
+  // Primero sube el logo: si no hay señal no se guarda el perfil apuntando a un logo que no llegó
+  const guardar = async () => {
+    setGuardando(true)
+    setErrorLogo('')
+    try {
+      let nuevo = p
+      if (typeof logo === 'string') {
+        await api.guardarLogo(logo)
+        nuevo = { ...p, logo: Date.now() }
+        recordarLogo(nuevo.logo!, logo)
+      } else if (logo === null) {
+        await api.quitarLogo()
+        nuevo = { ...p, logo: undefined }
+      }
+      await onGuardar(nuevo)
+    } catch (e) {
+      setErrorLogo('No se pudo guardar el logo: ' + (e instanceof Error ? e.message : 'revisa la señal'))
+    } finally {
+      setGuardando(false)
+    }
+  }
   const nombreDeCuenta = sesion.nombreNegocio
-  const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 400
+  const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 500
   const ponerEtiqueta = (t: Tipo, texto: string) => setP({ ...p, etiquetas: { ...p.etiquetas, [t]: texto } })
 
   return (
@@ -26,6 +51,7 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
           <button key={r} className={p.rubro === r ? 'on' : ''} onClick={() => setP({ ...p, rubro: r })}>{RUBROS[r].titulo}</button>
         ))}
       </div>
+      <LogoAjustes perfil={p} elegido={logo} onElegir={setLogo} />
       <span className="campo-etiqueta">Color de tu caja</span>
       <SelectorColor actual={p.color} onElegir={color => setP({ ...p, color })} />
       {/* Los rubros sin tamaños (crochet, tienda…) se organizan con categorías */}
@@ -66,8 +92,8 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
         <span><b>Fío a mis clientes</b><small>Muestra «Me deben» y el botón Fiado</small></span>
         <button role="switch" aria-checked={p.fiados} aria-label="Fío a mis clientes" className={'interruptor' + (p.fiados ? ' on' : '')} onClick={() => setP({ ...p, fiados: !p.fiados })}><i /></button>
       </div>
-      <button className="big primario" disabled={!valido || guardando}
-        onClick={async () => { setGuardando(true); try { await onGuardar(p) } finally { setGuardando(false) } }}>
+      {errorLogo && <p className="campo-nota">{errorLogo}</p>}
+      <button className="big primario" disabled={!valido || guardando} onClick={() => void guardar()}>
         {guardando ? 'Guardando…' : 'Guardar'}
       </button>
     </>

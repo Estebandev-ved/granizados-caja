@@ -246,3 +246,35 @@ describe('carta de Dopamina: las 5 promos prendidas todos los días', () => {
     expect(serializarPromos(carta).length).toBeLessThan(2000)
   })
 })
+
+describe('promo de productos escogidos', () => {
+  const uno = (id: number, precio: number): Producto => ({ ...prod('NORMAL', precio), id, sabor: 'P' + id, nombre: 'P' + id })
+  const cafe = uno(1, 4000)
+  const pan = uno(2, 3000)
+  const jugo = uno(3, 6000)
+  const dosCafes: Promo = { ...PROMO_INICIAL, activa: true, cantidad: 2, precio: 7000, productos: [1] }
+
+  it('solo les aplica a los escogidos, así sean del mismo tipo', () => {
+    expect(aplicaPromo(dosCafes, cafe)).toBe(true)
+    expect(aplicaPromo(dosCafes, jugo)).toBe(false)
+    expect(totalConPromos([dosCafes], [{ p: cafe, cantidad: 2 }])).toBe(7000)
+    // Un café y un jugo no arman el combo de cafés
+    expect(totalConPromos([dosCafes], [{ p: cafe, cantidad: 1 }, { p: jugo, cantidad: 1 }])).toBe(10000)
+  })
+
+  it('con dos promos, cada producto va en la suya', () => {
+    const dosPanes: Promo = { ...dosCafes, precio: 5000, productos: [2] }
+    const lineas = [{ p: cafe, cantidad: 2 }, { p: pan, cantidad: 2 }, { p: jugo, cantidad: 1 }]
+    expect(totalConPromos([dosCafes, dosPanes], lineas)).toBe(7000 + 5000 + 6000)
+    const [c, p, j] = cobrarLineas(lineas, 'EFECTIVO', [dosCafes, dosPanes]).map(l => l.total)
+    expect([c! + p!, j]).toEqual([12000, undefined]) // lo de los combos se reparte entre los que entraron
+  })
+
+  it('se lee y se guarda con sus productos, y un combo por tipo no los lleva', () => {
+    expect(leerPromos(serializarPromos([dosCafes]))[0].productos).toEqual([1])
+    expect(leerPromos(serializarPromos([dosPorDiez]))[0].productos).toBeUndefined()
+    expect(leerPromo('{"productos":[2,2,"x",-1],"tipos":["NORMAL"]}').productos).toEqual([2])
+    const mixta: Promo = { ...dosCafes, tipos: ['NORMAL', 'CREMOSO'], partes: [1, 1] }
+    expect(leerPromos(serializarPromos([mixta]))[0].productos).toBeUndefined()
+  })
+})

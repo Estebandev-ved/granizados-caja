@@ -12,6 +12,12 @@ export const COLORES = [
   { id: 'azul', nombre: 'Azul', muestra: '#1565c0' },
   { id: 'morado', nombre: 'Morado', muestra: '#6a3ab2' },
   { id: 'rosado', nombre: 'Rosado', muestra: '#c2185b' },
+  { id: 'lila', nombre: 'Lila', muestra: '#8e24aa' },
+  { id: 'vino', nombre: 'Vino', muestra: '#880e4f' },
+  { id: 'turquesa', nombre: 'Turquesa', muestra: '#00796b' },
+  { id: 'cafe', nombre: 'Café', muestra: '#6d4c41' },
+  { id: 'dorado', nombre: 'Dorado', muestra: '#8d6708' },
+  { id: 'grafito', nombre: 'Grafito', muestra: '#455a64' },
 ] as const
 export type ColorId = (typeof COLORES)[number]['id']
 
@@ -20,6 +26,8 @@ export interface Perfil {
   rubro: Rubro
   /** Color de la app para este negocio. Sin valor = rojo, el de siempre. */
   color?: ColorId
+  /** Número que cambia cada vez que se pone un logo nuevo; sin valor no hay logo (la imagen se pide aparte). */
+  logo?: number
   /** Se usan en pantalla: si no trabaja con equipo no ve Equipo; si no fía no ve Fiados. */
   equipo: boolean
   fiados: boolean
@@ -143,6 +151,7 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
       equipo: j.equipo !== false,
       fiados: j.fiados !== false,
       color: COLORES.find(c => c.id === j.color && c.id !== 'rojo')?.id,
+      ...(typeof j.logo === 'number' && j.logo > 0 ? { logo: j.logo } : {}),
       ...(j.calle === false ? { calle: false } : {}),
       ...(j.comision === false ? { comision: false } : {}),
       ...(etiquetas ? { etiquetas } : {}),
@@ -189,6 +198,7 @@ export function textoPerfil(p: Perfil): string {
   return JSON.stringify({
     nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados,
     color: p.color === 'rojo' ? undefined : p.color,
+    ...(p.logo ? { logo: p.logo } : {}),
     ...(p.calle === false ? { calle: false } : {}),
     ...(p.comision === false ? { comision: false } : {}),
     ...(etiquetas ? { etiquetas } : {}),
