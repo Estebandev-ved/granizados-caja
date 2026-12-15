@@ -1365,3 +1365,28 @@ img.monograma.con-logo { object-fit: contain; background: var(--logo-fondo); bor
 /* Productos de una promo, agrupados por categoría */
 .promo-grupo { margin-top: 10px }
 .promo-grupo .link { margin: 0 0 6px; padding: 4px 0 }
+
+/* Producto estrella (Hoy) */
+.estrella { display: flex; flex-direction: column; gap: 2px; padding: 12px; margin: 10px 0; border-radius: var(--r-lg); background: var(--primario-bg) }
+.estrella b { font-family: var(--font-head); font-size: 22px; line-height: 1.2; overflow-wrap: anywhere }
+.estrella span { color: var(--mut); font-size: 14px }
+.estrella-barra { height: 6px; margin: 4px 0; border-radius: var(--r-full); background: var(--line); overflow: hidden }
+.estrella-barra span { display: block; height: 100%; background: var(--primario) }
+/* Vueltas */
+.vueltas-fila { display: flex; align-items: center; gap: 12px }
+.vueltas-fila input { width: 130px; flex: 0 0 auto; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card2) }
+.vueltas-fila output b { font-size: 22px; font-family: var(--font-head) }
+.vueltas-fila output.aviso { margin: 0 }
+
+/* En pantallas anchas «Varios a la vez» es una columna a la derecha, como en una caja: los productos quedan a la vista */
+@media (min-width: 1100px) {
+  .bandeja { left: auto; right: 16px; top: 88px; bottom: 16px; width: 340px; padding: 16px; border: 1px solid var(--line);
+    border-radius: var(--r-xl); box-shadow: 0 8px 24px var(--sombra); align-content: start; overflow-y: auto }
+  .bandeja-items { flex-direction: column; overflow: visible }
+  .bandeja-items button { text-align: left; border-radius: var(--r-md); padding: 10px 12px; font-size: 15px; display: flex; justify-content: space-between }
+  .bandeja .vueltas-fila { flex-wrap: wrap }
+  .bandeja-hueco { display: none }
+  main[data-vista="vender"]:has(.bandeja) { max-width: none; padding-right: 372px }
+}
+.bandeja .vueltas { margin: 0 }
+.bandeja .vueltas .link { min-height: 32px; padding: 4px 0 }

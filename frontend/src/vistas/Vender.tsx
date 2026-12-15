@@ -13,6 +13,7 @@ import { agrupar, usaCategorias } from '../categorias'
 import { conPalabra, deCaja, deServicios, usePerfil } from '../perfil'
 import { aplicaPromo, cobrarLineas, daDescuento, nombrePromo, promosUsadas, totalConPromos, type LineaCobrada, type Promo } from '../promo'
 import type { Metodo, PorSabor, Producto, TarifasDia } from '../tipos'
+import { Vueltas } from '../componentes/Vueltas'
 
 interface Props {
   productos: Producto[]
@@ -142,7 +143,8 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
           {promos.length > 2 && verPromos && <small style={{ display: 'block', marginTop: 4 }}>{conPalabra(perfil, 'Arma el combo tocando «¿Llevan otro sabor?» o con «Varios a la vez»: la app cobra la combinación más barata.')}</small>}
         </div>
       )}
-      {!trabajador && contados.length > 0 && (
+      {/* «Lo que llevo» es para quien sale a vender: en un local fijo no sale, salvo que ya esté anotado */}
+      {!trabajador && contados.length > 0 && (perfil.calle !== false || carga) && (
         <button type="button" className={'carga-boton' + (carga ? ' on' : '')} onClick={() => setArmando(true)}>
           <b>Lo que llevo hoy</b>
           <span>{resumen ? `Te quedan ${resumen.resta} de ${resumen.llevo}` : 'Toca para anotar lo que sacas a vender'}</span>
@@ -231,7 +233,6 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
   const [cantidad, setCantidad] = useState(1)
   const [extra, setExtra] = useState<Record<number, number>>({})
   const [mezclando, setMezclando] = useState(false)
-  const [billete, setBillete] = useState<number | null>(null)
   const [mixto, setMixto] = useState(false)
   const [efectivoTxt, setEfectivoTxt] = useState('')
   const pagado = useRef(false) // un doble toque en Nequi no puede registrar dos ventas
@@ -316,26 +317,7 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
         </div>
       )}
 
-      <div className="vueltas">
-        <button type="button" className="link" onClick={() => setBillete(b => (b === null ? 10000 : null))}>
-          {billete === null ? '¿Con cuánto paga?' : 'Ocultar vueltas'}
-        </button>
-        {billete !== null && (
-          <>
-            <div className="chips vuelto">
-              {[10000, 20000, 50000, 100000].map(b => (
-                <button key={b} type="button" className={billete === b ? 'on' : ''}
-                  onClick={() => setBillete(b)}>{pesos(b)}</button>
-              ))}
-            </div>
-            <p className={billete < total ? 'aviso' : 'mut'}>
-              {billete < total
-                ? 'No alcanza, faltan ' + pesos(total - billete)
-                : 'Vueltas: ' + pesos(billete - total)}
-            </p>
-          </>
-        )}
-      </div>
+      <Vueltas total={total} />
 
       {fiando ? (
         <form className="fiado-form" onSubmit={e => {
@@ -383,7 +365,7 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
             <button className="big cash" onClick={() => pagar('EFECTIVO')}>Efectivo</button>
           </div>
           {/* Un toque: abre la cámara y al tomar la foto la venta queda como Nequi, sin más pasos */}
-          <BotonFoto camara className="big nequi foto-nequi" onFoto={f => pagar('NEQUI', undefined, undefined, f)}>📷 Foto del pago · Nequi</BotonFoto>
+          {conCamara() && <BotonFoto camara className="big nequi foto-nequi" onFoto={f => pagar('NEQUI', undefined, undefined, f)}>📷 Foto del pago · Nequi</BotonFoto>}
           <button type="button" className="link fiado-boton" onClick={() => setMixto(true)}>Pagó mitad y mitad (efectivo + Nequi)</button>
           {!trabajador && perfil.fiados && <button type="button" className="link fiado-boton" onClick={() => setFiando(true)}>Fiado (paga después)</button>}
           {!trabajador && <button type="button" className="link fiado-boton" onClick={() => pagar('REGALO')}>🎁 Regalo (sello de fidelidad)</button>}
@@ -396,6 +378,11 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
       )}
     </>
   )
+}
+
+/** En el celular el botón abre la cámara; en un computador no sirve (la foto se agrega luego desde Hoy). */
+function conCamara(): boolean {
+  return window.matchMedia?.('(pointer: coarse)').matches ?? true
 }
 
 /**
@@ -420,6 +407,7 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
   const unidades = lineas.reduce((a, l) => a + l.cantidad, 0)
   const normal = lineas.reduce((a, l) => a + l.p.precio * l.cantidad, 0)
   const [sinPromo, setSinPromo] = useState(false)
+  const [conVueltas, setConVueltas] = useState(false)
   const conPromo = totalConPromos(promos, lineas)
   const hayPromo = conPromo < normal
   const usar = hayPromo && !sinPromo ? promos : []
@@ -440,7 +428,8 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
 
   return (
     <>
-      <div style={{ height: lineas.length ? (hayPromo ? 254 : 210) : 70 }} aria-hidden="true" />
+      {/* La bandeja va fija abajo: este hueco deja ver los últimos productos */}
+      <div className="bandeja-hueco" style={{ height: lineas.length ? (hayPromo ? 254 : 210) + (conVueltas ? 150 : 44) : 70 }} aria-hidden="true" />
       <div className="bandeja" role="region" aria-label="Varios a la vez">
         {lineas.length ? (
           <>
@@ -458,6 +447,7 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
               <button type="button" className="link" onClick={() => { setSinPromo(false); onVaciar() }}>Vaciar</button>
             </div>
             {hayPromo && <InterruptorPromo conPromo={conPromo} normal={normal} sinPromo={sinPromo} onCambio={setSinPromo} />}
+            <Vueltas total={total} onAbrir={setConVueltas} />
             <div className="pay">
               <button className="big nequi" onClick={() => cobrar('NEQUI')}>Nequi</button>
               <button className="big cash" onClick={() => cobrar('EFECTIVO')}>Efectivo</button>

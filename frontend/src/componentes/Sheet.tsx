@@ -14,6 +14,14 @@ export function Sheet({ abierto, onCerrar, children }: { abierto: boolean; onCer
     }
   }, [abierto])
 
+  // En un computador, Esc cierra el panel
+  useEffect(() => {
+    if (!abierto) return
+    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  })
+
   const on = abierto && visible
   return (
     <>

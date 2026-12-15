@@ -21,6 +21,7 @@ import { deQuien, quienesVendieron, TU } from '../quien'
 import { notaConDesglose } from '../billetes'
 import { ContarBilletes } from '../componentes/ContarBilletes'
 import type { CategoriaGasto, Estado, LineaPedido, LugarPlata, Negocio, PedidoSugerido, RecomendacionCompra, SaldoPlata, VentaReciente } from '../tipos'
+import { ProductoEstrella } from '../componentes/ProductoEstrella'
 
 interface Props {
   estado: Estado
@@ -149,6 +150,8 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
         </div>
       </div>
 
+      <ProductoEstrella deHoy={h.porSabor} />
+
       {estado.meta.valor > 0 && hitoDeRacha(estado.meta.racha) && (
         <div className="chip-racha">🏅 {hitoDeRacha(estado.meta.racha)?.nombre} · {estado.meta.racha} días seguidos</div>
       )}
@@ -177,24 +180,6 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
       )}
 
       <ResumenCarga productos={estado.productos} porSabor={h.propias ?? h.porSabor} hoy={estado.dia} />
-
-      {h.porSabor.length > 0 && (
-        <div className="list">
-          <h3><Icono nombre="trofeo" /> {conPalabra(perfil, 'Sabores más pedidos')}</h3>
-          {[...h.porSabor].sort((a, b) => b.unidades - a.unidades).map((s, i) => {
-            const pct = h.unidades ? Math.round(s.unidades / h.unidades * 100) : 0
-            return (
-              <div className="sabor-fila" key={s.sabor}>
-                <span className="rank">{i + 1}</span>
-                <div className="sabor-info">
-                  <div className="sabor-cabeza"><b>{s.sabor}</b><b>{s.unidades} u.</b></div>
-                  <div className="sabor-pie"><span className="mut">{pct}% del total</span></div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
 
       {perfil.fiados && <MeDeben avisar={avisar} versionVentas={estado.ultimas.length} />}
 

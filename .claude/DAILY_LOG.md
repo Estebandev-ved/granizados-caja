@@ -40,6 +40,10 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-14 · caja en computador para cafetería
+- Producto estrella en Hoy, vueltas también en «Varios a la vez», bandeja al lado en computador, PIN con teclado.
+- Probado en H2 en memoria a 1280×800 y 375×812. Sin migraciones ni cambios en el servidor.
+
 ### 2026-12-14 · logo, más colores y promos por producto
 - Logo del emprendimiento (V51, tabla nueva), 12 colores, promos escogiendo productos, y en negocios de local no sale la alerta.
 - Probado en H2 en memoria como dueño y como cajero de cafetería. La base local no se tocó.

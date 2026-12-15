@@ -296,6 +296,20 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
 
   const tecla = (t: string) => setPin(p => (p.length < LARGO_MAX ? p + t : p))
 
+  // En un computador el PIN se escribe con el teclado: números, Borrar y Enter
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
+      if (/^\d$/.test(e.key)) tecla(e.key)
+      else if (e.key === 'Backspace') setPin(p => p.slice(0, -1))
+      else if (e.key === 'Enter') void entrar()
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  })
+
   return (
     <>
       <p className="login-msj">{cargando ? 'Entrando…' : mensaje}</p>

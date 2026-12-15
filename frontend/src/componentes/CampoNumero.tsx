@@ -14,6 +14,7 @@ interface Props {
   disabled?: boolean
   autoComplete?: string
   descrito?: string
+  'aria-label'?: string
   /** Para PIN: "0123" no puede quedar en "123". */
   conCeros?: boolean
 }
@@ -22,7 +23,7 @@ interface Props {
 export function CampoNumero({ id, value, onCambio, miles: conMiles = false, max = 9, ...resto }: Props) {
   return (
     <input id={id} inputMode="numeric" autoComplete={resto.autoComplete ?? 'off'}
-      placeholder={resto.placeholder} autoFocus={resto.autoFocus} disabled={resto.disabled} aria-describedby={resto.descrito}
+      placeholder={resto.placeholder} autoFocus={resto.autoFocus} disabled={resto.disabled} aria-describedby={resto.descrito} aria-label={resto['aria-label']}
       value={conMiles ? miles(value) : value}
       onChange={e => onCambio(soloDigitos(e.target.value, max, resto.conCeros))} />
   )
