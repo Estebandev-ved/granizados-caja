@@ -253,6 +253,23 @@ a.big { display: block; text-align: center; text-decoration: none }
 .banner-pedido button.ghost { background: var(--card2); border: 1px solid var(--line); color: var(--txt) }
 .banner-pedido button:disabled { opacity: .5 }
 
+/* Prueba gratis por terminar o plan vencido (AvisoSuscripcion): el pago se hace en el panel de Antigravity */
+.aviso-plan { display: grid; gap: 10px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--primario);
+  border-radius: var(--r-lg); padding: 12px }
+.aviso-plan.por-vencer { grid-template-columns: 1fr auto; align-items: center; border-left-color: var(--warn); background: var(--warn-bg) }
+.aviso-plan.vencida { border-left-width: 4px; background: var(--primario-bg) }
+.aviso-plan-txt b { display: block; font-size: 15px }
+.aviso-plan-txt small { display: block; color: var(--mut); font-size: 12.5px; line-height: 1.4; margin-top: 2px }
+.aviso-plan.por-vencer .aviso-plan-txt b { color: var(--warn-txt) }
+.aviso-plan-cabeza { display: flex; align-items: center; gap: 10px }
+.aviso-plan-cabeza .personaje { width: 48px; height: auto; flex: 0 0 auto }
+.aviso-plan-botones { display: flex; flex-wrap: wrap; gap: 8px }
+.aviso-plan-pagar { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: var(--r-full);
+  background: var(--primario); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px var(--sombra) }
+.aviso-plan-botones button.ghost { min-height: 44px; border-radius: var(--r-full); padding: 10px 14px; font-size: 14px; font-weight: 700;
+  background: var(--card2); border: 1px solid var(--line); color: var(--txt) }
+.aviso-plan-nota { color: var(--mut); font-size: 12px }
+
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px }
 .card.full { grid-column: 1/-1; background: var(--card); border-color: var(--primario) }

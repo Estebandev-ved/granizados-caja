@@ -5,6 +5,7 @@ import type {
   TipoMovimiento, TipoAlerta, LugarSimple, ResumenCalle, PrestamoEquipo, NotaTrabajador, HistorialTrabajador, PremiosDia, DatosPremios, BonosEquipo, Proyeccion, CierreMes, VentaBorrada, ComprobanteItem,
   PorContar, ResultadoConteo,
 } from './tipos'
+import type { DatosPlan } from './suscripcion'
 
 // Vacío = mismo dominio (en Railway el backend sirve el frontend). En desarrollo Vite hace proxy a :8080.
 export const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -72,6 +73,12 @@ export const sesion = {
     if (claimDelToken(this.token, 'iss') !== 'antigravity') return ''
     const n = claimDelToken(this.token, 'nombre')
     return typeof n === 'string' ? n.trim().slice(0, 40) : ''
+  },
+  /** El estado del plan que trae el token de Antigravity (prueba, pagado, vencido). Con PIN o Face ID no hay: no pasa por Antigravity. */
+  get plan(): DatosPlan | null {
+    if (claimDelToken(this.token, 'iss') !== 'antigravity') return null
+    const texto = (c: string) => { const v = claimDelToken(this.token, c); return typeof v === 'string' ? v : null }
+    return { estado: texto('estado'), vigenteHasta: texto('vigente_hasta'), renovar: texto('renovar') }
   },
   /** Negocio de la sesión actual. Los tokens sin el claim (los de antes) son el negocio 1. */
   get negocioId(): number {

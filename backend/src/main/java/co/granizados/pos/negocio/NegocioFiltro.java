@@ -7,6 +7,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -47,7 +49,7 @@ public class NegocioFiltro extends OncePerRequestFilter {
             if (suscripcionVencida(SecurityContextHolder.getContext().getAuthentication()) && escribe(request)) {
                 response.setStatus(402);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"error\":\"Tu suscripción venció. Renuévala para volver a registrar movimientos.\"}");
+                response.getWriter().write("{\"error\":\"Tu suscripción venció. Renuévala para volver a registrar movimientos.\",\"codigo\":\"SUSCRIPCION_VENCIDA\"}");
                 return;
             }
             if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken) {
@@ -59,9 +61,25 @@ public class NegocioFiltro extends OncePerRequestFilter {
         }
     }
 
-    /** Con la suscripción vencida solo se puede mirar: el token de Antigravity trae el estado. */
+    /**
+     * Con la suscripción vencida solo se puede mirar. El token de Antigravity trae el estado y hasta cuándo vale
+     * (`vigente_hasta`). El token dura días, así que la fecha también cuenta: quien entra el día 6 de su prueba
+     * llega con un token «trial» que seguiría sirviendo después de que la prueba terminó.
+     */
     private static boolean suscripcionVencida(Authentication auth) {
-        return auth instanceof JwtAuthenticationToken token && "vencido".equals(token.getToken().getClaimAsString("estado"));
+        if (!(auth instanceof JwtAuthenticationToken token)) return false;
+        if ("vencido".equals(token.getToken().getClaimAsString("estado"))) return true;
+        return pasoLaFecha(token.getToken().getClaim("vigente_hasta"));
+    }
+
+    /** `vigente_hasta` viene como texto ISO-8601 (o no viene: cuenta sin fecha de fin). Una fecha ilegible no bloquea. */
+    private static boolean pasoLaFecha(Object vigenteHasta) {
+        if (vigenteHasta == null) return false;
+        try {
+            return Instant.parse(vigenteHasta.toString()).isBefore(Instant.now());
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     private static boolean escribe(HttpServletRequest request) {
