@@ -15,6 +15,13 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-16',
+    titulo: 'Anota cualquier movimiento desde un solo lado',
+    items: [
+      { icono: 'recibo', texto: 'El recibo de arriba ya no es solo para gastos: también anotas la plata que entró, la que pasaste de un lugar a otro y lo que te pagaste, con el mismo teclado. Ahí mismo ves tus movimientos.' },
+    ],
+  },
+  {
     id: '2026-12-15',
     titulo: 'Te contamos qué cambia y tú nos cuentas qué falta',
     items: [

@@ -1586,3 +1586,9 @@ img.monograma.con-logo { object-fit: contain; background: var(--logo-fondo); bor
 .gordo-trofeo { color: var(--warn) }
 .premios-llama i { color: var(--warn); display: inline-flex }
 .premios-hito.gordo { color: var(--warn) }
+
+/* Qué se anota: gasto, entró, pasé o me pagué */
+.mov-tipos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: var(--r-md); background: var(--card2) }
+.mov-tipos button { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border: 0; border-radius: var(--r-sm, 10px); background: none; color: var(--mut); font-size: 12px; font-weight: 700 }
+.mov-tipos button.on { background: var(--primario); color: #fff }
+.mov-ver { display: block; margin: 8px auto 0 }

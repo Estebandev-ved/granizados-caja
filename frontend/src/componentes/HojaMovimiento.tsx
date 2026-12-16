@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { diaBogota } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
 import { leerRecientes, lugarDe, montosDe, ordenarPorUso, recordarGasto } from '../gastos'
@@ -10,13 +10,10 @@ import {
 import type { CategoriaGasto, Estado, LugarPlata } from '../tipos'
 import { avanceDe, avisoAlGastar, leerTopes, type Topes } from '../topes'
 import { Icono } from './Icono'
+import { PanelHistorial } from './Movimientos'
+import { EVENTO_PLATA, PanelPlata, type TipoPlata } from './PanelPlata'
+import { MontoGrande, SelectorLugar, Teclado, teclearMonto } from './TecladoMonto'
 import { Sheet } from './Sheet'
-
-const LUGARES: { valor: LugarPlata; texto: string; icono: string }[] = [
-  { valor: 'CAJA', texto: 'Caja', icono: 'billete' },
-  { valor: 'NEQUI', texto: 'Nequi', icono: 'celular' },
-  { valor: 'CASA', texto: 'Casa', icono: 'casa' },
-]
 
 /** El dibujo de cada categoría; las propias del negocio llevan la etiqueta. */
 const ICONO_CATEGORIA: Record<string, string> = {
@@ -24,34 +21,67 @@ const ICONO_CATEGORIA: Record<string, string> = {
   ARRIENDO: 'casa', SERVICIOS: 'idea', PUBLICIDAD: 'megafono', OTRO: 'etiqueta', COMPRA_MATERIAL: 'caja',
 }
 
-const MAX_DIGITOS = 9
-const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'borrar']
+type Vista = 'gasto' | TipoPlata | 'historial'
+
+const TIPOS: { valor: Vista; texto: string; icono: string }[] = [
+  { valor: 'gasto', texto: 'Gasto', icono: 'recibo' },
+  { valor: 'ingreso', texto: 'Entró', icono: 'descargar' },
+  { valor: 'traslado', texto: 'Pasé', icono: 'flecha' },
+  { valor: 'retiro', texto: 'Me pagué', icono: 'billete' },
+]
 
 interface Props {
   abierto: boolean
+  /** Para refrescar la ganancia de Hoy cuando entra plata que cuenta como ganancia. */
+  onPlata: () => void
   estado: Estado
   onGasto: (categoria: CategoriaGasto, concepto: string, monto: number, lugar: LugarPlata, cuando?: number) => void
   avisar: (m: string) => void
   onCerrar: () => void
 }
 
-/** Anotar un gasto desde cualquier pantalla: la hoja sube con un toque en el recibo de arriba. */
-export function HojaGasto({ abierto, estado, onGasto, avisar, onCerrar }: Props) {
+/** Anotar un movimiento desde cualquier pantalla: la hoja sube con un toque en el recibo de arriba. */
+export function HojaMovimiento({ abierto, onCerrar, ...resto }: Props) {
   return (
     <Sheet abierto={abierto} onCerrar={onCerrar}>
-      <PanelGasto usadas={estado.categoriasGasto} gastosMes={estado.gastosMes ?? {}} topes={leerTopes(estado.topesGasto)}
-        onGuardar={(categoria, concepto, monto, lugar, dia) => {
-          onCerrar()
-          vibrar()
-          onGasto(categoria, concepto, monto, lugar, dia ? mediodiaDe(dia) : undefined)
-          recordarGasto({ categoria, monto, lugar, concepto })
-          // Si el gasto es de este mes y con él la categoría llega a su tope, se avisa en vez del "anotado"
-          const delMes = !dia || dia.slice(0, 7) === diaBogota().slice(0, 7)
-          const tope = leerTopes(estado.topesGasto)[categoria] ?? 0
-          const aviso = delMes ? avisoAlGastar(avanceDe(categoria, estado.gastosMes?.[categoria] ?? 0, tope), monto) : null
-          avisar(aviso ?? 'Gasto de ' + pesos(monto) + ' anotado' + (dia ? ' para el ' + fechaCorta(dia) : '') + ' · ' + LUGAR_GASTO[lugar].replace(/^D/, 'd'))
-        }} />
+      <Movimiento onCerrar={onCerrar} {...resto} />
     </Sheet>
+  )
+}
+
+/** Arriba se escoge qué se anota (abre en «Gasto») y abajo están los movimientos de los últimos días. */
+function Movimiento({ estado, onGasto, onPlata, avisar, onCerrar }: Omit<Props, 'abierto'>) {
+  const [vista, setVista] = useState<Vista>('gasto')
+  return (
+    <>
+      <div className="mov-tipos" role="tablist" aria-label="Qué vas a anotar">
+        {TIPOS.map(t => (
+          <button type="button" role="tab" aria-selected={vista === t.valor} key={t.valor} className={vista === t.valor ? 'on' : ''} onClick={() => setVista(t.valor)}>
+            <Icono nombre={t.icono} tam={18} /> {t.texto}
+          </button>
+        ))}
+      </div>
+      {vista === 'gasto' && (
+        <PanelGasto usadas={estado.categoriasGasto} gastosMes={estado.gastosMes ?? {}} topes={leerTopes(estado.topesGasto)}
+          onGuardar={(categoria, concepto, monto, lugar, dia) => {
+            onCerrar()
+            vibrar()
+            onGasto(categoria, concepto, monto, lugar, dia ? mediodiaDe(dia) : undefined)
+            recordarGasto({ categoria, monto, lugar, concepto })
+            // Si el gasto es de este mes y con él la categoría llega a su tope, se avisa en vez del "anotado"
+            const delMes = !dia || dia.slice(0, 7) === diaBogota().slice(0, 7)
+            const tope = leerTopes(estado.topesGasto)[categoria] ?? 0
+            const aviso = delMes ? avisoAlGastar(avanceDe(categoria, estado.gastosMes?.[categoria] ?? 0, tope), monto) : null
+            avisar(aviso ?? 'Gasto de ' + pesos(monto) + ' anotado' + (dia ? ' para el ' + fechaCorta(dia) : '') + ' · ' + LUGAR_GASTO[lugar].replace(/^D/, 'd'))
+          }} />
+      )}
+      {(vista === 'ingreso' || vista === 'traslado' || vista === 'retiro') && (
+        <PanelPlata key={vista} tipo={vista} avisar={avisar} onListo={m => { onCerrar(); avisar(m); onPlata() }} />
+      )}
+      {vista === 'historial'
+        ? <PanelHistorial onCambio={m => { vibrar(); avisar(m); window.dispatchEvent(new Event(EVENTO_PLATA)); onPlata() }} avisar={avisar} />
+        : <button type="button" className="chip-link mov-ver" onClick={() => setVista('historial')}>Ver mis movimientos</button>}
+    </>
   )
 }
 
@@ -92,24 +122,6 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
   const llevaMes = gastosMes[elegida] ?? 0
   const topeMes = topes[elegida] ?? 0
   const montos = montosDe(recientes, elegida).filter(m => m !== n)
-
-  const teclear = (t: string) => setMonto(m => {
-    if (t === 'borrar') return m.slice(0, -1)
-    if (!m && (t === '0' || t === '000')) return m
-    return (m + t).slice(0, MAX_DIGITOS)
-  })
-  // En un computador el monto también se escribe con el teclado (si no está escribiendo en otro campo)
-  useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.tagName === 'BUTTON')) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (/^[0-9]$/.test(e.key)) teclear(e.key)
-      else if (e.key === 'Backspace') teclear('borrar')
-    }
-    window.addEventListener('keydown', alTeclear)
-    return () => window.removeEventListener('keydown', alTeclear)
-  }, [])
 
   const escogerCategoria = (c: CategoriaGasto) => {
     setCategoria(c)
@@ -157,10 +169,7 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
         </div>
       )}
 
-      <div className={'gasto-monto' + (n ? '' : ' vacio')} role="status" aria-label="Monto del gasto">
-        <span className="gasto-signo">$</span>
-        <b>{n ? pesos(n).replace(/^\$\s?/, '') : '0'}</b>
-      </div>
+      <MontoGrande n={n} etiqueta="Monto del gasto" />
       {elegida && (llevaMes > 0 || topeMes > 0) ? (
         <p className={'gasto-linea ' + (topeMes > 0 && llevaMes + n > topeMes ? 'aviso' : 'mut')}>
           Este mes llevas {pesos(llevaMes)} en {CATEGORIA_TEXTO[elegida] ?? elegida}
@@ -179,13 +188,7 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
         </div>
       )}
 
-      <div className="gasto-teclado" role="group" aria-label="Teclado del monto">
-        {TECLAS.map(t => (
-          <button type="button" key={t} aria-label={t === 'borrar' ? 'Borrar' : t} onClick={() => teclear(t)}>
-            {t === 'borrar' ? <Icono nombre="borrar" tam={22} /> : t}
-          </button>
-        ))}
-      </div>
+      <Teclado onTecla={t => setMonto(m => teclearMonto(m, t))} />
 
       <h3 className="gasto-titulo">¿En qué se fue?</h3>
       <div className="gasto-cats" role="radiogroup" aria-label="Categoría del gasto">
@@ -215,14 +218,7 @@ function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
       )}
 
       <h3 className="gasto-titulo">¿De dónde salió la plata?</h3>
-      <div className="gasto-lugares" role="radiogroup" aria-label="De dónde salió la plata">
-        {LUGARES.map(l => (
-          <button type="button" role="radio" aria-checked={lugar === l.valor} key={l.valor} className={lugar === l.valor ? 'on' : ''}
-            onClick={() => { setLugar(l.valor); lugarTocado.current = true }}>
-            <Icono nombre={l.icono} tam={18} /> {l.texto}
-          </button>
-        ))}
-      </div>
+      <SelectorLugar etiqueta="De dónde salió la plata" valor={lugar} onCambio={l => { setLugar(l); lugarTocado.current = true }} />
 
       {!verNota ? (
         <button type="button" className="link gasto-agregar" onClick={() => setVerNota(true)}>Agregar una nota</button>

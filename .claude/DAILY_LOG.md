@@ -40,6 +40,10 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-16 · anotar cualquier movimiento (sin publicar)
+- El botón del recibo abre una sola hoja: Gasto, Entró, Pasé y Me pagué con el mismo teclado, y «Ver mis movimientos». Mi plata usa los mismos paneles. Sin migración ni cambios en el servidor.
+- 248 pruebas del cliente pasan; probado en pantalla con H2 en memoria.
+
 ### 2026-12-15 · novedades y sugerencias (sin publicar)
 - Hoja «Qué hay de nuevo» al actualizar, historial en Ajustes, «Me sirve» y caja para contar ideas; llegan por Telegram. Migración V52 (tabla nueva).
 - Íconos SVG en vez de emojis en lo nuevo. Anotar gasto rehecho al estilo app de movimientos (`HojaGasto`: monto con teclado, categorías con dibujo, origen en selector, repetir gastos de antes; botón del recibo en el encabezado).

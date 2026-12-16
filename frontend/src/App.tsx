@@ -36,7 +36,7 @@ import { Ajustes } from './vistas/Ajustes'
 import { Hoy } from './vistas/Hoy'
 import { Inventario } from './vistas/Inventario'
 import { aplicarPaleta } from './paleta'
-import { HojaGasto } from './componentes/HojaGasto'
+import { HojaMovimiento } from './componentes/HojaMovimiento'
 import { NovedadesHoja } from './componentes/Novedades'
 import { marcarNovedadesVistas, novedadesSinVer, novedadesVistas, type Novedad } from './novedades'
 import { Login } from './vistas/Login'
@@ -407,7 +407,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         <div className="derecha">
           <div className="marca-fila">
             <Marca compacta />
-            {!trabajador && <button className="ayuda-boton gasto-boton" aria-label="Anotar un gasto" title="Anotar un gasto" onClick={() => setGastoAbierto(true)}><Icono nombre="recibo" tam={16} /></button>}
+            {!trabajador && <button className="ayuda-boton gasto-boton" aria-label="Anotar un movimiento" title="Anotar un movimiento" onClick={() => setGastoAbierto(true)}><Icono nombre="recibo" tam={16} /></button>}
             <button className="ayuda-boton" aria-label="Ayuda" onClick={() => setAyuda(true)}>?</button>
           </div>
           <div className="sync"><span className={'dot ' + sync} />{textoSync}</div>
@@ -455,7 +455,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         {contenido}
       </div></main>
       <Ayuda tema={temaAyuda} abierto={ayuda} onCerrar={() => setAyuda(false)} />
-      {!trabajador && estado && <HojaGasto abierto={gastoAbierto} estado={estado} onGasto={caja.registrarGasto} avisar={avisar} onCerrar={() => setGastoAbierto(false)} />}
+      {!trabajador && estado && <HojaMovimiento abierto={gastoAbierto} estado={estado} onGasto={caja.registrarGasto} onPlata={() => void caja.recargar()} avisar={avisar} onCerrar={() => setGastoAbierto(false)} />}
       <NovedadesHoja abierto={novedades.length > 0} novedades={novedades} avisar={avisar} onCerrar={cerrarNovedades} />
       {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); marcarNovedadesVistas(); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
       {sacandoCostos && !trabajador && <Costos avisar={avisar} onCerrar={() => setSacandoCostos(false)} onGuardado={caja.recargar} />}

@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { nuevoUid } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
-import type { LugarPlata, MetaPlata, MovimientoPlata, SaldoPlata } from '../tipos'
+import type { LugarPlata, MetaPlata, SaldoPlata } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Icono } from './Icono'
+import { PanelHistorial } from './Movimientos'
+import { EVENTO_PLATA, PanelPlata } from './PanelPlata'
 import { usePerfil } from '../perfil'
 import { Personaje } from './Personaje'
 import { Sheet } from './Sheet'
@@ -30,7 +32,13 @@ export function MiPlata({ avisar }: { avisar: (m: string) => void }) {
   const [panel, setPanel] = useState<Panel | null>(null)
 
   const cargar = () => api.plata().then(s => { setSaldo(s); setSinSenal(false) }).catch(() => setSinSenal(true))
-  useEffect(() => { void cargar() }, [])
+  useEffect(() => {
+    void cargar()
+    // Si anota un movimiento desde el botón de arriba estando aquí, el saldo se vuelve a pedir
+    const alCambiar = () => void cargar()
+    window.addEventListener(EVENTO_PLATA, alCambiar)
+    return () => window.removeEventListener(EVENTO_PLATA, alCambiar)
+  }, [])
 
   /** Recarga el saldo y, si hay mensaje, avisa. \`cerrar\` cierra el panel (las metas y el historial se quedan abiertos). */
   const listo = (mensaje: string, cerrar = true) => {
@@ -110,9 +118,9 @@ export function MiPlata({ avisar }: { avisar: (m: string) => void }) {
       <button type="button" className="chip-link" onClick={() => setPanel('historial')}>Ver movimientos</button>
 
       <Sheet abierto={!!panel} onCerrar={() => setPanel(null)}>
-        {panel === 'ingreso' && <PanelIngreso onListo={() => listo('✓ Ingreso anotado')} avisar={avisar} />}
-        {panel === 'traslado' && <PanelTraslado onListo={() => listo('✓ Plata movida')} avisar={avisar} />}
-        {panel === 'retiro' && <PanelRetiro onListo={() => listo('✓ Anotado lo que te pagaste')} avisar={avisar} />}
+        {(panel === 'ingreso' || panel === 'traslado' || panel === 'retiro') && (
+          <PanelPlata key={panel} tipo={panel} onListo={msj => { setPanel(null); avisar(msj) }} avisar={avisar} />
+        )}
         {panel === 'conteo' && <PanelConteo saldo={saldo} onListo={() => listo('✓ Plata contada')} avisar={avisar} />}
         {panel === 'base' && <PanelBase actual={saldo?.cajaBase ?? 0} onListo={m => listo(m)} avisar={avisar} />}
         {panel === 'metas' && <PanelMetas saldo={saldo} onCambio={m => listo(m, false)} avisar={avisar} />}
@@ -232,101 +240,6 @@ function Chips<T extends string>({ opciones, valor, onCambio }: {
         </button>
       ))}
     </div>
-  )
-}
-
-/** Plata que entra y no es una venta: por ejemplo, te pagaron una deuda. */
-function PanelIngreso({ onListo, avisar }: { onListo: () => void; avisar: (m: string) => void }) {
-  const [monto, setMonto] = useState('')
-  const [concepto, setConcepto] = useState('')
-  const [lugar, setLugar] = useState<LugarPlata>('CAJA')
-  const [cuentaGanancia, setCuentaGanancia] = useState(true)
-  const [enviando, setEnviando] = useState(false)
-  const uid = useRef(nuevoUid()) // un doble toque o un reintento no puede meter dos ingresos
-
-  const n = Number(monto)
-  const guardar = async () => {
-    if (!n || enviando) return
-    setEnviando(true)
-    try {
-      await api.ingreso({ clientUid: uid.current, concepto: concepto.trim(), monto: n, lugar, cuentaGanancia })
-      onListo()
-    } catch {
-      setEnviando(false)
-      avisar('@alerta No se pudo guardar, revisa la señal')
-    }
-  }
-
-  return (
-    <form onSubmit={e => { e.preventDefault(); void guardar() }}>
-      <h2>Entró plata</h2>
-      <p>Plata que no es una venta de hoy: el pago de una deuda, un aporte…</p>
-      <div className="campo">
-        <label htmlFor="ingreso-monto">¿Cuánto?</label>
-        <CampoNumero id="ingreso-monto" miles autoFocus placeholder="0" value={monto} onCambio={setMonto} />
-      </div>
-      <div className="campo">
-        <label htmlFor="ingreso-concepto">¿De qué? (opcional)</label>
-        <input id="ingreso-concepto" maxLength={120} value={concepto} placeholder="Ej: Pago deuda de Dani"
-          onChange={e => setConcepto(e.target.value)} />
-      </div>
-      <p className="mut">¿Dónde quedó?</p>
-      <Chips opciones={LUGARES} valor={lugar} onCambio={setLugar} />
-      <p className="mut">¿Es ganancia?</p>
-      <Chips
-        opciones={[{ valor: 'si', texto: 'Sí, es ganancia' }, { valor: 'no', texto: 'No, es plata mía' }]}
-        valor={cuentaGanancia ? 'si' : 'no'} onCambio={v => setCuentaGanancia(v === 'si')} />
-      <p className="mut">
-        {cuentaGanancia
-          ? 'Un pago de granizados que te debían: suma a la ganancia de hoy.'
-          : 'Un aporte tuyo: entra a tu plata pero no cuenta como ganancia del negocio.'}
-      </p>
-      <button className="big primario" type="submit" disabled={!n || enviando}>
-        {enviando ? 'Guardando…' : n ? 'Anotar ' + pesos(n) : 'Escribe cuánto fue'}
-      </button>
-    </form>
-  )
-}
-
-/** Mover plata de un lugar a otro: el total no cambia. */
-function PanelTraslado({ onListo, avisar }: { onListo: () => void; avisar: (m: string) => void }) {
-  const [monto, setMonto] = useState('')
-  const [desde, setDesde] = useState<LugarPlata>('CAJA')
-  const [hacia, setHacia] = useState<LugarPlata>('CASA')
-  const [enviando, setEnviando] = useState(false)
-  const uid = useRef(nuevoUid())
-
-  const n = Number(monto)
-  const iguales = desde === hacia
-  const guardar = async () => {
-    if (!n || iguales || enviando) return
-    setEnviando(true)
-    try {
-      await api.trasladar({ clientUid: uid.current, monto: n, desde, hacia })
-      onListo()
-    } catch {
-      setEnviando(false)
-      avisar('@alerta No se pudo guardar, revisa la señal')
-    }
-  }
-
-  return (
-    <form onSubmit={e => { e.preventDefault(); void guardar() }}>
-      <h2>Pasé plata</h2>
-      <p>Por ejemplo, sacaste efectivo de la caja y lo llevaste a la casa, o lo consignaste a Nequi.</p>
-      <div className="campo">
-        <label htmlFor="traslado-monto">¿Cuánto?</label>
-        <CampoNumero id="traslado-monto" miles autoFocus placeholder="0" value={monto} onCambio={setMonto} />
-      </div>
-      <p className="mut">Sale de</p>
-      <Chips opciones={LUGARES} valor={desde} onCambio={setDesde} />
-      <p className="mut">Va para</p>
-      <Chips opciones={LUGARES} valor={hacia} onCambio={setHacia} />
-      {iguales && <p className="aviso">Escoge dos lugares distintos.</p>}
-      <button className="big primario" type="submit" disabled={!n || iguales || enviando}>
-        {enviando ? 'Guardando…' : n && !iguales ? `Pasar ${pesos(n)} de ${nombreLugar(desde)} a ${nombreLugar(hacia)}` : 'Escribe cuánto'}
-      </button>
-    </form>
   )
 }
 
@@ -543,126 +456,5 @@ function MoverMeta({ meta, libre, onVolver, onListo, avisar }: {
         </button>
       </div>
     </form>
-  )
-}
-
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-
-/** Lo que se puede borrar desde Movimientos: los ingresos y lo que te pagaste. */
-const borrable = (m: MovimientoPlata) => (m.tipo === 'INGRESO' || m.tipo === 'RETIRO') && !!m.clientUid
-
-function hoyBogota(): string {
-  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()) } catch { return '' }
-}
-
-function etiquetaDia(dia: string): string {
-  if (dia === hoyBogota()) return 'Hoy'
-  const [, m, d] = dia.split('-')
-  return `${Number(d)} ${MESES[Number(m) - 1] ?? ''}`
-}
-
-/** Todo lo que movió la plata en los últimos días, día por día. */
-/**
- * «Me pagué»: lo que sacas del negocio para ti. Baja tu plata del lugar de donde salió pero no es un gasto: la ganancia
- * no cambia. En Reportes → Cierre del mes ves cuánto te pagaste frente a lo que ganó el negocio.
- */
-function PanelRetiro({ onListo, avisar }: { onListo: () => void; avisar: (m: string) => void }) {
-  const [monto, setMonto] = useState('')
-  const [lugar, setLugar] = useState<LugarPlata>('CAJA')
-  const [nota, setNota] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const uid = useRef(nuevoUid())
-
-  const n = Number(monto)
-  const guardar = async () => {
-    if (!n || enviando) return
-    setEnviando(true)
-    try {
-      await api.retirar({ clientUid: uid.current, monto: n, lugar, nota: nota.trim() })
-      onListo()
-    } catch {
-      setEnviando(false)
-      avisar('@alerta No se pudo guardar, revisa la señal')
-    }
-  }
-
-  return (
-    <form onSubmit={e => { e.preventDefault(); void guardar() }}>
-      <h2>Me pagué</h2>
-      <p>Lo que sacas del negocio para ti: tu sueldo, tu quincena o plata para tus cosas. Así sabes si el negocio te alcanza para pagarte.</p>
-      <div className="campo">
-        <label htmlFor="retiro-monto">¿Cuánto sacaste?</label>
-        <CampoNumero id="retiro-monto" miles autoFocus placeholder="0" value={monto} onCambio={setMonto} />
-      </div>
-      <p className="mut">¿De dónde salió?</p>
-      <Chips opciones={LUGARES} valor={lugar} onCambio={setLugar} />
-      <div className="campo">
-        <label htmlFor="retiro-nota">Nota (opcional)</label>
-        <input id="retiro-nota" maxLength={80} value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej: quincena" />
-      </div>
-      <p className="mut">No es un gasto: no baja la ganancia, solo tu plata.</p>
-      <button className="big primario" type="submit" disabled={!n || enviando}>
-        {enviando ? 'Guardando…' : n ? `Me pagué ${pesos(n)} de ${nombreLugar(lugar).toLowerCase()}` : 'Escribe cuánto'}
-      </button>
-    </form>
-  )
-}
-
-function PanelHistorial({ onCambio, avisar }: { onCambio: (m: string) => void; avisar: (m: string) => void }) {
-  const [movs, setMovs] = useState<MovimientoPlata[] | null>(null)
-  const [error, setError] = useState(false)
-  const [porBorrar, setPorBorrar] = useState<string | null>(null)
-
-  const cargar = () => api.movimientosPlata(14).then(setMovs).catch(() => setError(true))
-  useEffect(() => { void cargar() }, [])
-
-  const tocar = async (m: MovimientoPlata) => {
-    if (!borrable(m) || !m.clientUid) return
-    if (porBorrar !== m.clientUid) { setPorBorrar(m.clientUid); return }
-    try {
-      if (m.tipo === 'RETIRO') await api.borrarRetiro(m.clientUid)
-      else await api.borrarIngreso(m.clientUid)
-      setPorBorrar(null)
-      onCambio(m.tipo === 'RETIRO' ? 'Borrado lo que te pagaste' : 'Ingreso borrado')
-      void cargar()
-    } catch {
-      avisar('@alerta No se pudo borrar, revisa la señal')
-    }
-  }
-
-  if (error) return <><h2>Movimientos</h2><p className="aviso">Sin señal para ver los movimientos.</p></>
-  if (!movs) return <><h2>Movimientos</h2><p className="mut">Cargando…</p></>
-
-  const dias = [...new Set(movs.map(m => m.dia))]
-  /** Ese día también vendió alguien del equipo: ahí sí vale la pena decir cuáles fueron tuyas. */
-  const hayEquipo = (dia: string) => movs.some(m => m.dia === dia && m.quien && m.quien !== 'Tú')
-  return (
-    <>
-      <h2>Movimientos</h2>
-      <p className="mut">Lo que movió tu plata en los últimos 14 días. Toca un ingreso o un «Me pagué» dos veces para borrarlo.</p>
-      {!movs.length && <p className="mut">Todavía no hay movimientos.</p>}
-      <div className="pedido-lista">
-        {dias.map(dia => (
-          <div className="list" key={dia}>
-            <h3>{etiquetaDia(dia)}</h3>
-            {movs.filter(m => m.dia === dia).map((m, i) => (
-              <button type="button" key={dia + i} className="pago-fila" onClick={() => void tocar(m)}
-                disabled={!borrable(m)} style={borrable(m) ? undefined : { cursor: 'default' }}>
-                <div className="pago-info">
-                  <b>{m.concepto}</b>
-                  <span className="mut">
-                    {m.hora} · {nombreLugar(m.lugar)}{m.quien === 'Tú' && hayEquipo(dia) ? ' · las vendiste tú' : ''}
-                    {borrable(m) && porBorrar === m.clientUid && <span className="aviso"> · toca otra vez para borrar</span>}
-                  </span>
-                </div>
-                {m.tipo === 'TRASLADO'
-                  ? <span className="mut">↔</span>
-                  : <b className={m.monto < 0 ? 'aviso' : 'ok-dinero'}>{(m.monto > 0 ? '+' : '') + pesos(m.monto)}</b>}
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-    </>
   )
 }
