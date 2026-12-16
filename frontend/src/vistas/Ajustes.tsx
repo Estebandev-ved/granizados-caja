@@ -96,6 +96,8 @@ function tituloAjuste(perfil: Perfil, clave: string): string {
 }
 
 interface Props {
+  /** El negocio tiene plan de ventas en la calle. */
+  hayCalle: boolean
   avisar: (m: string) => void
   onCambio: () => Promise<void>
 }
@@ -105,7 +107,7 @@ type Panel = { tipo: 'producto'; producto: Producto | null } | { tipo: 'param'; 
 type Calculando = { productoId?: number } | null
 
 /** Configuración de la caja, ordenada por temas. Necesita señal (no pasa por la cola). */
-export function Ajustes({ avisar, onCambio }: Props) {
+export function Ajustes({ avisar, onCambio, hayCalle }: Props) {
   const [productos, setProductos] = useState<Producto[] | null>(null)
   const [params, setParams] = useState<Param[]>([])
   const [error, setError] = useState(false)
@@ -249,7 +251,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <Entrada icono="moneda" titulo="Sacar mis costos" detalle="Cuánto te cuesta y a qué precio vender" onClick={() => setCalculando({})} />
               <Entrada icono="billete" titulo="Impuestos" detalle={impuestoActual.tipo === 'NINGUNO' ? 'Sin impuesto' : `${nombreImpuesto(impuestoActual.tipo)} ${impuestoActual.tarifa} %`} onClick={() => abrir('impuestos')} />
               <Entrada icono="ticket" titulo="Promoción" detalle={promosHoy.length > 2 ? promosHoy.length + ' prendidas hoy' : promosHoy.length ? promosHoy.map(p => nombrePromo(p, pesos)).join(' · ') : conPalabra(perfilActual, 'Descuentos por día o por sabor')} estado={promoEstado} onClick={() => abrir('promo')} />
-              {(perfilActual.calle !== false || calleOn) && <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />}
+              {hayCalle && (perfilActual.calle !== false || calleOn) && <Entrada icono="mapa" titulo="Plan de ventas en la calle" detalle="Precios y pasajes" estado={calleOn ? { texto: 'Prendido', tono: 'ok' } : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('calle')} />}
               <Entrada icono="trofeo" titulo="Metas y premios" detalle={metaDiaria ? 'Meta de hoy ' + pesos(metaDiaria) : 'Sin meta diaria'} onClick={() => abrir('metas')} />
               {perfilActual.equipo && <Entrada icono="cara" titulo="Equipo" detalle={deCaja(perfilActual) ? 'Cajeros, PIN y entregas' : 'Trabajadores, PIN y cargas'} onClick={() => abrir('equipo')} />}
             </div>
@@ -420,7 +422,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
         {panel?.tipo === 'producto' && <FormProducto producto={panel.producto} perfil={perfilActual} impuesto={impuestoActual} categorias={categoriasExistentes(productos)} costoEmpaque={aEntero(param('COSTO_EMPAQUE')?.valor ?? '')} onGuardar={guardarProducto} onEliminar={eliminarProducto}
           onCalcular={id => { setPanel(null); setCalculando({ productoId: id }) }} />}
         {panel?.tipo === 'param' && <FormParam param={panel.param} onGuardar={guardarParam} />}
-        {panel?.tipo === 'perfil' && <PerfilAjustes actual={perfilActual} onGuardar={guardarPerfil} />}
+        {panel?.tipo === 'perfil' && <PerfilAjustes hayCalle={hayCalle} actual={perfilActual} onGuardar={guardarPerfil} />}
       </Sheet>
     </section>
   )

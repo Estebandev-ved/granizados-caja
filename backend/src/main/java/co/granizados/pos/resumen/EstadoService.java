@@ -102,8 +102,13 @@ public class EstadoService {
                          Map<String, Long> gastosMes,
                          /** Solo para el dueño: los topes de gasto al mes por categoría (JSON); null si no puso ninguno. */
                          String topesGasto,
-                         /** El plan de la calle (precios, comisiones y si está prendido). Le llega a todos los celulares. */
+                         /** El plan de la calle (precios, comisiones y si está prendido). Le llega a todos los celulares; null = este negocio no lo tiene. */
                          co.granizados.pos.calle.CalleConfig calle) {
+    }
+
+    /** Null en los negocios que no tienen plan de la calle: así la app no muestra nada de eso. */
+    private co.granizados.pos.calle.CalleConfig calleDe() {
+        return equipo.hayCalle() ? equipo.calle() : null;
     }
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
@@ -175,7 +180,7 @@ public class EstadoService {
         ResumenDia resumen = resumenDe(dia, delDia);
         return new Estado(activos, resumen, ultimas, dia, pedidos.enCamino(), metaDe(dia), null, null, promoDe(), textoDe("PERFIL"),
                 gastos.categoriasDesde(dia.minusDays(DIAS_CATEGORIAS).atStartOfDay(zona).toInstant()), gastosDelMes(dia),
-                textoDe("TOPES_GASTO"), equipo.calle());
+                textoDe("TOPES_GASTO"), calleDe());
     }
 
     /**
@@ -205,7 +210,7 @@ public class EstadoService {
         ResumenDia visible = new ResumenDia(r.total(), r.nequi(), r.efectivo(), r.unidades() - consumidos, r.porSabor(), 0, 0, 0,
                 r.total(), 0, r.porSabor(), r.cerveza(), 0);
         return new Estado(suyos, visible, ultimas, dia, null, new Meta(0, 0), deCaja ? null : equipo.metaDe(vendedor, dia),
-                deCaja ? null : equipo.premiosDe(vendedor, mias), promoDe(), textoDe("PERFIL"), null, null, null, equipo.calle());
+                deCaja ? null : equipo.premiosDe(vendedor, mias), promoDe(), textoDe("PERFIL"), null, null, null, calleDe());
     }
 
     /** Marca las ventas que tienen foto del comprobante. */

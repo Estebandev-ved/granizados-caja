@@ -358,9 +358,9 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       onCerrarCaja={caja.cerrarCaja}
       avisar={avisar} />
   } else if (vista === 'reportes') {
-    contenido = <Reportes avisar={avisar} />
+    contenido = <Reportes avisar={avisar} hayCalle={!!estado.calle} />
   } else {
-    contenido = <Ajustes avisar={avisar} onCambio={caja.recargar} />
+    contenido = <Ajustes avisar={avisar} onCambio={caja.recargar} hayCalle={!!estado.calle} />
   }
 
   if (trabajador && !cajero && terminos && !terminos.aceptadaEn) {
@@ -407,7 +407,6 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         <div className="derecha">
           <div className="marca-fila">
             <Marca compacta />
-            {!trabajador && <button className="ayuda-boton gasto-boton" aria-label="Anotar un movimiento" title="Anotar un movimiento" onClick={() => setGastoAbierto(true)}><Icono nombre="recibo" tam={16} /></button>}
             <button className="ayuda-boton" aria-label="Ayuda" onClick={() => setAyuda(true)}>?</button>
           </div>
           <div className="sync"><span className={'dot ' + sync} />{textoSync}</div>
@@ -474,6 +473,13 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           <BotonNav activa={vista === 'inventario'} onClick={() => irA('inventario')} texto="Inventario">
             <path d="M12 5v14M5 12h14" />
           </BotonNav>
+        )}
+        {/* No es una pestaña: abre la hoja para anotar sin salir de donde está */}
+        {!trabajador && (
+          <button type="button" className="nav-gasto" aria-label="Anotar un gasto" onClick={() => setGastoAbierto(true)}>
+            <span><Icono nombre="recibo" tam={18} /></span>
+            Gasto
+          </button>
         )}
         <BotonNav activa={vista === 'hoy'} onClick={() => irA('hoy')} texto={trabajador ? 'Mi día' : 'Hoy'}
           punto={trabajador ? notasNuevas.length : 0}>

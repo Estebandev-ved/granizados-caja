@@ -470,7 +470,16 @@ public class EquipoService {
     /** Los ajustes del plan de la calle (precios y comisiones de la calle, pasaje y cuándo un lugar es bueno). */
     @Transactional(readOnly = true)
     public CalleConfig calle() {
-        return CalleConfig.leer(ajustes.mapa());
+        return CalleConfig.leer(hayCalle() ? ajustes.mapa() : Map.of());
+    }
+
+    /**
+     * El plan de la calle (salidas, mapa y alerta) es solo del negocio principal, el de quien lleva la plataforma.
+     * En los demás no se muestra ni se puede usar; además la alerta no le avisaría a nadie, porque el Telegram es de ese.
+     */
+    public boolean hayCalle() {
+        Long negocio = TenantContext.actual();
+        return negocio == null || negocio == props.negocioId();
     }
 
     /**

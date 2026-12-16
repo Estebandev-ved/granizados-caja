@@ -1,8 +1,14 @@
 package co.granizados.pos.calle;
 
+import co.granizados.pos.equipo.EquipoService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,9 +25,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class CalleController {
 
     private final CalleService servicio;
+    private final EquipoService equipo;
 
-    public CalleController(CalleService servicio) {
+    public CalleController(CalleService servicio, EquipoService equipo) {
         this.servicio = servicio;
+        this.equipo = equipo;
+    }
+
+    /** Antes de cualquier ruta de aquí: en los demás negocios el plan de la calle no existe. */
+    @ModelAttribute
+    void soloDondeHayCalle() {
+        if (!equipo.hayCalle()) throw new SinPlanDeCalle();
+    }
+
+    @ExceptionHandler(SinPlanDeCalle.class)
+    ResponseEntity<Map<String, String>> sinPlan() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "El plan de la calle no está disponible en este negocio."));
+    }
+
+    static class SinPlanDeCalle extends RuntimeException {
     }
 
     @GetMapping("/lugares")

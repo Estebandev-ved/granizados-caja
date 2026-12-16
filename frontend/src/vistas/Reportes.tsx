@@ -17,10 +17,12 @@ import type { Reporte, ReporteBarra } from '../tipos'
 import { MisGastos } from './MisGastos'
 
 interface Props {
+  /** El negocio tiene plan de ventas en la calle. */
+  hayCalle: boolean
   avisar: (m: string) => void
 }
 
-export function Reportes({ avisar }: Props) {
+export function Reportes({ avisar, hayCalle }: Props) {
   const perfil = usePerfil()
   const [periodo, setPeriodo] = useState<Periodo>('semana')
   const [propios, setPropios] = useState(() => {
@@ -108,7 +110,7 @@ export function Reportes({ avisar }: Props) {
       <MiPlata avisar={avisar} />
 
       <CierreDelMes />
-      {perfil.calle !== false && <MapaCalle />}
+      {hayCalle && perfil.calle !== false && <MapaCalle />}
 
       <ComparaSemanas />
 

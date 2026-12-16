@@ -15,10 +15,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-16b',
+    titulo: 'El gasto, a un toque',
+    items: [
+      { icono: 'recibo', texto: 'El botón «Gasto» ahora está abajo, en la barra: lo tocas desde cualquier pantalla y anotas.' },
+    ],
+  },
+  {
     id: '2026-12-16',
     titulo: 'Anota cualquier movimiento desde un solo lado',
     items: [
-      { icono: 'recibo', texto: 'El recibo de arriba ya no es solo para gastos: también anotas la plata que entró, la que pasaste de un lugar a otro y lo que te pagaste, con el mismo teclado. Ahí mismo ves tus movimientos.' },
+      { icono: 'recibo', texto: 'El botón de gastos ya no es solo para gastos: también anotas la plata que entró, la que pasaste de un lugar a otro y lo que te pagaste, con el mismo teclado. Ahí mismo ves tus movimientos.' },
     ],
   },
   {
@@ -26,7 +33,7 @@ export const NOVEDADES: Novedad[] = [
     titulo: 'Te contamos qué cambia y tú nos cuentas qué falta',
     items: [
       { icono: 'nuevo', texto: 'Cada vez que la caja se actualice, aquí te decimos qué cambió.' },
-      { icono: 'recibo', texto: 'Anotar un gasto es más fácil: toca el recibo de arriba, escribe el monto con el teclado y escoge la categoría. La caja se acuerda de la última y de dónde sacaste la plata, y repites un gasto de antes con un toque.' },
+      { icono: 'recibo', texto: 'Anotar un gasto es más fácil: toca «Gasto» en la barra de abajo, escribe el monto con el teclado y escoge la categoría. La caja se acuerda de la última y de dónde sacaste la plata, y repites un gasto de antes con un toque.' },
       { icono: 'paleta', texto: 'Tu caja puede llevar los colores de tu marca: Ajustes → Mi negocio → Editar → «Los colores de tu marca». Escoges tu color y un fondo suave.' },
       { icono: 'tarjeta', texto: 'Cobra también con Daviplata, Bancolombia, tarjeta y más: en Vender toca «Agregar medio de pago» y escoge los que uses. Nequi y efectivo ahora llevan su logo.' },
       { icono: 'recibo', texto: 'Imprime el recibo de una venta: tócala en Hoy y escoge «Imprimir recibo». Pon tu NIT, dirección y mensaje en Ajustes → Recibo para imprimir.' },

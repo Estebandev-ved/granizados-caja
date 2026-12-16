@@ -8,7 +8,7 @@ import { PaletaPropia } from './PaletaPropia'
 import { SelectorColor } from './SelectorColor'
 
 /** Editar el perfil del negocio desde Ajustes: nombre, rubro y qué funciones usa. */
-export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar: (p: Perfil) => Promise<void> }) {
+export function PerfilAjustes({ actual, onGuardar, hayCalle }: { actual: Perfil; onGuardar: (p: Perfil) => Promise<void>; hayCalle: boolean }) {
   const [p, setP] = useState<Perfil>(actual)
   const [guardando, setGuardando] = useState(false)
   const [logo, setLogo] = useState<LogoElegido>(undefined)
@@ -87,7 +87,7 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
         </div>
       )}
       <div className="interruptor-fila">
-        <span><b>Salgo a vender a la calle</b><small>Muestra el plan de ventas en la calle en Ajustes</small></span>
+        <span><b>Salgo a vender a la calle</b><small>{hayCalle ? 'Muestra el plan de ventas en la calle en Ajustes' : 'Muestra «Lo que llevo hoy» en Vender'}</small></span>
         <button role="switch" aria-checked={p.calle !== false} aria-label="Salgo a vender a la calle" className={'interruptor' + (p.calle !== false ? ' on' : '')} onClick={() => setP({ ...p, calle: p.calle === false })}><i /></button>
       </div>
       <div className="interruptor-fila">

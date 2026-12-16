@@ -40,7 +40,7 @@ interface Props {
   onCerrar: () => void
 }
 
-/** Anotar un movimiento desde cualquier pantalla: la hoja sube con un toque en el recibo de arriba. */
+/** Anotar un movimiento desde cualquier pantalla: la hoja sube con un toque en «Gasto», en la barra de abajo. */
 export function HojaMovimiento({ abierto, onCerrar, ...resto }: Props) {
   return (
     <Sheet abierto={abierto} onCerrar={onCerrar}>

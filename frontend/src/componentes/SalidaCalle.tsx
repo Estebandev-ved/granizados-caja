@@ -43,7 +43,8 @@ export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTe
   // El botón de alerta: para el trabajador de un negocio que puede salir a la calle, y para el dueño solo mientras tenga
   // el plan prendido (para probarlo). En un local fijo (café, salón) no sale.
   const conAlerta = (trabajador && !enLocal) || plan
-  if (!plan && !conAlerta && !salida) return null
+  // Sin plan de la calle (negocios que no lo tienen) no sale nada de esto, ni la alerta
+  if (!calle || (!plan && !conAlerta && !salida)) return null
 
   const unidades = salida?.ventas.reduce((a, v) => a + v.cantidad, 0) ?? 0
 

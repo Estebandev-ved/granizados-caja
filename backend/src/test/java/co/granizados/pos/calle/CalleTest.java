@@ -1,5 +1,6 @@
 package co.granizados.pos.calle;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -344,5 +345,21 @@ class CalleTest extends PruebaIntegracion {
                 .andExpect(jsonPath("$.calle.activo").value(true))
                 .andExpect(jsonPath("$.calle.precios.NORMAL").value(7000))
                 .andExpect(jsonPath("$.calle.comisiones.NORMAL").value(1800));
+    }
+    @Test
+    void elPlanDeLaCalleEsSoloDelNegocioPrincipal() throws Exception {
+        mvc.perform(dueno(get("/api/estado"))).andExpect(status().isOk()).andExpect(jsonPath("$.calle.activo").exists());
+
+        var otro = jwt().jwt(j -> j.claim("negocio_id", 2));
+        mvc.perform(get("/api/estado").with(otro)).andExpect(status().isOk()).andExpect(jsonPath("$.calle").value(nullValue()));
+        mvc.perform(post("/api/calle/salidas").with(otro).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clientUid\":\"s-x\",\"lugar\":\"Parque\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/calle/sos").with(otro).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clientUid\":\"a-x\",\"tipo\":\"AYUDA\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/calle/resumen").with(otro)).andExpect(status().isForbidden());
+        assertThat(contar("salida_calle")).isZero();
+        assertThat(contar("alerta_sos")).isZero();
     }
 }

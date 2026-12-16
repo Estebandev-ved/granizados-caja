@@ -40,6 +40,12 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-16 · gasto en la barra y calle solo en el negocio principal (publicado)
+- «Gasto» quedó en la barra de abajo (se quitó el recibo del encabezado).
+- El plan de la calle (salida, alerta, ajuste y mapa) solo lo tiene el negocio principal; en los demás `Estado.calle` es null y `/api/calle/**` da 403. Sin migración.
+- Falta que Esteban confirme que al entrar con su cuenta el código del negocio es el 1 (Ajustes → Seguridad).
+- 348 pruebas del servidor y 248 del cliente pasan; probado en pantalla con H2 en memoria.
+
 ### 2026-12-16 · anotar cualquier movimiento (sin publicar)
 - El botón del recibo abre una sola hoja: Gasto, Entró, Pasé y Me pagué con el mismo teclado, y «Ver mis movimientos». Mi plata usa los mismos paneles. Sin migración ni cambios en el servidor.
 - 248 pruebas del cliente pasan; probado en pantalla con H2 en memoria.

@@ -1445,7 +1445,10 @@ img.monograma.con-logo { object-fit: contain; background: var(--logo-fondo); bor
 
 /* Anotar gasto: un toque desde el encabezado */
 .marca-fila .ayuda-boton { width: 34px; height: 34px; display: grid; place-items: center }
-.gasto-boton { color: var(--primario-txt); background: var(--primario-bg); border-color: transparent }
+/* «Gasto» en la barra de abajo: el círculo de color dice que anota algo, no que cambia de pantalla */
+nav .nav-gasto { color: var(--primario-txt); font-weight: 800 }
+.nav-gasto span { display: grid; place-items: center; width: 32px; height: 32px; margin: -4px 0; border-radius: var(--r-full); background: var(--primario); color: #fff }
+.nav-gasto span svg { width: 18px; height: 18px }
 .gasto-form h2 { display: flex; align-items: center; gap: 8px }
 .gasto-form h2 svg { color: var(--primario-txt) }
 .gasto-form .chips button { padding: 8px 14px; font-size: 14px }
