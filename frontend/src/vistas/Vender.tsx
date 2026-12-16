@@ -467,7 +467,7 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
           </>
         ) : (
           <p className="mut" style={{ margin: 0, textAlign: 'center' }}>
-            {conPalabra(perfil, 'Toca un sabor por cada granizado que vendiste')}{trabajador ? '' : ' (o vendiste en el rato)'}. Al final cobras todo junto.
+            Toca una vez por cada cosa que {trabajador ? 'vendiste' : 'te estén comprando'}. Al final cobras todo junto.
           </p>
         )}
       </div>

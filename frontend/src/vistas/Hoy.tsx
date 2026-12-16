@@ -18,6 +18,7 @@ import { fechaCorta } from '../reportes'
 import { compraPorWhatsApp, consejoDeCompra, diasDePedido, textoBotonPedido, usaPedido } from '../compra'
 import { LogoMedio } from '../componentes/LogosPago'
 import { useRecibo } from '../componentes/ReciboImpreso'
+import { ventasDeLaCompra } from '../recibo'
 import { deQuien, quienesVendieron, TU } from '../quien'
 import { notaConDesglose } from '../billetes'
 import { ContarBilletes } from '../componentes/ContarBilletes'
@@ -315,7 +316,9 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onAbr
             )}
             <p className="mut">{conPalabra(perfil, 'Si la borras, el sabor vuelve al inventario')}{panel.venta.metodo === 'FALTANTE' ? ' y ya no se le descuenta.' : ' y la plata sale del día.'}</p>
             {!['FALTANTE', 'CONSUMO'].includes(panel.venta.metodo) && (
-              <button type="button" className="big ghost boton-recibo" onClick={() => imprimirRecibo(panel.venta)}><Icono nombre="recibo" tam={18} /> Imprimir recibo</button>
+              <button type="button" className="big ghost boton-recibo" onClick={() => imprimirRecibo(ventasDeLaCompra(panel.venta, estado.ultimas))}>
+                <Icono nombre="recibo" tam={18} /> {ventasDeLaCompra(panel.venta, estado.ultimas).length > 1 ? 'Imprimir recibo de la compra' : 'Imprimir recibo'}
+              </button>
             )}
             <div className="pay">
               <button className="big ghost" onClick={() => setPanel(null)}>Cancelar</button>
@@ -491,6 +494,8 @@ function PanelCierre({ hoy, esperado, contado, casa, nequi, nota, saldo, cargand
   const [detalle, setDetalle] = useState('')
   const diferencia = n - esperado
   const sinContar = contado === ''
+  // Con tarjeta u otro medio, esa plata llega a la cuenta igual que Nequi: que no diga solo «Nequi»
+  const cuenta = usePerfil().medios?.length ? 'Nequi y otras cuentas' : 'Nequi'
   const contada = !!saldo?.contadoEn
   // La plata de todo el negocio: lo que cuentas en cada lugar; lo que no cuentas se queda como la app lo tiene
   const cajaFinal = sinContar ? (contada ? Math.max(0, saldo!.caja) : 0) : n
@@ -522,7 +527,7 @@ function PanelCierre({ hoy, esperado, contado, casa, nequi, nota, saldo, cargand
         <h3>Lo de hoy</h3>
         {fila('Vendido hoy', pesos(hoy.total), true)}
         {fila('En efectivo', pesos(hoy.efectivo))}
-        {fila('Por Nequi', pesos(hoy.nequi))}
+        {fila('Por ' + cuenta, pesos(hoy.nequi))}
         {fila('Ganancia de hoy', pesos(hoy.ganancia))}
       </div>
 
@@ -532,13 +537,13 @@ function PanelCierre({ hoy, esperado, contado, casa, nequi, nota, saldo, cargand
           <div className="pago-fila"><b style={{ fontSize: 28 }}>{pesos(totalNegocio)}</b></div>
           {fila('Efectivo en la caja', pesos(cajaFinal))}
           {fila('Efectivo en la casa', pesos(casaFinal))}
-          {fila('En Nequi', pesos(nequiFinal))}
+          {fila('En ' + cuenta, pesos(nequiFinal))}
           {apartado > 0 && fila('Apartado en metas', pesos(apartado))}
           {reservaCaja > 0 && fila('Base de la caja (vueltos)', pesos(reservaCaja))}
           {(apartado > 0 || reservaCaja > 0) && fila('Libre para gastar', pesos(totalNegocio - apartado - reservaCaja), true)}
         </div>
       ) : (
-        !cargando && <p className="mut">Cuenta abajo cuánto tienes en la caja, en la casa y en Nequi, y la app te dice la plata total del negocio.</p>
+        !cargando && <p className="mut">Cuenta abajo cuánto tienes en la caja, en la casa y en {cuenta}, y la app te dice la plata total del negocio.</p>
       )}
 
       {cargando && <p className="mut">Mirando si ya cerraste hoy…</p>}
@@ -586,7 +591,7 @@ function PanelCierre({ hoy, esperado, contado, casa, nequi, nota, saldo, cargand
       </div>
       {!cargando && <ContarBilletes id="cierre-billetes-casa" onCambio={t => onCambio({ casa: t ? String(t) : '' })} />}
       <div className="campo">
-        <label htmlFor="cierre-nequi">En Nequi</label>
+        <label htmlFor="cierre-nequi">En {cuenta}</label>
         <CampoNumero id="cierre-nequi" miles placeholder="0" value={nequi} disabled={cargando}
           onCambio={v => onCambio({ nequi: v })} />
       </div>

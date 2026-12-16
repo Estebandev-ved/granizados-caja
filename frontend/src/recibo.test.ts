@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarRecibo, limpiarRecibo } from './recibo'
+import { armarRecibo, limpiarRecibo, ventasDeLaCompra } from './recibo'
 import { PERFIL_ANTIGUO } from './perfil'
 import type { VentaReciente } from './tipos'
 
@@ -14,7 +14,7 @@ describe('recibo', () => {
   })
 
   it('arma las líneas: cantidad, medio de pago y aviso de que no es factura', () => {
-    const r = armarRecibo(venta, { ...PERFIL_ANTIGUO, nombre: 'Café X', recibo: { nit: '900', telefono: '300' } }, '2026-12-15', pesos)
+    const r = armarRecibo([venta], { ...PERFIL_ANTIGUO, nombre: 'Café X', recibo: { nit: '900', telefono: '300' } }, '2026-12-15', pesos)
     expect(r.negocio).toBe('Café X')
     expect(r.datos).toEqual(['NIT 900', 'Tel. 300'])
     expect(r.numero).toBe('ABCDEF')
@@ -24,5 +24,19 @@ describe('recibo', () => {
     expect(r.pago).toBe('Daviplata')
     expect(r.aviso).toContain('No es factura electrónica')
     expect(r.pie).toBe('Gracias por tu compra')
+  })
+
+  it('lo que se cobró junto sale en un solo recibo', () => {
+    const uno: VentaReciente = { clientUid: 'aaaaaa', hora: '9:00 a. m.', sabor: 'Tinto', total: 4000, metodo: 'EFECTIVO', cantidad: 2, compra: 100 }
+    const dos: VentaReciente = { clientUid: 'bbbbbb', hora: '9:00 a. m.', sabor: 'Pan', total: 3000, metodo: 'EFECTIVO', cantidad: 1, compra: 100 }
+    const otra: VentaReciente = { ...uno, clientUid: 'cccccc', compra: 200 }
+    // La lista del día viene de la más nueva a la más vieja
+    const juntas = ventasDeLaCompra(uno, [otra, dos, uno])
+    expect(juntas.map(v => v.sabor)).toEqual(['Tinto', 'Pan'])
+    const r = armarRecibo(juntas, PERFIL_ANTIGUO, '2026-12-18', pesos)
+    expect(r.total).toBe('$7.000')
+    expect(r.pago).toBe('Efectivo')
+    expect(r.lineas.map(l => l.texto)).toEqual(['2 × Tinto', '   ($2.000 c/u)', 'Pan'])
+    expect(ventasDeLaCompra({ ...uno, compra: undefined }, [uno, dos])).toHaveLength(1)
   })
 })

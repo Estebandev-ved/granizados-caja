@@ -65,7 +65,7 @@ export function EntregaAlDueno({ sugerido }: { sugerido?: number }) {
       {!pendiente && (
         <>
           <p className="mut" style={{ margin: '0 0 8px' }}>
-            Escribe cuánto le diste, separado por cómo te pagaron. Le llega un aviso y él confirma si es verdad.
+            Escribe cuánto le diste, separado por cómo te pagaron. El dueño lo ve en su caja y confirma si es verdad.
           </p>
           <div className="campo">
             <label htmlFor="ent-efectivo">En efectivo</label>

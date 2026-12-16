@@ -250,6 +250,7 @@ function PanelConteo({ saldo, onListo, avisar }: { saldo: SaldoPlata | null; onL
   const [casa, setCasa] = useState(inicial(saldo?.casa))
   const [nequi, setNequi] = useState(inicial(saldo?.nequi))
   const [enviando, setEnviando] = useState(false)
+  const cuenta = usePerfil().medios?.length ? 'Nequi y otras cuentas' : 'Nequi'
   const uid = useRef(nuevoUid())
 
   const total = (Number(caja) || 0) + (Number(casa) || 0) + (Number(nequi) || 0)
@@ -280,7 +281,7 @@ function PanelConteo({ saldo, onListo, avisar }: { saldo: SaldoPlata | null; onL
       <ContarBilletes id="conteo-billetes-caja" onCambio={t => setCaja(t ? String(t) : '')} />
       {campo('conteo-casa', 'Efectivo en la casa', casa, setCasa)}
       <ContarBilletes id="conteo-billetes-casa" onCambio={t => setCasa(t ? String(t) : '')} />
-      {campo('conteo-nequi', 'En Nequi', nequi, setNequi)}
+      {campo('conteo-nequi', 'En ' + cuenta, nequi, setNequi)}
       <p className="mut">Total: <b>{pesos(total)}</b></p>
       <button className="big primario" type="submit" disabled={enviando}>
         {enviando ? 'Guardando…' : 'Guardar conteo'}

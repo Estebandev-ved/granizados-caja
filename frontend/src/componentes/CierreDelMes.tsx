@@ -3,7 +3,7 @@ import { api } from '../api'
 import { avanceEquilibrio, cambio, moverMes, renglones } from '../cierre'
 import { diaBogota } from '../estadoLocal'
 import { pesos } from '../formato'
-import { usePalabras } from '../perfil'
+import { usePalabras, usePerfil } from '../perfil'
 import { CATEGORIA_TEXTO } from '../reportes'
 import type { CierreMes } from '../tipos'
 import { Icono } from './Icono'
@@ -47,6 +47,7 @@ export function CierreDelMes() {
 
 function Contenido({ c }: { c: CierreMes }) {
   const pal = usePalabras()
+  const perfil = usePerfil()
   if (c.unidades === 0 && c.gastos === 0) {
     return <p className="mut">No hubo ventas ni gastos en {c.nombre.toLowerCase()}.</p>
   }
@@ -65,7 +66,7 @@ function Contenido({ c }: { c: CierreMes }) {
       </div>
 
       <div className="cierre-tabla">
-        {renglones(c).map(r => (
+        {renglones(c, perfil).map(r => (
           <div className={'cierre-renglon ' + r.clase} key={r.texto}>
             <span>
               {r.texto}

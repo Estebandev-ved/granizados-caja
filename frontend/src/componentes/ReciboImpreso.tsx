@@ -11,9 +11,9 @@ import type { VentaReciente } from '../tipos'
  * el recibo vive en la página (escondido) y solo se ve al imprimir, así sirve con cualquier impresora del celular o el
  * computador, también de tickets.
  */
-export function useRecibo(): [(v: VentaReciente) => void, ReactNode] {
+export function useRecibo(): [(v: VentaReciente[]) => void, ReactNode] {
   const perfil = usePerfil()
-  const [venta, setVenta] = useState<VentaReciente | null>(null)
+  const [venta, setVenta] = useState<VentaReciente[] | null>(null)
 
   useEffect(() => {
     if (!venta) return

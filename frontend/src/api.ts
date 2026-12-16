@@ -199,6 +199,7 @@ async function pedirEnviandoTexto<T>(ruta: string, texto: string): Promise<T> {
 // Opciones de WebAuthn tal como las arma el servidor (van directo a @simplewebauthn/browser)
 type OpcionesFaceId<T> = { solicitud: string; opciones: { publicKey: T } }
 type RespuestaFaceId = { solicitud: string; credencial: string; nombre?: string }
+export interface Arranque { disponible: boolean; ventas: number; hasta: string | null }
 export interface PasskeyInfo { id: number; nombre: string; creadaEn: string; usadaEn: string | null }
 
 type VentaApi ={ clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: string; total?: number; cliente?: string; telefono?: string; efectivo?: number; salidaUid?: string; medio?: string }
@@ -279,9 +280,18 @@ export const api = {
   verLogo: () => pedir<{ imagen: string | null }>('GET', '/api/logo'),
   guardarLogo: (imagen: string) => pedir<void>('PUT', '/api/logo', { imagen }),
   quitarLogo: () => pedir<void>('DELETE', '/api/logo'),
+
+  /** La foto de un producto, como data URL. */
+  verFoto: (id: number) => pedir<{ imagen: string | null }>('GET', `/api/productos/${id}/foto`),
+  guardarFoto: (id: number, imagen: string) => pedir<void>('PUT', `/api/productos/${id}/foto`, { imagen }),
+  quitarFoto: (id: number) => pedir<void>('DELETE', `/api/productos/${id}/foto`),
   /** Las ideas que este negocio le ha mandado a Antigravity, y mandar una nueva. */
   ideas: () => pedir<Idea[]>('GET', '/api/sugerencias'),
   mandarIdea: (texto: string) => pedir<Idea>('POST', '/api/sugerencias', { texto }),
+
+  /** «Arrancar en limpio»: si este negocio puede borrar sus pruebas, y borrarlas. */
+  arranque: () => pedir<Arranque>('GET', '/api/arranque'),
+  arrancarEnLimpio: (confirmacion: string) => pedir<Arranque>('POST', '/api/arranque', { confirmacion }),
   /** La foto del comprobante de una venta, como data URL ya comprimido. */
   subirComprobante: (ventaUid: string, imagen: string) => pedir<void>('POST', '/api/comprobantes', { ventaUid, imagen }),
   /** La foto como Blob (se pide con el token, así que no sirve un <img src> directo). */

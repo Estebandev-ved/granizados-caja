@@ -39,21 +39,39 @@ export interface ReciboArmado {
   aviso: string
 }
 
+/** Cómo se pagó una línea, en palabras. */
+const pagoDe = (v: VentaReciente): string =>
+  v.metodo === 'EFECTIVO' ? 'Efectivo' : v.metodo === 'MIXTO' ? 'Efectivo y Nequi' : v.metodo === 'FIADO' ? 'Fiado (por cobrar)' : v.metodo === 'REGALO' ? 'Regalo' : v.medio ?? 'Nequi'
+
+/** Todo lo que se cobró junto con esa venta (lo que se marcó en «Varios a la vez»), en el orden en que se anotó. */
+export function ventasDeLaCompra(v: VentaReciente, todas: readonly VentaReciente[]): VentaReciente[] {
+  if (!v.compra) return [v]
+  const juntas = todas.filter(u => u.compra === v.compra && (u.vendedor || '') === (v.vendedor || '')
+    && u.metodo !== 'CONSUMO' && u.metodo !== 'FALTANTE')
+  return juntas.length ? [...juntas].reverse() : [v]
+}
+
 /** Las líneas del recibo, ya con texto: la pantalla solo las pinta. `dia` es la fecha ("2026-12-15") de la venta. */
-export function armarRecibo(v: VentaReciente, perfil: Perfil, dia: string, pesos: (n: number) => string): ReciboArmado {
+export function armarRecibo(ventas: readonly VentaReciente[], perfil: Perfil, dia: string, pesos: (n: number) => string): ReciboArmado {
   const d = perfil.recibo ?? {}
-  const cant = v.cantidad ?? 1
-  const unitario = Math.round(v.total / cant)
-  const pago = v.metodo === 'EFECTIVO' ? 'Efectivo' : v.metodo === 'MIXTO' ? 'Efectivo y Nequi' : v.metodo === 'FIADO' ? 'Fiado (por cobrar)' : v.metodo === 'REGALO' ? 'Regalo' : v.medio ?? 'Nequi'
+  const v = ventas[0]
+  const total = ventas.reduce((a, x) => a + x.total, 0)
+  const pagos = [...new Set(ventas.map(pagoDe))]
   return {
     negocio: perfil.nombre || 'Mi negocio',
     datos: [d.nit ? 'NIT ' + d.nit : '', d.direccion ?? '', d.telefono ? 'Tel. ' + d.telefono : ''].filter(Boolean),
     titulo: 'Recibo de venta',
     numero: v.clientUid.replace(/-/g, '').slice(0, 6).toUpperCase(),
     fecha: dia.split('-').reverse().join('/') + ' ' + v.hora,
-    lineas: [{ texto: (cant > 1 ? cant + ' × ' : '') + v.sabor, valor: pesos(v.total) }, ...(cant > 1 ? [{ texto: '   (' + pesos(unitario) + ' c/u)', valor: '' }] : [])],
-    total: pesos(v.total),
-    pago,
+    lineas: ventas.flatMap(x => {
+      const cant = x.cantidad ?? 1
+      return [
+        { texto: (cant > 1 ? cant + ' × ' : '') + x.sabor, valor: pesos(x.total) },
+        ...(cant > 1 ? [{ texto: '   (' + pesos(Math.round(x.total / cant)) + ' c/u)', valor: '' }] : []),
+      ]
+    }),
+    total: pesos(total),
+    pago: pagos.join(' + '),
     pie: d.pie ?? 'Gracias por tu compra',
     aviso: 'Comprobante de venta. No es factura electrónica.',
   }

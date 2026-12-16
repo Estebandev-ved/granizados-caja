@@ -138,8 +138,15 @@ public class CierreMesService {
         Equilibrio equilibrio = new Equilibrio(c.gastosSinTrab, gastoPorDia, deja, alDia, promedio, cubrieron,
                 c.vendidasPorDia.size());
 
-        Long proyeccion = enCurso && transcurridos > 0 && transcurridos < diasDelMes
-                ? Math.round((double) c.gananciaReal() * diasDelMes / transcurridos) : null;
+        // Un negocio que arrancó a mitad de mes se proyecta desde su primera venta, no desde el día 1
+        int inicio = 1;
+        if (enCurso) {
+            LocalDate primera = ventas.primeraDesde(Instant.EPOCH).map(i -> i.atZone(zona).toLocalDate()).orElse(null);
+            if (primera != null && YearMonth.from(primera).equals(mes)) inicio = primera.getDayOfMonth();
+        }
+        int operando = transcurridos - inicio + 1;
+        Long proyeccion = enCurso && operando > 0 && transcurridos < diasDelMes
+                ? Math.round((double) c.gananciaReal() * (diasDelMes - inicio + 1) / operando) : null;
 
         Resumen anterior = new Resumen(ant.mes.toString(), nombre(ant.mes), ant.vendidas, ant.ventas, ant.gastosSinTrab,
                 ant.equipo, ant.gananciaReal(), ant.retiros);

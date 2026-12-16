@@ -46,6 +46,8 @@ public class RolFiltro extends OncePerRequestFilter {
         if (ruta.equals("/api/estado")) return metodo.equals("GET");
         // El logo del negocio sale arriba en su app; cambiarlo es del dueño
         if (ruta.equals("/api/logo")) return metodo.equals("GET");
+        // Igual las fotos de los productos: las ve para reconocerlos al vender
+        if (ruta.matches("/api/productos/\\d+/foto")) return metodo.equals("GET");
         if (ruta.equals("/api/mi-turno/cierre") || ruta.equals("/api/mi-turno/terminos/aceptar")
                 || ruta.equals("/api/mi-turno/pago") || ruta.equals("/api/mi-turno/meta")) return metodo.equals("POST");
         if (ruta.equals("/api/mi-turno/entregas")) return metodo.equals("GET") || metodo.equals("POST");

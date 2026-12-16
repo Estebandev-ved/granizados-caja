@@ -41,6 +41,9 @@ public class Producto {
     /** Grupo libre que escribe el dueño («Panadería»). Null = sin categoría: se agrupa por tipo. */
     private String categoria;
 
+    /** Cambia con cada foto nueva; null = sin foto (la imagen está en `producto_foto`). */
+    private Long foto;
+
     /** Impuesto propio de este producto en % (0 = excluido). Null = lleva el general del negocio (IMPUESTO_TARIFA). */
     private Integer tarifaImpuesto;
 
@@ -78,6 +81,8 @@ public class Producto {
     public boolean isActivo() { return activo; }
     public int getOrden() { return orden; }
     public String getCategoria() { return categoria; }
+    public Long getFoto() { return foto; }
+    public void setFoto(Long foto) { this.foto = foto; }
     public Integer getTarifaImpuesto() { return tarifaImpuesto; }
     public boolean isSinInventario() { return sinInventario; }
     public void setSinInventario(boolean sinInventario) { this.sinInventario = sinInventario; }

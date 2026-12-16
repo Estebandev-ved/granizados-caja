@@ -137,7 +137,7 @@ function aplicarVenta(e: Estado, op: Extract<Operacion, { tipo: 'venta' }>, hoy:
     sumarSabor(e.hoy.porSabor, p.nombre, op.cantidad)
     e.hoy.porSabor.sort((a, b) => b.unidades - a.unidades)
     if (e.hoy.propias) sumarSabor(e.hoy.propias, p.nombre, op.cantidad)
-    e.ultimas = [{ clientUid: op.clientUid, hora: horaBogota(op.creadaEn), sabor: p.nombre, total: 0, metodo: op.metodo, cargo, pendiente, cantidad: op.cantidad },
+    e.ultimas = [{ clientUid: op.clientUid, hora: horaBogota(op.creadaEn), sabor: p.nombre, total: 0, metodo: op.metodo, cargo, pendiente, cantidad: op.cantidad, compra: op.creadaEn },
       ...e.ultimas].slice(0, 40)
     return
   }
@@ -176,7 +176,7 @@ function aplicarVenta(e: Estado, op: Extract<Operacion, { tipo: 'venta' }>, hoy:
     else e.hoy.propias.push({ sabor: p.nombre, unidades: op.cantidad })
   }
 
-  e.ultimas = [{ clientUid: op.clientUid, hora: horaBogota(op.creadaEn), sabor: p.nombre, total, metodo: op.metodo, pendiente, cantidad: op.cantidad, medio: op.medio,
+  e.ultimas = [{ clientUid: op.clientUid, hora: horaBogota(op.creadaEn), sabor: p.nombre, total, metodo: op.metodo, pendiente, cantidad: op.cantidad, medio: op.medio, compra: op.creadaEn,
     // Mientras sube se adivina con el precio de siempre; el servidor dice la última palabra
     enPromo: op.metodo !== 'REGALO' && total < p.precio * op.cantidad },
     ...e.ultimas].slice(0, 40)

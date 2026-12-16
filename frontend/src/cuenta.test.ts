@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confirmarCodigo, entrarConCuenta, type Pedir } from './cuenta'
+import { confirmarCodigo, entrarConCuenta, entrarConGoogle, idDeGoogle, type Pedir } from './cuenta'
 
 /** Servidores de mentira: cada ruta responde lo que se le diga, y se anota lo que se pidió. */
 function servidores(rutas: Record<string, [number, unknown]>) {
@@ -53,5 +53,26 @@ describe('entrar con la cuenta de Antigravity', () => {
   it('sin señal avisa', async () => {
     const d = { antigravity: 'https://api.test/api', caja: '', pedir: async () => { throw new TypeError('red') } }
     await expect(entrarConCuenta(d, 'yo@correo.co', 'x')).rejects.toThrow('Sin conexión')
+  })
+})
+
+describe('entrar con Google', () => {
+  it('manda la credencial a Antigravity y entrega el acceso a la caja', async () => {
+    const { d, pedidos } = servidores({ ...BIEN, 'https://api.test/api/auth/google': [200, { token: 'panel' }] })
+    expect(await entrarConGoogle(d, 'de-google')).toEqual({ paso: 'listo', token: 'de-la-caja' })
+    expect(JSON.parse(pedidos[0].opciones.body as string)).toEqual({ credential: 'de-google' })
+  })
+
+  it('si la cuenta no está enlazada dice cómo enlazarla', async () => {
+    const { d } = servidores({ 'https://api.test/api/auth/google': [404, { error: 'Enlázala en Ajustes → Seguridad.' }] })
+    await expect(entrarConGoogle(d, 'x')).rejects.toThrow('Enlázala')
+  })
+
+  it('sin configurar o sin señal no ofrece el botón', async () => {
+    const con = servidores({ 'https://api.test/api/auth/google/config': [200, { client_id: 'id-app' }] })
+    expect(await idDeGoogle(con.d)).toBe('id-app')
+    const sin = servidores({ 'https://api.test/api/auth/google/config': [200, { client_id: null }] })
+    expect(await idDeGoogle(sin.d)).toBeNull()
+    expect(await idDeGoogle(servidores({}).d)).toBeNull()
   })
 })

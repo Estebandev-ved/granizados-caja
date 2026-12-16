@@ -144,8 +144,8 @@ export function useCaja(avisar: (mensaje: string) => void) {
     () => estadoVisible(base, confirmadas.map(c => c.op), cola, hoy),
     [base, confirmadas, cola, hoy])
 
-  const vender = useCallback((p: Producto, metodo: Metodo, cantidad: number, total?: number, fiado?: { cliente: string; telefono: string }, efectivo?: number, salidaUid?: string, medio?: string) => {
-    const op: Operacion = { tipo: 'venta', clientUid: nuevoUid(), productoId: p.id, metodo, cantidad, creadaEn: Date.now(), total,
+  const vender = useCallback((p: Producto, metodo: Metodo, cantidad: number, total?: number, fiado?: { cliente: string; telefono: string }, efectivo?: number, salidaUid?: string, medio?: string, creadaEn = Date.now()) => {
+    const op: Operacion = { tipo: 'venta', clientUid: nuevoUid(), productoId: p.id, metodo, cantidad, creadaEn, total,
       cliente: fiado?.cliente, telefono: fiado?.telefono || undefined, efectivo, salidaUid, medio: metodo === 'NEQUI' ? medio : undefined }
     setCola(c => [...c, op])
     void sincronizar()

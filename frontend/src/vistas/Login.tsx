@@ -4,7 +4,8 @@ import { IconoFaceId, type ModoFaceId } from '../componentes/IconoFaceId'
 import { Marca } from '../componentes/Marca'
 import { Personaje } from '../componentes/Personaje'
 import { Recorrido } from '../componentes/Recorrido'
-import { confirmarCodigo, entrarConCuenta } from '../cuenta'
+import { confirmarCodigo, entrarConCuenta, entrarConGoogle, idDeGoogle, type Ingreso } from '../cuenta'
+import { BotonGoogle } from '../componentes/BotonGoogle'
 import { activarFaceId, entrarConFaceId, esCancelacion, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { vibrar } from '../formato'
 
@@ -205,19 +206,15 @@ function FormularioCuenta({ antigravity, onEntrar, onEscribir }: {
   const [token2fa, setToken2fa] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [cargando, setCargando] = useState(false)
+  const [googleId, setGoogleId] = useState<string | null>(null)
+  useEffect(() => { void idDeGoogle({ antigravity, caja: BASE }).then(setGoogleId) }, [antigravity])
 
-  const entrar = async (e: FormEvent) => {
-    e.preventDefault()
+  const intentar = async (accion: () => Promise<Ingreso>) => {
     if (cargando) return
     setCargando(true)
     setMensaje('')
-    const donde = { antigravity, caja: BASE }
     try {
-      if (token2fa) {
-        await onEntrar(await confirmarCodigo(donde, token2fa, codigo))
-        return
-      }
-      const r = await entrarConCuenta(donde, correo, clave)
+      const r = await accion()
       if (r.paso === 'listo') await onEntrar(r.token)
       else setToken2fa(r.token2fa)
     } catch (err) {
@@ -227,6 +224,14 @@ function FormularioCuenta({ antigravity, onEntrar, onEscribir }: {
     } finally {
       setCargando(false)
     }
+  }
+
+  const donde = { antigravity, caja: BASE }
+  const entrar = (e: FormEvent) => {
+    e.preventDefault()
+    void intentar(async () => token2fa
+      ? { paso: 'listo', token: await confirmarCodigo(donde, token2fa, codigo) }
+      : entrarConCuenta(donde, correo, clave))
   }
 
   return (
@@ -256,6 +261,9 @@ function FormularioCuenta({ antigravity, onEntrar, onEscribir }: {
       {mensaje && <p className="login-error" role="alert">{mensaje}</p>}
       <button className="big primario" disabled={cargando}>{cargando ? 'Entrando…' : 'Entrar'}</button>
       {token2fa && <button type="button" className="link" onClick={() => { setToken2fa(''); setClave(''); setMensaje('') }}>Volver</button>}
+      {googleId && !token2fa && (
+        <BotonGoogle clientId={googleId} onCredencial={c => { onEscribir(); void intentar(() => entrarConGoogle(donde, c)) }} />
+      )}
     </form>
   )
 }

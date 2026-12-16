@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIAS_GASTO, categoriaEscrita, categoriasParaElegir, restarDias, rangoDe } from './reportes'
+import { CATEGORIAS_GASTO, categoriaEscrita, categoriasParaElegir, restarDias, rangoDe, textoDiaPico, textoHoraPico } from './reportes'
 
 const HOY = '2026-09-25'
 const PERSONAL = { desde: '2026-03-01', hasta: '2026-03-15' }
@@ -69,5 +69,15 @@ describe('categorias de gasto', () => {
     expect(categoriaEscrita('  Gasolina   moto ')).toBe('Gasolina moto')
     expect(categoriaEscrita('x'.repeat(40))).toHaveLength(20)
     expect(categoriaEscrita('   ')).toBe('')
+  })
+})
+
+describe('hora y día pico', () => {
+  it('habla en horas de verdad y no en «hora 12»', () => {
+    const horas = [{ clave: 9, nombre: '09', unidades: 2 }, { clave: 15, nombre: '15', unidades: 5 }]
+    expect(textoHoraPico(horas)).toBe('Tu hora más movida: 3 p. m. (5 unidades).')
+    expect(textoHoraPico([{ clave: 12, nombre: '12', unidades: 1 }])).toBe('Tu hora más movida: 12 del día (1 unidad).')
+    expect(textoDiaPico([{ clave: 2, nombre: 'miércoles', unidades: 5 }])).toBe('El día que más vendes: miércoles (5 unidades).')
+    expect(textoHoraPico([])).toBe('Sin ventas en el periodo.')
   })
 })

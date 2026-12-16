@@ -1,5 +1,6 @@
 /**
- * Entrar a la caja con la cuenta de Antigravity (correo y contraseña, y el código si tiene verificación en dos pasos).
+ * Entrar a la caja con la cuenta de Antigravity (correo y contraseña, o Google si la enlazó allá; y el código si tiene
+ * verificación en dos pasos).
  * El celular habla directo con la API de Antigravity: la contraseña no pasa por el servidor de la caja ni se guarda.
  * Lo único que se guarda es el acceso a la caja que Antigravity entrega.
  */
@@ -58,6 +59,24 @@ export async function entrarConCuenta(d: Donde, correo: string, clave: string): 
   const r = await enviar(d, d.antigravity + '/auth/login', json({ email: correo.trim(), password: clave }))
   if (r.cuerpo.requiere_2fa && typeof r.cuerpo.token_2fa === 'string') return { paso: 'codigo', token2fa: r.cuerpo.token_2fa }
   if (r.estado !== 200 || typeof r.cuerpo.token !== 'string') throw new ErrorDeCuenta(mensaje(r.cuerpo, 'No se pudo entrar.'))
+  return { paso: 'listo', token: await accesoALaCaja(d, r.cuerpo.token) }
+}
+
+/** El ID de la app en Google, si Antigravity lo tiene configurado. Sin él (o sin señal) no sale el botón. */
+export async function idDeGoogle(d: Donde): Promise<string | null> {
+  try {
+    const r = await enviar(d, d.antigravity + '/auth/google/config', { method: 'GET' })
+    return r.estado === 200 && typeof r.cuerpo.client_id === 'string' ? r.cuerpo.client_id : null
+  } catch {
+    return null
+  }
+}
+
+/** Con la credencial que entrega el botón de Google. Solo abre cuentas que ya la enlazaron en Antigravity. */
+export async function entrarConGoogle(d: Donde, credencial: string): Promise<Ingreso> {
+  const r = await enviar(d, d.antigravity + '/auth/google', json({ credential: credencial }))
+  if (r.cuerpo.requiere_2fa && typeof r.cuerpo.token_2fa === 'string') return { paso: 'codigo', token2fa: r.cuerpo.token_2fa }
+  if (r.estado !== 200 || typeof r.cuerpo.token !== 'string') throw new ErrorDeCuenta(mensaje(r.cuerpo, 'No se pudo entrar con Google.'))
   return { paso: 'listo', token: await accesoALaCaja(d, r.cuerpo.token) }
 }
 

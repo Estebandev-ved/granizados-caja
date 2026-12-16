@@ -176,3 +176,30 @@ export function armarSemanas(
 export function totalPrimerosDias(s: Semana, n: number): number {
   return s.dias.slice(0, n).reduce((a, d) => a + d.total, 0)
 }
+
+interface BarraDe { clave: number; nombre: string; unidades: number }
+
+/** El de más unidades; null si no hubo ventas. */
+function pico<T extends BarraDe>(datos: T[]): T | null {
+  const conVenta = datos.filter(d => d.unidades > 0)
+  return conVenta.length ? conVenta.reduce((a, b) => (b.unidades > a.unidades ? b : a)) : null
+}
+
+/** 0 → "12 de la noche", 9 → "9 a. m.", 12 → "12 del día", 15 → "3 p. m.". */
+export function horaHablada(h: number): string {
+  if (h === 0) return '12 de la noche'
+  if (h === 12) return '12 del día'
+  return h < 12 ? h + ' a. m.' : h - 12 + ' p. m.'
+}
+
+const vendidas = (n: number) => n + (n === 1 ? ' unidad' : ' unidades')
+
+export function textoHoraPico(datos: BarraDe[]): string {
+  const p = pico(datos)
+  return p ? `Tu hora más movida: ${horaHablada(p.clave)} (${vendidas(p.unidades)}).` : 'Sin ventas en el periodo.'
+}
+
+export function textoDiaPico(datos: BarraDe[]): string {
+  const p = pico(datos)
+  return p ? `El día que más vendes: ${p.nombre} (${vendidas(p.unidades)}).` : 'Sin ventas en el periodo.'
+}

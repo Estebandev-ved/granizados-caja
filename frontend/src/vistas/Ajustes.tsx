@@ -8,9 +8,12 @@ import { Icono } from '../componentes/Icono'
 import { PromoAjustes } from '../componentes/PromoAjustes'
 import { IconoFaceId, type ModoFaceId } from '../componentes/IconoFaceId'
 import { Sheet } from '../componentes/Sheet'
+import { CampoFoto } from '../componentes/CampoFoto'
+import { useFoto } from '../fotos'
 import { CerrarSesiones, CodigoNegocio, ConsejosSeguridad } from '../componentes/SeguridadAjustes'
 import { activarFaceId, esCancelacion, esErrorDeDominio, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { BotonRecargar } from '../componentes/BotonRecargar'
+import { ArranqueLimpio } from '../componentes/ArranqueLimpio'
 import { InterruptorSonido } from '../componentes/InterruptorSonido'
 import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
@@ -135,12 +138,16 @@ export function Ajustes({ avisar, onCambio, hayCalle }: Props) {
     }
   }
 
-  const guardarProducto = async (id: number | null, d: DatosProducto) => {
+  const guardarProducto = async (id: number | null, d: DatosProducto, foto?: string | null) => {
     try {
-      if (id) await api.editarProducto(id, d)
-      else await api.crearProducto(d)
+      const guardado = id ? await api.editarProducto(id, d) : await api.crearProducto(d)
+      // La foto va aparte: si falla, el producto ya quedó y se le pone después
+      let sinFoto = false
+      if (foto !== undefined) {
+        try { await (foto ? api.guardarFoto(guardado.id, foto) : api.quitarFoto(guardado.id)) } catch { sinFoto = true }
+      }
       setPanel(null)
-      avisar('✓ Guardado')
+      avisar(sinFoto ? '@alerta Se guardó, pero la foto no subió. Intenta de nuevo.' : '✓ Guardado')
       await cargar()
       await onCambio()
     } catch (e) {
@@ -276,6 +283,7 @@ export function Ajustes({ avisar, onCambio, hayCalle }: Props) {
                 <Entrada icono="calendario" titulo="Datos y celular" detalle="Instalar la app e importar ventas" onClick={() => abrir('datos')} />
                 <InterruptorSonido fila />
                 <BotonRecargar fila />
+                <ArranqueLimpio avisar={avisar} />
               </div>
             </section>
             <button type="button" className="aj-salir" onClick={() => sesion.cerrar()}>
@@ -292,7 +300,7 @@ export function Ajustes({ avisar, onCambio, hayCalle }: Props) {
         <div className="list">
           {productos.map(p => (
             <div className={'sabor-fila clic' + (p.activo ? '' : ' inactivo')} key={p.id} onClick={() => setPanel({ tipo: 'producto', producto: p })}>
-              <span className="pago-avatar"><Icono nombre="vaso" /></span>
+              <AvatarProducto p={p} />
               <div className="sabor-info">
                 <div className="sabor-cabeza"><b>{p.nombre}</b><b>{pesos(p.precio)}</b></div>
                 <div className="sabor-pie"><span className="mut">{p.categoria ? p.categoria + ' · ' : ''}{p.sinInventario ? (deServicios(perfilActual) ? 'servicio' : 'al momento') : 'mínimo ' + p.stockMinimo} · costo {pesos(p.costo)}{p.activo ? '' : ' · oculto'}</span></div>
@@ -430,6 +438,12 @@ export function Ajustes({ avisar, onCambio, hayCalle }: Props) {
 
 type Tono = 'ok' | 'aviso' | 'apagado'
 
+function AvatarProducto({ p }: { p: Producto }) {
+  const foto = useFoto(p.id, p.foto)
+  if (foto) return <img className="pago-avatar con-foto" src={foto} alt="" />
+  return <span className="pago-avatar"><Icono nombre="vaso" /></span>
+}
+
 function Entrada({ icono, titulo, detalle, estado, onClick }: {
   icono: string; titulo: string; detalle: string; estado?: { texto: string; tono: Tono }; onClick: () => void
 }) {
@@ -452,13 +466,14 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
   categorias: string[]
   /** Logo y pitillo por granizado: se suman al costo al vender (no a la cerveza). */
   costoEmpaque: number
-  onGuardar: (id: number | null, d: DatosProducto) => void
+  onGuardar: (id: number | null, d: DatosProducto, foto?: string | null) => void
   onEliminar: (p: Producto) => void
   onCalcular: (productoId: number) => void
 }) {
   const servicios = deServicios(perfil)
   const [confirmando, setConfirmando] = useState(false)
   const [sabor, setSabor] = useState(producto?.sabor ?? '')
+  const [foto, setFoto] = useState<string | null | undefined>(undefined)
   const [tipo, setTipo] = useState<Tipo>(producto?.tipo ?? 'NORMAL')
   const [precio, setPrecio] = useState(String(producto?.precio ?? (perfil.rubro === 'granizados' ? PRECIO_POR_TIPO.NORMAL : '')))
   const [costo, setCosto] = useState(String(producto?.costo ?? 0))
@@ -497,7 +512,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
         categoria: categoria.trim(),
         // Sin impuesto en el negocio no se toca el que tuviera el producto
         tarifaImpuesto: impuesto.tipo === 'NINGUNO' ? undefined : tarifaPropia === 'general' ? -1 : Number(tarifaPropia),
-      })
+      }, foto)
     }}>
       <h2>{producto ? 'Editar ' + cosa : 'Nuevo ' + cosa}</h2>
       <p>{producto ? (alMomento ? 'Aquí cambias el nombre, el precio y el costo.' : 'El stock se cambia desde Inventario.')
@@ -510,6 +525,7 @@ function FormProducto({ producto, perfil, impuesto, categorias, costoEmpaque, on
         <input id="sabor" value={sabor} maxLength={80} onChange={e => setSabor(e.target.value)}
           placeholder={'Ej: ' + RUBROS[perfil.rubro].ejemplo} />
       </div>
+      <CampoFoto producto={producto} nueva={foto} onCambio={setFoto} />
       <div className="campo">
         <label htmlFor="categoria">Categoría (opcional)</label>
         <input id="categoria" list="categorias-sugeridas" value={categoria} maxLength={30} onChange={e => setCategoria(e.target.value)}

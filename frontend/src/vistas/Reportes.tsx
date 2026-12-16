@@ -8,11 +8,12 @@ import { VentasBorradas } from '../componentes/VentasBorradas'
 import { ComprobantesGuardados } from '../componentes/ComprobantesGuardados'
 import { HistorialEquipo } from '../componentes/HistorialEquipo'
 import { conPalabra, unidades as unidadesDe, usePerfil } from '../perfil'
+import { usaPedido } from '../compra'
 import { MiPlata } from '../componentes/MiPlata'
 import { Personaje } from '../componentes/Personaje'
 import { diaBogota } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
-import { fechaCorta, PERIODOS, restarDias, rangoDe, variacion, type Periodo } from '../reportes'
+import { fechaCorta, PERIODOS, restarDias, rangoDe, textoDiaPico, textoHoraPico, variacion, type Periodo } from '../reportes'
 import type { Reporte, ReporteBarra } from '../tipos'
 import { MisGastos } from './MisGastos'
 
@@ -183,10 +184,10 @@ export function Reportes({ avisar, hayCalle }: Props) {
               <div className="k"><Icono nombre="vaso" /> {conPalabra(perfil, 'Granizados')}</div>
               <div className="v">{t.unidades - (t.cerveza?.unidades ?? 0)}</div>
             </div>
-            <div className="card">
+            {(usaPedido(perfil) || datos.pedidos.length > 0) && <div className="card">
               <div className="k"><Icono nombre="caja" /> Pedidos</div>
               <div className="v">{datos.pedidos.length}</div>
-            </div>
+            </div>}
           </div>
 
           {datos.gastosDetalle.length > 0 && (
@@ -212,18 +213,19 @@ export function Reportes({ avisar, hayCalle }: Props) {
           <section className="bloque">
             <h2><Icono nombre="reloj" /> Horas pico</h2>
             <Barras datos={datos.porHora} salto={3} eje={h => h.clave + 'h'} />
-            <p className="mut">{textoPico(datos.porHora, 'de', 'hora')}</p>
+            <p className="mut">{textoHoraPico(datos.porHora)}</p>
           </section>
 
           <section className="bloque">
             <h2><Icono nombre="semana" /> Días de la semana</h2>
             <Barras datos={datos.porDiaSemana} salto={1} eje={d => d.nombre.slice(0, 3)} finde={d => d.clave === 5 || d.clave === 6} />
-            <p className="mut">{textoPico(datos.porDiaSemana, 'de', 'día')}</p>
+            <p className="mut">{textoDiaPico(datos.porDiaSemana)}</p>
           </section>
 
           <Analisis a={datos.analisis} />
 
-          <section className="bloque">
+          {/* Hoy, semana y mes ya los muestra «Tu producto estrella» en Hoy: acá solo lo que allá no se ve */}
+          {(periodo === 'anio' || periodo === 'personalizado') && <section className="bloque">
             <h2><Icono nombre="trofeo" /> Lo que mejor se va</h2>
             <ol className="ranking">
               {datos.porSabor.map((s, i) => (
@@ -233,7 +235,7 @@ export function Reportes({ avisar, hayCalle }: Props) {
                 </li>
               ))}
             </ol>
-          </section>
+          </section>}
 
           {datos.arqueos.length > 0 && (
             <section className="bloque">
@@ -268,7 +270,7 @@ export function Reportes({ avisar, hayCalle }: Props) {
       <ComprobantesGuardados />
 
       <button className="big ghost" onClick={copiaDeTodo}><Icono nombre="descargar" /> Copia de seguridad de todo</button>
-      <p className="mut centro">Un archivo con todas tus ventas, gastos, plata, inventario y equipo, en hojas de Excel. El día 1 de cada mes también te llega por Telegram.</p>
+      <p className="mut centro">Un archivo con todas tus ventas, gastos, plata, inventario y equipo, en hojas de Excel.{hayCalle && ' El día 1 de cada mes también te llega por Telegram.'}</p>
     </section>
   )
 }
@@ -331,13 +333,6 @@ function Analisis({ a }: { a: Reporte['analisis'] }) {
       )}
     </section>
   )
-}
-
-function textoPico(datos: ReporteBarra[], pre: string, nombre: string): string {
-  const conVenta = datos.filter(d => d.unidades > 0)
-  if (!conVenta.length) return 'Sin ventas en el periodo.'
-  const pico = conVenta.reduce((a, b) => (b.unidades > a.unidades ? b : a))
-  return `${pico.unidades} unidad${pico.unidades === 1 ? '' : 'es'} ${pre} ${nombre} ${pico.nombre}.`
 }
 
 function PorDias({ datos }: { datos: Reporte['porDia'] }) {

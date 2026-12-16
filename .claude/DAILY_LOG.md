@@ -40,6 +40,16 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-16 · entrar con Google y «¿Estás seguro?» (publicado)
+- Arrancar en limpio pide una segunda confirmación; el «No» queda donde estaba el botón anterior.
+- Entrar con Google en la caja y en el panel (repo Bot NOMA: rutas, migración, botón y «Enlazar cuenta con Google»). Apagado hasta poner `GOOGLE_CLIENT_ID`.
+- Probado: 281 pruebas de Antigravity, 255 de la app, pantallas con un Antigravity de mentira. No probado con Google de verdad ni con la base MySQL real.
+
+### 2026-12-16 · listo para el primer local físico (publicado)
+- Corregido: avisos que prometían Telegram a negocios que no lo tienen, frases de hora y día más movidos, «granizados» en el cierre del mes, proyección del mes para quien arrancó a mitad de mes y el recibo que salía con un solo producto.
+- Nuevo: fotos de productos (V54), «Arrancar en limpio», «Nequi y otras cuentas» cuando hay otros medios, recibo también desde Mi día.
+- Probado en pantalla con base en memoria: foto, venta de varios, recibo, cierre de caja, arrancar en limpio y vista de celular. No probado: impresora real ni cámara de un celular.
+
 ### 2026-12-16 · gasto en la barra y calle solo en el negocio principal (publicado)
 - «Gasto» quedó en la barra de abajo (se quitó el recibo del encabezado).
 - El plan de la calle (salida, alerta, ajuste y mapa) solo lo tiene el negocio principal; en los demás `Estado.calle` es null y `/api/calle/**` da 403. Sin migración.

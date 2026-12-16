@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avanceEquilibrio, cambio, moverMes, renglones } from './cierre'
+import { PERFIL_ANTIGUO } from './perfil'
 import type { CierreMes } from './tipos'
 
 const base: CierreMes = {
@@ -23,6 +24,11 @@ describe('cierre del mes', () => {
     const r = renglones(base)
     expect(r.map(x => x.texto)).toEqual(['Vendiste', 'Producto', 'Gastos', 'Equipo', 'Ganancia real'])
     expect(r.find(x => x.texto === 'Equipo')?.nota).toBe('comisiones y premios')
+  })
+
+  it('cuenta en la palabra del negocio', () => {
+    expect(renglones(base)[0].nota).toBe('200 granizados')
+    expect(renglones(base, { ...PERFIL_ANTIGUO, rubro: 'cafe' })[0].nota).toBe('200 productos')
   })
 
   it('si se pagó, dice cuánto le quedó al negocio', () => {

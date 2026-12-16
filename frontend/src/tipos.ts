@@ -28,6 +28,8 @@ export interface Producto {
   tarifaImpuesto?: number | null
   /** Se prepara cuando lo piden: no se cuenta en inventario ni sale «Agotado». */
   sinInventario?: boolean
+  /** Cambia con cada foto nueva; null o sin él = sin foto (se pide aparte, `fotos.ts`). */
+  foto?: number | null
 }
 
 export interface PorSabor {
@@ -451,6 +453,8 @@ export interface VentaReciente {
   medio?: string | null
   /** Se vendió con promo (se cobró menos que el precio normal). */
   enPromo?: boolean
+  /** Momento exacto de la compra (ms): lo que se cobró junto lo comparte y sale en un solo recibo. */
+  compra?: number
   /** Solo en el celular: todavía no ha subido al servidor. */
   pendiente?: boolean
 }

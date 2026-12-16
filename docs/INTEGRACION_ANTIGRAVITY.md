@@ -111,3 +111,16 @@ Trabaja en una rama nueva (caja-emprendedor). Cambios:
 No toques pagos (Efipay lo hace mi socio), ni datos reales, ni la rama redisenio-noma. Al final dime qué
 archivos cambiaste y cómo correr las pruebas.
 ```
+
+## Entrar con Google (2026-12-16)
+
+El dueño enlaza su cuenta en el panel (Ajustes → Seguridad → «Enlazar cuenta con Google», pide la contraseña y el código
+si tiene dos pasos) y desde ahí puede entrar con Google al panel y a la caja. Nunca se empareja sola por el correo.
+
+- API de Antigravity: `GET /auth/google/config` · `POST /auth/google` · `GET /auth/google/estado` ·
+  `POST /auth/google/enlazar` · `POST /auth/google/quitar`. Columnas `negocios.google_sub` / `google_email`
+  (`db/migrate_google.js`, corre sola al arrancar). Recuperar la contraseña quita el enlace.
+- Para prenderlo: en Google Cloud crear un «ID de cliente de OAuth» de tipo aplicación web, poner en **orígenes de
+  JavaScript autorizados** la dirección del panel y la de la caja, y poner `GOOGLE_CLIENT_ID` en el servidor de la API.
+  No lleva secreto. Sin la variable no aparece ningún botón.
+- En un iPhone con la app en la pantalla de inicio la ventana de Google puede no abrir: queda correo y contraseña.

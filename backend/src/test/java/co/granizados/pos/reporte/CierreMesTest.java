@@ -186,6 +186,18 @@ class CierreMesTest extends PruebaIntegracion {
     }
 
     @Test
+    void siArrancoAMitadDeMesProyectaDesdeSuPrimeraVenta() {
+        jdbc.update("update producto set costo = 3000 where sabor = 'Smirnoff'");
+        reloj.poner("2026-10-20T12:00-05:00");
+        ventas.registrar(new NuevaVenta("n-1", idDe("Smirnoff"), MetodoPago.EFECTIVO, 2));
+        reloj.poner("2026-10-21T12:00-05:00");
+
+        var m = cierres.cierre("2026-10");
+        assertThat(m.gananciaReal()).isEqualTo(6_000);
+        assertThat(m.proyeccion()).isEqualTo(36_000); // 6.000 en 2 días, al mismo ritmo en los 12 que van del 20 al 31
+    }
+
+    @Test
     void elCierreSaleEnLaApiSoloParaElDueno() throws Exception {
         mesConEquipo();
         mvc.perform(con(entrar("4321"), get("/api/reportes/mes?mes=2026-09")))

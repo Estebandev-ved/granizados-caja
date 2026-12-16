@@ -10,6 +10,8 @@ import { Icono } from '../componentes/Icono'
 import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
 import { deCaja, deServicios, usePalabras, usePerfil } from '../perfil'
+import { useRecibo } from '../componentes/ReciboImpreso'
+import { ventasDeLaCompra } from '../recibo'
 import { pesos } from '../formato'
 import { PagoPreferido } from '../componentes/PagoPreferido'
 import { NOMBRE_PAGO } from '../pagos'
@@ -48,6 +50,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
   const pal = usePalabras()
   // Cajero: sin comisión ni carga. Ve la plata que recibió y lo que hay en el inventario del local
   const perfil = usePerfil()
+  const [imprimirRecibo, reciboNodo] = useRecibo()
   const caja = deCaja(perfil)
   const inventario = estado.productos.filter(p => !p.sinInventario)
   const h = estado.hoy
@@ -346,7 +349,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
               {pesos(cierre.efectivo)} en efectivo{cierre.base > 0 && <> más {pesos(cierre.base)} de tu base para vueltos</>}.
               {' '}Por Nequi entraron {pesos(cierre.nequi)}, que ya le llegaron al dueño. Vendiste {pesos(cierre.total)} en total.
             </p>
-            <p className="mut">Ya le avisamos al dueño.</p>
+            <p className="mut">El dueño ya lo puede ver en su caja.</p>
             <div className="acciones">
               <button className="big" onClick={() => setCierre(null)}>Listo</button>
             </div>
@@ -386,7 +389,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
                 ? 'Devuelve: ' + cierre.devuelve.map(f => f.queda + ' ' + f.nombre).join(', ')
                 : 'No devuelves nada.'}
             </p>
-            <p className="mut">Ya le avisamos al dueño.</p>
+            <p className="mut">El dueño ya lo puede ver en su caja.</p>
             <div className="acciones">
               <button className="big" onClick={() => setCierre(null)}>Listo</button>
             </div>
@@ -412,6 +415,11 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
                   <ComprobanteDeVenta ventaUid={borrar.clientUid} tiene={!!borrar.comprobante}
                     esperando={fotosEsperando.has(borrar.clientUid)} avisar={avisar} />
                 )}
+                {borrar.metodo !== 'CONSUMO' && (
+                  <button type="button" className="big ghost boton-recibo" onClick={() => imprimirRecibo(ventasDeLaCompra(borrar, estado.ultimas))}>
+                    <Icono nombre="recibo" tam={18} /> Imprimir recibo
+                  </button>
+                )}
                 <div className="acciones">
                   <button className="big peligro" onClick={() => { void onDeshacer(borrar); setBorrar(null) }}>
                     {borrar.metodo === 'CONSUMO' ? 'Borrarlo (vuelve a tu carga)' : 'Borrar esta venta'}
@@ -423,6 +431,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
           </>
         )}
       </Sheet>
+      {reciboNodo}
     </section>
   )
 }

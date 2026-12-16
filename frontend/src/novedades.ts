@@ -15,6 +15,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-16c',
+    titulo: 'Fotos, recibo completo y arrancar en limpio',
+    items: [
+      { icono: 'imagen', texto: 'Ponle foto a tus productos (Ajustes → Productos y precios) y reconócelos de un vistazo al vender.' },
+      { icono: 'recibo', texto: 'El recibo sale con toda la compra, no solo con un producto.' },
+      { icono: 'limpiar', texto: '¿Estabas ensayando? En Ajustes → «Arrancar en limpio» borras las ventas de prueba y empiezas de cero con tus productos. Solo sale las primeras dos semanas.' },
+    ],
+  },
+  {
     id: '2026-12-16b',
     titulo: 'El gasto, a un toque',
     items: [

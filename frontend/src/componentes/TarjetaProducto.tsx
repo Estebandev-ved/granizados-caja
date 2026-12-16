@@ -1,5 +1,6 @@
 import { pesos } from '../formato'
 import { DIBUJOS_RUBRO } from './Icono'
+import { useFoto } from '../fotos'
 import { etiquetaTipo, usePerfil } from '../perfil'
 import type { Producto } from '../tipos'
 
@@ -28,7 +29,7 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
     <button className={'prod' + (fuera ? ' fuera' : '') + (marcados ? ' marcado' : '')} onClick={onClick} style={{ '--i': Math.min(indice, 12) } as React.CSSProperties}>
       {marcados > 0 && <span className="prod-marca" aria-label={marcados + ' para cobrar'}>{marcados}</span>}
       <div className="prod-cabeza">
-        <IconoRubro />
+        <IconoProducto p={p} />
         <div>
           <b>{p.sabor}</b>
           {p.tipo !== 'NORMAL' && <div className="tipo">{etiquetaTipo(perfil, p.tipo).toLowerCase()}</div>}
@@ -43,8 +44,11 @@ export function TarjetaProducto({ p, onClick, alcanza, restante, indice = 0, mar
   )
 }
 
-function IconoRubro() {
+/** La foto del producto si la tiene; si no, el dibujo del rubro. */
+function IconoProducto({ p }: { p: Producto }) {
   const { rubro } = usePerfil()
+  const foto = useFoto(p.id, p.foto)
+  if (foto) return <img className="prod-icono con-foto" src={foto} alt="" />
   return (
     <span className="prod-icono" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

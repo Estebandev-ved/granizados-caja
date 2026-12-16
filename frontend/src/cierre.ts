@@ -1,3 +1,4 @@
+import { PERFIL_ANTIGUO, unidades, type Perfil } from './perfil'
 import type { CierreMes } from './tipos'
 
 // Cuentas del cierre del mes que se muestran en Reportes. El servidor ya trae los números; acá solo se arma cómo se
@@ -19,9 +20,9 @@ export interface Renglon {
 }
 
 /** El estado de resultados del mes: de lo vendido a lo que le quedó al negocio. Los renglones en 0 no salen. */
-export function renglones(c: CierreMes): Renglon[] {
+export function renglones(c: CierreMes, perfil: Perfil = PERFIL_ANTIGUO): Renglon[] {
   const r: Renglon[] = [
-    { texto: 'Vendiste', monto: c.ventas, clase: 'suma', nota: c.unidades + ' granizados' },
+    { texto: 'Vendiste', monto: c.ventas, clase: 'suma', nota: unidades(perfil, c.unidades) },
     { texto: 'Producto', monto: c.costo, clase: 'resta', nota: 'lo que te costaron' },
   ]
   if (c.gastos > 0) r.push({ texto: 'Gastos', monto: c.gastos, clase: 'resta' })
