@@ -47,7 +47,7 @@ export function ProductoEstrella({ deHoy }: { deHoy: Vendido[] }) {
       {primero && (
         <>
           <div className="estrella">
-            <b>⭐ {primero.sabor}</b>
+            <b className="estrella-nombre"><Icono nombre="estrella" tam={24} /> {primero.sabor}</b>
             <span>
               {primero.unidades} vendido{primero.unidades === 1 ? '' : 's'}
               {primero.ingresos !== undefined && <> · {pesos(primero.ingresos)}</>}

@@ -1397,13 +1397,192 @@ img.monograma.con-logo { object-fit: contain; background: var(--logo-fondo); bor
 
 /* En pantallas anchas «Varios a la vez» es una columna a la derecha, como en una caja: los productos quedan a la vista */
 @media (min-width: 1100px) {
-  .bandeja { left: auto; right: 16px; top: 88px; bottom: 16px; width: 340px; padding: 16px; border: 1px solid var(--line);
+  /* Con la bandeja abierta, todo (encabezado, meta y productos) se queda a la izquierda de la columna: nada queda debajo de ella */
+  #root:has(.bandeja) { padding-right: 372px }
+  #root:has(.bandeja) header { padding-right: 24px }
+  #root:has(.bandeja) .meta-envoltorio, #root:has(.bandeja) main { max-width: none }
+  .bandeja { left: auto; right: 16px; top: 16px; bottom: 16px; width: 340px; padding: 16px; border: 1px solid var(--line);
     border-radius: var(--r-xl); box-shadow: 0 8px 24px var(--sombra); align-content: start; overflow-y: auto }
   .bandeja-items { flex-direction: column; overflow: visible }
   .bandeja-items button { text-align: left; border-radius: var(--r-md); padding: 10px 12px; font-size: 15px; display: flex; justify-content: space-between }
   .bandeja .vueltas-fila { flex-wrap: wrap }
   .bandeja-hueco { display: none }
-  main[data-vista="vender"]:has(.bandeja) { max-width: none; padding-right: 372px }
 }
 .bandeja .vueltas { margin: 0 }
 .bandeja .vueltas .link { min-height: 32px; padding: 4px 0 }
+
+/* Novedades y sugerencias */
+.novedades-hoja h2 { font-family: var(--font-head); font-size: 22px; margin: 0 0 12px }
+.novedad { margin: 0 0 14px; padding: 12px 14px; background: var(--card2); border: 1px solid var(--line); border-radius: var(--r-lg) }
+.novedad h3 { font-size: 15px; margin: 0 0 8px }
+.novedad ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.novedad li { display: flex; gap: 10px; font-size: 14px; line-height: 1.4 }
+.novedad li > span:first-child { flex: none }
+.aj-subtitulo { font-family: var(--font-head); font-size: 17px; font-weight: 800; margin: 0 0 8px }
+.viene { margin: 18px 0 }
+.viene h3 { font-size: 15px; margin: 0 0 4px }
+.viene-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line) }
+.viene-fila > div { display: grid; gap: 2px; min-width: 0 }
+.viene-fila small { color: var(--mut); font-size: 13px }
+.viene-fila .chip { flex: none }
+.idea-form { display: grid; gap: 8px }
+.idea-form textarea { width: 100% }
+.idea-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.idea-pie .big { width: auto; padding-left: 20px; padding-right: 20px }
+.idea-gracias { font-weight: 700; color: var(--ok-txt); margin: 8px 0 }
+.ideas-mias { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.ideas-mias li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line) }
+.ideas-mias small { flex: none }
+.viene-fila .chip { border: 1px solid var(--line); background: var(--card2); color: var(--txt); border-radius: var(--r-full); padding: 8px 14px; font-size: 14px; font-weight: 700 }
+.viene-fila .chip.on { background: var(--primario-bg); border-color: var(--primario); color: var(--primario-txt) }
+.novedad-icono { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--primario-bg); color: var(--primario-txt) }
+.novedades-hoja h2 { display: flex; align-items: center; gap: 8px }
+.novedades-hoja h2 svg { color: var(--primario-txt) }
+.novedades-hoja .link, .idea-gracias { display: inline-flex; align-items: center; gap: 6px }
+.estrella-nombre { display: flex; align-items: center; gap: 8px }
+.estrella-nombre svg { flex: none; color: var(--primario-txt) }
+.viene-fila .chip { display: inline-flex; align-items: center; gap: 4px }
+
+/* Anotar gasto: un toque desde el encabezado */
+.marca-fila .ayuda-boton { width: 34px; height: 34px; display: grid; place-items: center }
+.gasto-boton { color: var(--primario-txt); background: var(--primario-bg); border-color: transparent }
+.gasto-form h2 { display: flex; align-items: center; gap: 8px }
+.gasto-form h2 svg { color: var(--primario-txt) }
+.gasto-form .chips button { padding: 8px 14px; font-size: 14px }
+.gasto-extras { display: grid; gap: 4px; margin: 4px 0 12px }
+.gasto-extras .link { justify-self: start; min-height: 36px }
+.gasto-anotar { width: 100%; margin: 8px 0 4px; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+
+/* Anotar gasto al estilo de una app de movimientos */
+.gasto-form h2 { margin: 0; white-space: nowrap }
+.gasto-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px }
+.gasto-fecha { width: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: var(--r-full); border: 1px solid var(--line);
+  background: var(--card2); color: var(--txt); font-size: 14px; font-weight: 600 }
+.gasto-fecha.otra { background: var(--primario-bg); color: var(--primario-txt); border-color: transparent }
+.gasto-fechas { display: grid; gap: 6px; margin: 4px 0 8px }
+.gasto-monto { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 10px 0 2px; font-family: var(--fuente-titulo, inherit) }
+.gasto-monto b { font-size: 46px; line-height: 1.1; letter-spacing: -.02em; font-weight: 800; overflow-wrap: anywhere }
+.gasto-signo { font-size: 26px; font-weight: 700; color: var(--mut) }
+.gasto-monto.vacio b { color: var(--mut) }
+.gasto-form p.gasto-linea { text-align: center; margin: 0 0 8px; font-size: 13px }
+.gasto-atajos { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none }
+.gasto-atajos::-webkit-scrollbar { display: none }
+.gasto-atajos button { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: var(--r-full);
+  border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-size: 13px; font-weight: 600 }
+.gasto-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px }
+.gasto-teclado button { height: 46px; border-radius: var(--r-md); border: 0; background: var(--card2); color: var(--txt); font-size: 22px; font-weight: 700;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent }
+.gasto-teclado button:active { background: var(--primario-bg); color: var(--primario-txt) }
+.gasto-titulo { font-size: 13px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 8px }
+.gasto-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+.gasto-cats button { width: auto; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 0 8px; min-width: 0; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--card2); color: var(--txt) }
+.gasto-cat-icono { width: 38px; height: 38px; display: grid; place-items: center; border-radius: var(--r-full); background: var(--card); color: var(--mut) }
+.gasto-cat-nombre { max-width: 100%; font-size: 11.5px; letter-spacing: -.01em; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.gasto-cats button.on { border-color: var(--primario); background: var(--primario-bg) }
+.gasto-cats button.on .gasto-cat-icono { background: var(--primario); color: #fff }
+.gasto-cats button.on .gasto-cat-nombre { color: var(--primario-txt) }
+.gasto-nota-materiales { font-size: 13px; margin: 8px 0 0 }
+.gasto-lugares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: var(--r-md); background: var(--card2); border: 1px solid var(--line) }
+.gasto-lugares button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 4px; border: 0; border-radius: calc(var(--r-md) - 3px);
+  background: transparent; color: var(--mut); font-weight: 700; font-size: 14px }
+.gasto-lugares button.on { background: var(--primario); color: #fff }
+.gasto-agregar { margin-top: 10px; min-height: 36px }
+.gasto-guardar { position: sticky; bottom: calc(-18px - var(--safe-b)); margin: 14px -16px calc(-18px - var(--safe-b)); padding: 10px 16px calc(14px + var(--safe-b));
+  background: linear-gradient(to bottom, transparent, var(--card) 28%) }
+
+/* Colores propios del negocio (paleta.ts) */
+.paleta-abrir { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 12px }
+.paleta-propia { display: grid; gap: 10px; margin-bottom: 14px }
+.paleta-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600 }
+.paleta-fila > span { min-width: 108px }
+.paleta-fila input[type=color] { width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card2) }
+.paleta-fila code { color: var(--mut); font-size: 13px }
+.paleta-punto { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); margin-right: 3px; vertical-align: -2px }
+.paleta-fondos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.paleta-fondos button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line) }
+.paleta-fondos button.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--txt) }
+.paleta-fondos input[type=color] { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none }
+.paleta-muestra { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r-md); border: 1px solid var(--line) }
+.paleta-muestra span { padding: 9px 20px; border-radius: var(--r-md); font-weight: 700 }
+/* Con un color propio en modo oscuro, el principal se aclara para que se vea sobre fondo negro */
+@media (prefers-color-scheme: dark) {
+  :root[data-color="propio"] { --primario: color-mix(in srgb, var(--marca) 62%, #fff); --primario-fuerte: color-mix(in srgb, var(--marca) 75%, #fff) }
+}
+/* Fondo propio: solo en modo claro; las tarjetas y líneas salen del mismo tono */
+@media (prefers-color-scheme: light) {
+  :root[data-fondo="propio"] {
+    --bg: var(--fondo); --bg-0: color-mix(in srgb, var(--fondo), transparent 100%);
+    --card: color-mix(in srgb, var(--fondo) 40%, #fff); --card2: color-mix(in srgb, var(--fondo) 75%, #fff);
+    --line: color-mix(in srgb, var(--fondo) 80%, #000); --nav-bg: color-mix(in srgb, var(--fondo) 92%, transparent);
+  }
+}
+
+/* Botones de pago con su logo y otros medios de pago */
+.pay .big.nequi, .pay .big.cash { display: flex; align-items: center; justify-content: center; gap: 10px }
+.pay .big.nequi svg, .pay .big.cash svg { flex: none }
+.pay-medios { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.medio-boton { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: var(--r-full); border: 1px solid var(--line);
+  background: var(--card2); color: var(--txt); font-size: 15px; font-weight: 600 }
+.medio-boton:active { background: var(--primario-bg) }
+.medio-boton.agregar { padding: 8px 14px; color: var(--primario-txt); border-style: dashed; background: transparent }
+.logo-medio { display: inline-grid; place-items: center; flex: none; border-radius: 28%; font-weight: 800; line-height: 1; letter-spacing: -.02em }
+.medios-selector { display: grid; gap: 12px }
+.medios-selector p { margin: 0 }
+.medios-cuadricula { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.medios-cuadricula button { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-size: 13px; font-weight: 600; min-width: 0 }
+.medios-cuadricula button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.medios-cuadricula button.on { border-color: var(--primario); background: var(--primario-bg) }
+.medios-cuadricula button:disabled { opacity: .4 }
+.medios-check { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--primario); color: #fff }
+.medios-propio { display: flex; gap: 8px }
+.medios-propio input { flex: 1; min-width: 0; background: var(--card2); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; font-size: 16px }
+.medios-propio input:focus { outline: 2px solid var(--primario); border-color: transparent }
+.medios-propio button { flex: none }
+.medios-propio button { width: auto; padding: 0 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card2); font-weight: 700 }
+.pedido-personal { display: grid; gap: 8px; margin-bottom: 16px }
+.consejo-compra { margin: 4px 0 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--primario-bg); color: var(--txt); font-size: 14px }
+
+/* Mi plata, explicada */
+.plata-resumen { display: grid; gap: 2px; padding: 14px; border-radius: var(--r-lg); background: var(--primario-bg); margin: 4px 0 10px }
+.plata-resumen small { color: var(--mut); font-weight: 600 }
+.plata-resumen b { font-family: var(--font-head); font-size: 34px; letter-spacing: -.02em }
+.plata-resumen p { margin: 4px 0 0; font-size: 14px }
+.plata-lugares { display: grid; gap: 6px }
+.plata-lugar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card2) }
+.plata-lugar > div { flex: 1; min-width: 0; display: grid; gap: 1px }
+.plata-lugar small { color: var(--mut); font-size: 12px; line-height: 1.25 }
+.plata-lugar-icono { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--primario-txt); flex: none }
+.plata-lugar-valor { font-size: 16px; white-space: nowrap }
+.plata-reparto { margin-top: 10px }
+.plata-explica { margin: 8px 0 }
+.plata-explica dl { display: grid; gap: 10px; margin-top: 8px }
+.plata-explica dt { font-weight: 700 }
+.plata-explica dd { color: var(--mut); font-size: 14px; margin: 2px 0 0 }
+
+/* Recibo para imprimir: escondido en pantalla, único visible al imprimir (tickets de 58/80 mm o una hoja) */
+#recibo-impresion { display: none }
+.boton-recibo { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px }
+@media print {
+  @page { margin: 4mm }
+  body > *:not(#recibo-impresion) { display: none !important }
+  html, body { background: #fff !important; color: #000 !important }
+  #recibo-impresion { display: block; width: 72mm; max-width: 100%; margin: 0 auto; font: 12px/1.35 "Courier New", monospace; color: #000 }
+  #recibo-impresion h1 { font-size: 16px; text-align: center; margin: 0 0 4px }
+  #recibo-impresion p { margin: 2px 0; color: #000 }
+  #recibo-impresion hr { border: 0; border-top: 1px dashed #000; margin: 6px 0 }
+  .recibo-linea { display: flex; justify-content: space-between; gap: 8px }
+  .recibo-linea.total { font-size: 15px; font-weight: 700 }
+  #recibo-impresion .centro { text-align: center }
+  #recibo-impresion .pequeno { font-size: 10px }
+}
+
+.recibo-ajustes, .pedido-personal { display: grid; gap: 10px }
+.recibo-ajustes .campo input, .pedido-personal input { background: var(--card2); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; font-size: 16px; width: 100% }
+
+.punto-veredicto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 2px }
+.toast svg { vertical-align: -3px }
+.gordo-trofeo { color: var(--warn) }
+.premios-llama i { color: var(--warn); display: inline-flex }
+.premios-hito.gordo { color: var(--warn) }

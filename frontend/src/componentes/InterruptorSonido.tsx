@@ -26,7 +26,7 @@ export function InterruptorSonido({ fila = false }: { fila?: boolean }) {
 
   return (
     <button className="big ghost" onClick={cambiar} aria-pressed={prendido}>
-      {prendido ? '🔔 Sonido de ventas: prendido' : '🔕 Sonido de ventas: apagado'}
+      <Icono nombre={prendido ? 'campana' : 'campanaoff'} /> {prendido ? 'Sonido de ventas: prendido' : 'Sonido de ventas: apagado'}
     </button>
   )
 }

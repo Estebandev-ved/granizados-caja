@@ -53,7 +53,14 @@ public class VentaService {
             /** Solo para MIXTO: cuánto de lo cobrado se pagó en efectivo (el resto fue por Nequi). */
             @Min(0) Long efectivo,
             /** Si se vendió en una salida a la calle: su uid. Con el plan de la calle prendido, cobra el precio y la comisión de la calle. */
-            @Size(max = 64) String salidaUid) {
+            @Size(max = 64) String salidaUid,
+            /** Solo NEQUI: otro medio de pago (Daviplata, tarjeta…); la plata entra igual a la cuenta del negocio. */
+            @Size(max = 20) String medio) {
+
+        public NuevaVenta(String clientUid, Long productoId, MetodoPago metodo, int cantidad, Instant creadaEn, Long total,
+                          String cliente, String telefono, Long efectivo, String salidaUid) {
+            this(clientUid, productoId, metodo, cantidad, creadaEn, total, cliente, telefono, efectivo, salidaUid, null);
+        }
 
         public NuevaVenta(String clientUid, Long productoId, MetodoPago metodo, int cantidad, Instant creadaEn, Long total,
                           String cliente, String telefono, Long efectivo) {
@@ -184,6 +191,10 @@ public class VentaService {
             }
         }
         if (conSalida) venta.enSalida(v.salidaUid().trim());
+        // Otro medio de pago (Daviplata, tarjeta…): se anota como Nequi y solo cambia el nombre que se ve en los reportes
+        if (v.metodo() == MetodoPago.NEQUI && v.medio() != null && !v.medio().isBlank()) {
+            venta.conMedio(v.medio().trim().replaceAll("\\s+", " "));
+        }
         ventas.saveAndFlush(venta);
         if (v.metodo() == MetodoPago.FIADO) {
             if (v.cliente() == null || v.cliente().isBlank()) throw new IllegalArgumentException("Falta el nombre de quien debe");

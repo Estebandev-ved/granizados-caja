@@ -14,8 +14,10 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
  * Hoy → Gastos del mes: en qué se te va la plata este mes, categoría por categoría, contra el tope que le pongas a
  * cada una. Avisa lo que ya se pasó o va casi, y cuánto te queda por día para no pasarte.
  */
-export function GastosDelMes({ estado, avisar, onRecargar }: {
+export function GastosDelMes({ estado, avisar, onRecargar, onAnotar }: {
   estado: Estado
+  /** Abre la hoja para anotar un gasto nuevo. */
+  onAnotar: () => void
   avisar: (m: string) => void
   onRecargar: () => Promise<void>
 }) {
@@ -37,6 +39,7 @@ export function GastosDelMes({ estado, avisar, onRecargar }: {
         <b>{pesos(total)}</b>
         <span className="mut">{Object.keys(topes).length ? 'gastado este mes' : 'gastado este mes · ponle topes para que te avise'}</span>
       </div>
+      <button type="button" className="big gasto-anotar" onClick={onAnotar}><Icono nombre="recibo" tam={18} /> Anotar un gasto</button>
 
       {pasadas.length > 0 && (
         <p className="aviso">Te pasaste en {pasadas.map(a => a.nombre + ' (' + pesos(a.gastado - a.tope) + ' de más)').join(', ')}.</p>
@@ -57,7 +60,7 @@ export function GastosDelMes({ estado, avisar, onRecargar }: {
               setEditando(false)
               avisar('✓ Topes guardados')
             } catch (e) {
-              avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar, revisa la señal'))
+              avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar, revisa la señal'))
             }
           }} />
       ) : (

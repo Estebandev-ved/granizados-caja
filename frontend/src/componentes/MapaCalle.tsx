@@ -2,13 +2,14 @@ import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { EMOJI_VEREDICTO, TEXTO_VEREDICTO, hora12 } from '../calle'
+import { PuntoVeredicto } from './PuntoVeredicto'
+import { TEXTO_VEREDICTO, hora12 } from '../calle'
 import { pesos } from '../formato'
 import type { LugarCalle, ResumenCalle, SalidaCalleDto, TipoAlerta, VeredictoLugar } from '../tipos'
 import { Plegable } from './Plegable'
 
 const COLOR_VAR: Record<VeredictoLugar, string> = { BUENO: '--ok', REGULAR: '--warn', MALO: '--bad', SIN_DATOS: '--mut' }
-const TEXTO_ALERTA: Record<TipoAlerta, string> = { HURTO: '🚨 Hurto', POLICIA: '🚓 Policía', AYUDA: '🆘 Pidió ayuda' }
+const TEXTO_ALERTA: Record<TipoAlerta, string> = { HURTO: 'Hurto', POLICIA: 'Policía', AYUDA: 'Pidió ayuda' }
 /** Medellín, para cuando todavía no hay ningún lugar con punto en el mapa. */
 const CENTRO_POR_DEFECTO: [number, number] = [6.2476, -75.5658]
 
@@ -25,7 +26,7 @@ function globo(l: LugarCalle): HTMLElement {
   const t = document.createElement('b')
   t.textContent = l.nombre
   const p = document.createElement('div')
-  p.textContent = EMOJI_VEREDICTO[l.veredicto] + ' ' + TEXTO_VEREDICTO[l.veredicto]
+  p.textContent = TEXTO_VEREDICTO[l.veredicto]
     + (l.ritmo4h !== null ? ' · ' + l.ritmo4h + ' en 4 horas' : '')
   d.append(t, p)
   return d
@@ -114,7 +115,7 @@ function MapaCuerpo() {
       )}
       <div ref={contenedor} className="calle-mapa-caja" role="application" aria-label="Mapa de los lugares donde se ha vendido" />
       <div className="calle-leyenda">
-        {(['BUENO', 'REGULAR', 'MALO', 'SIN_DATOS'] as VeredictoLugar[]).map(v => <span key={v}>{EMOJI_VEREDICTO[v]} {TEXTO_VEREDICTO[v]}</span>)}
+        {(['BUENO', 'REGULAR', 'MALO', 'SIN_DATOS'] as VeredictoLugar[]).map(v => <span key={v}><PuntoVeredicto v={v} /> {TEXTO_VEREDICTO[v]}</span>)}
       </div>
 
       {!sinLugares && (
@@ -123,7 +124,7 @@ function MapaCuerpo() {
           {datos.lugares.map(l => (
             <div key={l.id} className="calle-lugar">
               <button type="button" className="calle-lugar-cab" aria-expanded={abierto === l.id} onClick={() => ver(l)}>
-                <span className="calle-lugar-emoji" aria-hidden="true">{EMOJI_VEREDICTO[l.veredicto]}</span>
+                <span className="calle-lugar-emoji" aria-hidden="true"><PuntoVeredicto v={l.veredicto} /></span>
                 <span className="calle-lugar-texto">
                   <b>{l.nombre}</b>
                   <small>
@@ -137,7 +138,7 @@ function MapaCuerpo() {
                 <div className="calle-lugar-det">
                   <p className="mut">
                     {TEXTO_VEREDICTO[l.veredicto]} · {l.unidades} vendidos en {l.horas} h · pasaje promedio {pesos(l.pasajePromedio)}
-                    {l.alertas > 0 ? ` · ⚠️ ${l.alertas} alerta${l.alertas === 1 ? '' : 's'}` : ''}
+                    {l.alertas > 0 ? ` · ${l.alertas} alerta${l.alertas === 1 ? '' : 's'}` : ''}
                     {l.lat === null ? ' · sin punto en el mapa (faltó el GPS)' : ''}
                   </p>
                   {datos.salidas.filter(s => s.lugarId === l.id).map(s => <FilaSalida key={s.clientUid} s={s} />)}
@@ -170,7 +171,7 @@ function MapaCuerpo() {
 function FilaSalida({ s }: { s: SalidaCalleDto }) {
   return (
     <div className="calle-salida-fila">
-      <span>{EMOJI_VEREDICTO[s.veredicto]} {fecha(s.inicio)} · {s.quien}{s.prueba ? ' · prueba' : ''}{s.abierta ? ' · en curso' : ''}</span>
+      <span><PuntoVeredicto v={s.veredicto} /> {fecha(s.inicio)} · {s.quien}{s.prueba ? ' · prueba' : ''}{s.abierta ? ' · en curso' : ''}</span>
       <small className="mut">
         {s.unidades} vendidos en {s.horas} h{s.ritmo4h !== null ? ` (${s.ritmo4h} en 4 h)` : ''} · pasaje {pesos(s.pasaje)}
         {s.pasajeADevolver > 0

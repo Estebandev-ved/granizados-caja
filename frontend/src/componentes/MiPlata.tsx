@@ -6,13 +6,14 @@ import { pesos, vibrar } from '../formato'
 import type { LugarPlata, MetaPlata, MovimientoPlata, SaldoPlata } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Icono } from './Icono'
+import { usePerfil } from '../perfil'
 import { Personaje } from './Personaje'
 import { Sheet } from './Sheet'
 
-const LUGARES: { valor: LugarPlata; texto: string }[] = [
-  { valor: 'CAJA', texto: 'Caja' },
-  { valor: 'CASA', texto: 'Casa' },
-  { valor: 'NEQUI', texto: 'Nequi' },
+const LUGARES: { valor: LugarPlata; texto: string; icono: string; ayuda: string }[] = [
+  { valor: 'CAJA', texto: 'Caja', icono: 'billete', ayuda: 'Efectivo del cajón, para vueltos y cobros del día' },
+  { valor: 'CASA', texto: 'Casa', icono: 'casa', ayuda: 'Efectivo guardado fuera de la caja' },
+  { valor: 'NEQUI', texto: 'Nequi', icono: 'celular', ayuda: 'Lo que está en tu cuenta (Nequi y otros medios)' },
 ]
 
 const nombreLugar = (l: LugarPlata) => LUGARES.find(x => x.valor === l)?.texto ?? l
@@ -51,24 +52,38 @@ export function MiPlata({ avisar }: { avisar: (m: string) => void }) {
       )}
       {saldo?.contadoEn && (
         <>
-          <Fila etiqueta="Total" valor={pesos(saldo.total)} fuerte />
+          <div className="plata-resumen">
+            <small>Tu negocio tiene en total</small>
+            <b>{pesos(saldo.total)}</b>
+            <p>{fraseDeLaPlata(saldo)}</p>
+          </div>
+          <div className="plata-lugares">
+            {LUGARES.map(l => {
+              // Lo que un bolsillo dice tener en ese lugar (ej: «Nequi · $222.000 apartado»)
+              const apartadoAqui = saldo[('apartado' + l.texto) as 'apartadoCaja' | 'apartadoCasa' | 'apartadoNequi']
+              return (
+                <div className="plata-lugar" key={l.valor}>
+                  <span className="plata-lugar-icono"><Icono nombre={l.icono} tam={20} /></span>
+                  <div>
+                    <b>{l.texto}</b>
+                    <small>{l.ayuda}{apartadoAqui > 0 ? ' · ' + pesos(apartadoAqui) + ' apartado' : ''}</small>
+                  </div>
+                  <b className="plata-lugar-valor">{pesos(saldo[l.valor.toLowerCase() as 'caja' | 'casa' | 'nequi'])}</b>
+                </div>
+              )
+            })}
+          </div>
           {(saldo.apartado > 0 || saldo.cajaBase > 0) && (
-            <>
-              {saldo.apartado > 0 && <Fila etiqueta="Apartado en metas" valor={pesos(saldo.apartado)} />}
-              {saldo.cajaBase > 0 && <Fila etiqueta="Base de la caja (vueltos)" valor={pesos(Math.max(0, Math.min(saldo.caja, saldo.cajaBase)))} />}
+            <div className="plata-reparto">
+              <span className="mut">De esa plata…</span>
+              {saldo.apartado > 0 && <Fila etiqueta="Ya tiene nombre (metas)" valor={pesos(saldo.apartado)} />}
+              {saldo.cajaBase > 0 && <Fila etiqueta="Se queda en la caja para vueltos" valor={pesos(Math.max(0, Math.min(saldo.caja, saldo.cajaBase)))} />}
               <Fila etiqueta="Libre para gastar" valor={pesos(saldo.libre)} fuerte />
-            </>
+            </div>
           )}
-          <p className="mut" style={{ margin: '8px 0 0' }}>Dónde está</p>
-          {LUGARES.map(l => {
-            // Lo que un bolsillo dice tener en ese lugar (ej: «Nequi · $222.000 apartado»)
-            const apartadoAqui = saldo[('apartado' + l.texto) as 'apartadoCaja' | 'apartadoCasa' | 'apartadoNequi']
-            return (
-              <Fila key={l.valor} etiqueta={l.texto + (apartadoAqui > 0 ? ' · ' + pesos(apartadoAqui) + ' apartado' : '')}
-                valor={pesos(saldo[l.valor.toLowerCase() as 'caja' | 'casa' | 'nequi'])} />
-            )
-          })}
-          <BaseDeCaja saldo={saldo} onEditar={() => setPanel('base')} /></>
+          <ExplicaPlata />
+          <BaseDeCaja saldo={saldo} onEditar={() => setPanel('base')} />
+        </>
       )}
       <div className="acciones-grid" style={{ margin: '10px 0 4px' }}>
         <button className="accion accion-gasto" onClick={() => setPanel('ingreso')}>
@@ -139,7 +154,7 @@ function PanelBase({ actual, onListo, avisar }: { actual: number; onListo: (mens
       onListo(n > 0 ? `✓ Base de la caja: ${pesos(n)}` : 'Base de la caja quitada')
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -157,6 +172,41 @@ function PanelBase({ actual, onListo, avisar }: { actual: number; onListo: (mens
         {enviando ? 'Guardando…' : n > 0 ? 'Guardar base' : 'Quitar la base'}
       </button>
     </form>
+  )
+}
+
+/** El total dicho con palabras, para quien no lee números: qué parte es suya para gastar y qué parte ya tiene destino. */
+function fraseDeLaPlata(s: SaldoPlata): string {
+  if (s.total <= 0) return 'Ahora no hay plata contada. Cuando entren ventas o cuentes lo que tienes, aquí se ve dónde está.'
+  if (s.apartado <= 0 && s.cajaBase <= 0) return 'No tienes nada apartado: toda es plata libre. Ojo: parte es para pagar tu pedido, a tu equipo y tus gastos, no solo para ti.'
+  if (s.libre <= 0) return 'Toda ya tiene destino: está apartada en metas o es la base de la caja. Por ahora no hay plata libre para gastar.'
+  return 'De eso, ' + pesos(s.libre) + ' está libre para gastar. El resto ya tiene destino (metas) o se queda en la caja para vueltos.'
+}
+
+/** «¿Qué significa cada cosa?»: la plata del negocio explicada sin palabras de contador, según cómo trabaja cada quien. */
+function ExplicaPlata() {
+  const perfil = usePerfil()
+  const [abierto, setAbierto] = useState(false)
+  const items: { t: string; d: string }[] = [
+    { t: 'Plata no es lo mismo que ganancia', d: 'La plata es lo que hay hoy en tus bolsillos. La ganancia es lo que te sobró después de pagar el producto, los gastos' + (perfil.equipo ? ' y a tu equipo' : '') + '. Puedes tener mucha plata y poca ganancia si aún tienes que pagar el pedido.' },
+    { t: 'Caja, Casa y Nequi', d: 'Son los lugares donde está la plata: el efectivo del cajón, el efectivo que guardas aparte y lo que está en tu cuenta. Si mueves billetes de un lugar a otro, toca «Pasé plata» para que la cuenta no se descuadre.' },
+    { t: 'Metas (sobres)', d: 'Es plata con nombre: el pedido, el arriendo, un ahorro. Sigue siendo tuya, pero apartada para no gastarla sin querer.' },
+    { t: 'Base de la caja', d: 'El efectivo que siempre dejas en el cajón para dar vueltos. No cuenta como plata para gastar.' },
+    { t: 'Libre para gastar', d: 'Lo que queda después de las metas y la base. Esto es lo que de verdad puedes usar.' },
+    { t: 'Me pagué', d: 'Es lo que sacas para ti como dueño. Resta de la plata del negocio, pero no es un gasto: no baja la ganancia.' },
+    ...(perfil.equipo ? [{ t: 'Lo del equipo', d: 'Lo que ganan tus trabajadores sale de aquí cuando les marcas «Ya le pagué». Mientras no se paga, esa plata está en la caja pero no es toda tuya.' }] : []),
+  ]
+  return (
+    <div className="plata-explica">
+      <button type="button" className="link" aria-expanded={abierto} onClick={() => setAbierto(v => !v)}>
+        {abierto ? 'Cerrar la explicación' : '¿Qué significa cada cosa?'}
+      </button>
+      {abierto && (
+        <dl>
+          {items.map(i => <div key={i.t}><dt>{i.t}</dt><dd>{i.d}</dd></div>)}
+        </dl>
+      )}
+    </div>
   )
 }
 
@@ -203,7 +253,7 @@ function PanelIngreso({ onListo, avisar }: { onListo: () => void; avisar: (m: st
       onListo()
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -256,7 +306,7 @@ function PanelTraslado({ onListo, avisar }: { onListo: () => void; avisar: (m: s
       onListo()
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -298,7 +348,7 @@ function PanelConteo({ saldo, onListo, avisar }: { saldo: SaldoPlata | null; onL
       onListo()
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -370,7 +420,7 @@ function PanelMetas({ saldo, onCambio, avisar }: { saldo: SaldoPlata | null; onC
               {m.objetivo > 0 && (
                 <>
                   <span className="canal-barra"><span style={{ width: pct + '%' }} /></span>
-                  <small className="mut">{pct}%{m.apartado >= m.objetivo ? ' · ¡lista! 🎉' : ' · faltan ' + pesos(m.objetivo - m.apartado)}</small>
+                  <small className="mut">{pct}%{m.apartado >= m.objetivo ? ' · ¡lista!' : ' · faltan ' + pesos(m.objetivo - m.apartado)}</small>
                 </>
               )}
             </button>
@@ -401,7 +451,7 @@ function NuevaMeta({ onVolver, onListo, avisar }: { onVolver: () => void; onList
       onListo()
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -457,7 +507,7 @@ function MoverMeta({ meta, libre, onVolver, onListo, avisar }: {
       onListo(accion === 'apartar' ? `✓ ${pesos(n)} apartados para ${meta.nombre}` : `✓ Sacaste ${pesos(n)} de ${meta.nombre}`)
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -467,7 +517,7 @@ function MoverMeta({ meta, libre, onVolver, onListo, avisar }: {
       await api.borrarMeta(meta.id)
       onListo('Meta borrada: la plata volvió a libre')
     } catch {
-      avisar('⚠️ No se pudo borrar, revisa la señal')
+      avisar('@alerta No se pudo borrar, revisa la señal')
     }
   }
 
@@ -532,7 +582,7 @@ function PanelRetiro({ onListo, avisar }: { onListo: () => void; avisar: (m: str
       onListo()
     } catch {
       setEnviando(false)
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -576,7 +626,7 @@ function PanelHistorial({ onCambio, avisar }: { onCambio: (m: string) => void; a
       onCambio(m.tipo === 'RETIRO' ? 'Borrado lo que te pagaste' : 'Ingreso borrado')
       void cargar()
     } catch {
-      avisar('⚠️ No se pudo borrar, revisa la señal')
+      avisar('@alerta No se pudo borrar, revisa la señal')
     }
   }
 

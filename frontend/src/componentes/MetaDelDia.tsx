@@ -5,6 +5,7 @@ import type { PremiosDia } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Personaje } from './Personaje'
 import { Sheet } from './Sheet'
+import { Icono } from './Icono'
 
 const CLAVE_LISTO = 'gz_meta_lista'
 
@@ -63,7 +64,7 @@ export function MetaDelDia({ premios, dia, onMeta }: {
     <>
       <div className="meta-propia invita">
         <button type="button" className="meta-invita" onClick={() => setAbierto(true)}>
-          <b>{cumplida ? '🎉 ¡Cumpliste tu meta de ' + meta + '!' : '🎯 Ponte tu meta de hoy'}</b>
+          <b><Icono nombre={cumplida ? 'trofeo' : 'diana'} /> {cumplida ? '¡Cumpliste tu meta de ' + meta + '!' : 'Ponte tu meta de hoy'}</b>
           <span>{cumplida ? '¿Vas por más? Mira cuánto sumas' : 'y mira cuánto te harías'} ›</span>
         </button>
         {cumplida && <button type="button" className="link" onClick={terminar}>Por hoy no</button>}

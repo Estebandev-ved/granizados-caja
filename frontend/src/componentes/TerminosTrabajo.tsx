@@ -57,7 +57,7 @@ export function TerminosTrabajo({ terminos, onAceptar }: { terminos: Terminos; o
       </div>
       {terminos.secciones.map(s => (
         <section className={'terminos-seccion' + (esImportante(s.titulo) ? ' importante' : '')} key={s.titulo}>
-          {esImportante(s.titulo) && <span className="terminos-sello">⚠️ Importante leer</span>}
+          {esImportante(s.titulo) && <span className="terminos-sello"><Icono nombre="alerta" tam={12} /> Importante leer</span>}
           <h3>
             <span className="terminos-icono"><Icono nombre={ICONOS[s.titulo] ?? 'cara'} /></span>
             {s.titulo}

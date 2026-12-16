@@ -325,6 +325,18 @@ class AislamientoTest extends PruebaIntegracion {
     @Autowired
     co.granizados.pos.ajustes.LogoService logos;
 
+    @Autowired
+    co.granizados.pos.ajustes.SugerenciaService sugerencias;
+
+    @Test
+    void lasIdeasSonDeCadaNegocio() {
+        como(1, () -> sugerencias.enviar("Quiero imprimir recibos"));
+        assertThat(como(2, () -> sugerencias.mias())).isEmpty();
+        como(2, () -> sugerencias.enviar("Una idea del otro negocio"));
+        assertThat(como(1, () -> sugerencias.mias())).extracting(i -> i.texto()).containsExactly("Quiero imprimir recibos");
+        assertThat(como(2, () -> sugerencias.mias())).extracting(i -> i.texto()).containsExactly("Una idea del otro negocio");
+    }
+
     @Test
     void elLogoEsDeCadaNegocio() {
         como(1, () -> { logos.guardar("data:image/png;base64,AQID"); return null; });

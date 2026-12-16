@@ -265,7 +265,7 @@ export function Reportes({ avisar }: Props) {
       {!cargando && <VentasBorradas desde={desde} hasta={hasta} />}
       <ComprobantesGuardados />
 
-      <button className="big ghost" onClick={copiaDeTodo}>💾 Copia de seguridad de todo</button>
+      <button className="big ghost" onClick={copiaDeTodo}><Icono nombre="descargar" /> Copia de seguridad de todo</button>
       <p className="mut centro">Un archivo con todas tus ventas, gastos, plata, inventario y equipo, en hojas de Excel. El día 1 de cada mes también te llega por Telegram.</p>
     </section>
   )

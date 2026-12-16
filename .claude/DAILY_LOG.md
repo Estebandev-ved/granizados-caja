@@ -40,6 +40,18 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-15 · novedades y sugerencias (sin publicar)
+- Hoja «Qué hay de nuevo» al actualizar, historial en Ajustes, «Me sirve» y caja para contar ideas; llegan por Telegram. Migración V52 (tabla nueva).
+- Íconos SVG en vez de emojis en lo nuevo. Anotar gasto rehecho al estilo app de movimientos (`HojaGasto`: monto con teclado, categorías con dibujo, origen en selector, repetir gastos de antes; botón del recibo en el encabezado).
+- Colores propios por negocio (`paleta.ts`): color principal + fondo suave, con paletas listas.
+- **Medios de pago** (V53, `venta.medio`): Nequi lleva su logo y Efectivo un billete; el dueño agrega Daviplata, Bancolombia, tarjeta… (`medios.ts`, hasta 6, en el JSON del perfil, también desde Ajustes → Medios de pago). Entran como Nequi (la plata va a la cuenta) con su nombre en la venta.
+- **Pedido al proveedor a la medida** (`compra.ts`, `PedidoPersonal`): se puede apagar, y la encuesta (cómo compra y cada cuánto) cambia el botón de Hoy, los días que cubre, el final (WhatsApp o lista copiada) y el consejo.
+- **Mi plata explicada**: total en palabras, un renglón por lugar (Caja, Casa, Nequi) con qué es cada uno, «de esa plata…» y «¿Qué significa cada cosa?».
+- **Recibo para imprimir** (`recibo.ts`, `ReciboImpreso`, Ajustes → Recibo): `window.print()` con `@media print` de 72 mm; dice que no es factura electrónica.
+- Arreglo: el panel de la derecha ya no se corta en pantallas anchas (`#root:has(.bandeja)`).
+- Pendiente (para proponer): fotos de productos (migración + subida como el logo).
+- 347 pruebas del servidor y 248 del cliente pasan; probado en pantalla con H2 en memoria (celular y computador, claro y oscuro).
+
 ### 2026-12-14 · caja en computador para cafetería
 - Producto estrella en Hoy, vueltas también en «Varios a la vez», bandeja al lado en computador, PIN con teclado.
 - Probado en H2 en memoria a 1280×800 y 375×812. Sin migraciones ni cambios en el servidor.

@@ -4,6 +4,7 @@ import { pesos } from '../formato'
 import { escaleraAuto } from '../premios'
 import type { BonosEquipo, BonoTrabajador, Escalon } from '../tipos'
 import { usePalabras } from '../perfil'
+import { Icono } from './Icono'
 
 const PARTES = [30, 35, 40, 45]
 
@@ -30,7 +31,7 @@ export function BonosAutomaticos({ activo, parte, rebaja, onActivo, onParte }: {
 
   return (
     <div className="list">
-      <h3>⚡ Bonos automáticos</h3>
+      <h3><Icono nombre="rayo" /> Bonos automáticos</h3>
       <p className="ayuda">
         La app arma sola los premios de cada trabajador con sus propias ventas. Lo que venda por encima de su día normal
         lo parten: una parte para él y el resto para ti. Solo pagas por {pal('granizados')} que no se iban a vender.
@@ -100,7 +101,7 @@ function Escalera({ escalones }: { escalones: Escalon[] }) {
     <div className="bono-escalera">
       {escalones.map((e, i) => (
         <span key={e.granizados} className={i === escalones.length - 1 ? 'gordo' : ''}>
-          <small>{i === escalones.length - 1 ? '🏆 ' : ''}{e.granizados}</small>
+          <small>{i === escalones.length - 1 ? <Icono nombre="trofeo" tam={12} /> : null}{e.granizados}</small>
           <b>{pesos(e.total)}</b>
         </span>
       ))}

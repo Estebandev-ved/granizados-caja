@@ -103,7 +103,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
       // Los de granizados compran por pedido y ya saben su costo; a los demás se les pregunta si saben sacarlo
       onTerminar(equipo ? 'ajustes' : null, rubro !== 'granizados')
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
       setGuardando(false)
     }
   }

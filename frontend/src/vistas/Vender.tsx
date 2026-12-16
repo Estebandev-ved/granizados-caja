@@ -14,6 +14,9 @@ import { conPalabra, deCaja, deServicios, usePerfil } from '../perfil'
 import { aplicaPromo, cobrarLineas, daDescuento, nombrePromo, promosUsadas, totalConPromos, type LineaCobrada, type Promo } from '../promo'
 import type { Metodo, PorSabor, Producto, TarifasDia } from '../tipos'
 import { Vueltas } from '../componentes/Vueltas'
+import { BilleteCOP, LogoMedio, LogoNequi } from '../componentes/LogosPago'
+import { SelectorMedios } from '../componentes/SelectorMedios'
+import { Icono } from '../componentes/Icono'
 
 interface Props {
   productos: Producto[]
@@ -31,7 +34,9 @@ interface Props {
    * Una línea por sabor. `total` solo viene cuando hubo promo (lo realmente cobrado en esa línea).
    * `foto`: el comprobante de Nequi que se tomó al cobrar.
    */
-  onVender: (lineas: Linea[], metodo: Metodo, fiado?: { cliente: string; telefono: string }, foto?: File) => void
+  onVender: (lineas: Linea[], metodo: Metodo, fiado?: { cliente: string; telefono: string }, foto?: File, medio?: string) => void
+  /** Solo el dueño: guarda la lista de otros medios de pago del negocio. */
+  onGuardarMedios?: (medios: string[]) => Promise<void>
 }
 
 type Linea = LineaCobrada
@@ -42,7 +47,7 @@ const CLAVE_RAPIDO = 'gz_rapido'
 /** 'todos' o la clave de un grupo (una categoría del dueño o, sin categorías, un tipo). */
 type Filtro = string
 
-export function Vender({ productos, porSabor, trabajador = false, promos: todas, consumo = null, tarifas = null, onVender }: Props) {
+export function Vender({ productos, porSabor, trabajador = false, promos: todas, consumo = null, tarifas = null, onVender, onGuardarMedios }: Props) {
   const perfil = usePerfil()
   // Un cajero no saca carga: vende del inventario del local
   const cajero = trabajador && deCaja(perfil)
@@ -134,7 +139,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
         <div className="promo-aviso">
           {/* Con muchas promos va en una línea y se abre al tocarla: los sabores no pueden bajar */}
           {promos.length > 2 && !verPromos
-            ? <button type="button" className="link" onClick={() => setVerPromos(true)}><b>🔥 {promos.length} promos prendidas</b> · ver cuáles</button>
+            ? <button type="button" className="link" onClick={() => setVerPromos(true)}><b><Icono nombre="fuego" /> {promos.length} promos prendidas</b> · ver cuáles</button>
             : <span onClick={() => setVerPromos(false)}>
                 {promos.map((pr, i) => <span key={i}>{i > 0 && ' · '}<b>{nombrePromo(pr, pesos)}</b>{enCuales(pr)}</span>)}
                 {' '}· promo{promos.length > 1 ? 's' : ''} prendida{promos.length > 1 ? 's' : ''}
@@ -156,7 +161,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
       <div className="modo modo-fila">
         <span>{rapido ? 'Un toque por cada uno que vendiste' : deServicios(perfil) ? 'Toca un servicio para cobrar' : 'Toca un producto para vender'}</span>
         <button type="button" className={'chip-rapido' + (rapido ? ' on' : '')} aria-pressed={rapido} onClick={cambiarRapido}>
-          ⚡ Varios a la vez
+          <Icono nombre="rayo" /> Varios a la vez
         </button>
       </div>
       {grupos.length > 1 && (
@@ -177,9 +182,10 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
       {rapido && (
         <Bandeja productos={productos} bandeja={bandeja} promos={promos} trabajador={trabajador} tarifas={tarifas}
           onQuitar={p => sumar(p, -1)} onVaciar={() => setBandeja({})}
-          onCobrar={(lineas, metodo) => {
+          onGuardarMedios={onGuardarMedios}
+          onCobrar={(lineas, metodo, medio) => {
             setBandeja({})
-            onVender(lineas, metodo)
+            onVender(lineas, metodo, undefined, undefined, medio)
             setOk(n => n + 1)
           }} />
       )}
@@ -191,9 +197,10 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
         {elegido && (
           <PanelVenta p={elegido} queda={queda(elegido)} trabajador={trabajador} consumo={trabajador ? consumo : null} tarifas={tarifas} promos={enPromo(elegido) ? promos : []}
             otros={enPromo(elegido) ? orden.filter(o => o.id !== elegido.id && enPromo(o) && !agotado(o)) : []}
-            onPagar={(metodo, lineas, fiado, foto) => {
+            onGuardarMedios={onGuardarMedios}
+            onPagar={(metodo, lineas, fiado, foto, medio) => {
               setElegido(null)
-              onVender(lineas, metodo, fiado, foto)
+              onVender(lineas, metodo, fiado, foto, medio)
               setOk(n => n + 1)
             }} />
         )}
@@ -202,7 +209,7 @@ export function Vender({ productos, porSabor, trabajador = false, promos: todas,
   )
 }
 
-function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onPagar }: {
+function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onPagar, onGuardarMedios }: {
   p: Producto
   tarifas: TarifasDia | null
   /** Solo un trabajador: los gratis del día y los que ya se tomó. */
@@ -214,7 +221,8 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
   /** Lo que te queda de la carga de hoy (undefined = no hay carga, null = ese sabor no lo llevas). */
   queda?: number | null
   trabajador: boolean
-  onPagar: (m: Metodo, lineas: Linea[], fiado?: { cliente: string; telefono: string }, foto?: File) => void
+  onPagar: (m: Metodo, lineas: Linea[], fiado?: { cliente: string; telefono: string }, foto?: File, medio?: string) => void
+  onGuardarMedios?: (medios: string[]) => Promise<void>
 }) {
   const perfil = usePerfil()
   const [fiando, setFiando] = useState(false)
@@ -237,11 +245,11 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
   const [efectivoTxt, setEfectivoTxt] = useState('')
   const pagado = useRef(false) // un doble toque en Nequi no puede registrar dos ventas
 
-  const pagar = (m: Metodo, fiado?: { cliente: string; telefono: string }, enEfectivo?: number, foto?: File) => {
+  const pagar = (m: Metodo, fiado?: { cliente: string; telefono: string }, enEfectivo?: number, foto?: File, medio?: string) => {
     if (pagado.current) return
     pagado.current = true
     vibrar()
-    onPagar(m, cobrarLineas(lineas, m, usar, enEfectivo), fiado, foto)
+    onPagar(m, cobrarLineas(lineas, m, usar, enEfectivo), fiado, foto, medio)
   }
 
   // Con carga armada manda lo que llevas en la mano; si no, el inventario de la casa
@@ -361,17 +369,18 @@ function PanelVenta({ p, promos, otros, queda, trabajador, consumo, tarifas, onP
       ) : (
         <>
           <div className="pay">
-            <button className="big nequi" onClick={() => pagar('NEQUI')}>Nequi</button>
-            <button className="big cash" onClick={() => pagar('EFECTIVO')}>Efectivo</button>
+            <button className="big nequi" onClick={() => pagar('NEQUI')}><LogoNequi tam={30} /> Nequi</button>
+            <button className="big cash" onClick={() => pagar('EFECTIVO')}><BilleteCOP tam={24} /> Efectivo</button>
           </div>
+          <OtrosMedios medios={perfil.medios ?? []} puedeAgregar={!trabajador && !!onGuardarMedios} onElegir={m => pagar('NEQUI', undefined, undefined, undefined, m)} onGuardar={onGuardarMedios} />
           {/* Un toque: abre la cámara y al tomar la foto la venta queda como Nequi, sin más pasos */}
-          {conCamara() && <BotonFoto camara className="big nequi foto-nequi" onFoto={f => pagar('NEQUI', undefined, undefined, f)}>📷 Foto del pago · Nequi</BotonFoto>}
+          {conCamara() && <BotonFoto camara className="big nequi foto-nequi" onFoto={f => pagar('NEQUI', undefined, undefined, f)}><Icono nombre="camara" /> Foto del pago · Nequi</BotonFoto>}
           <button type="button" className="link fiado-boton" onClick={() => setMixto(true)}>Pagó mitad y mitad (efectivo + Nequi)</button>
           {!trabajador && perfil.fiados && <button type="button" className="link fiado-boton" onClick={() => setFiando(true)}>Fiado (paga después)</button>}
-          {!trabajador && <button type="button" className="link fiado-boton" onClick={() => pagar('REGALO')}>🎁 Regalo (sello de fidelidad)</button>}
+          {!trabajador && <button type="button" className="link fiado-boton" onClick={() => pagar('REGALO')}><Icono nombre="regalo" /> Regalo (sello de fidelidad)</button>}
           {consumo && !(deServicios(perfil) && p.sinInventario) && (
             <button type="button" className="link fiado-boton" onClick={() => pagar('CONSUMO')}>
-              🥤 Me lo tomo yo · {descuento > 0 ? 'se me descuentan ' + pesos(descuento) : 'gratis, es el del día'}
+              <Icono nombre="vaso" /> Me lo tomo yo · {descuento > 0 ? 'se me descuentan ' + pesos(descuento) : 'gratis, es el del día'}
             </button>
           )}
         </>
@@ -389,7 +398,7 @@ function conCamara(): boolean {
  * Lo que va en "Varios a la vez": una fila por sabor (tocarla quita uno), el total con la promo si aplica y los botones
  * para cobrar todo junto. Si pagaron unos en efectivo y otros por Nequi, «Mitad y mitad» pregunta cuánto fue en efectivo.
  */
-function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, onVaciar, onCobrar }: {
+function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, onVaciar, onCobrar, onGuardarMedios }: {
   tarifas: TarifasDia | null
   productos: Producto[]
   bandeja: Record<number, number>
@@ -397,7 +406,8 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
   trabajador: boolean
   onQuitar: (p: Producto) => void
   onVaciar: () => void
-  onCobrar: (lineas: Linea[], metodo: Metodo) => void
+  onCobrar: (lineas: Linea[], metodo: Metodo, medio?: string) => void
+  onGuardarMedios?: (medios: string[]) => Promise<void>
 }) {
   const perfil = usePerfil()
   const [mixto, setMixto] = useState(false)
@@ -415,11 +425,11 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
   const enEfectivo = aEntero(efectivoTxt)
   const mixtoValido = enEfectivo > 0 && enEfectivo < total
 
-  const cobrar = (m: Metodo, efectivo?: number) => {
+  const cobrar = (m: Metodo, efectivo?: number, medio?: string) => {
     if (cobrando.current || !lineas.length) return
     cobrando.current = true
     vibrar()
-    onCobrar(cobrarLineas(lineas, m, usar, efectivo), m)
+    onCobrar(cobrarLineas(lineas, m, usar, efectivo), m, medio)
     setSinPromo(false)
     setMixto(false)
     setEfectivoTxt('')
@@ -449,9 +459,10 @@ function Bandeja({ productos, bandeja, promos, trabajador, tarifas, onQuitar, on
             {hayPromo && <InterruptorPromo conPromo={conPromo} normal={normal} sinPromo={sinPromo} onCambio={setSinPromo} />}
             <Vueltas total={total} onAbrir={setConVueltas} />
             <div className="pay">
-              <button className="big nequi" onClick={() => cobrar('NEQUI')}>Nequi</button>
-              <button className="big cash" onClick={() => cobrar('EFECTIVO')}>Efectivo</button>
+              <button className="big nequi" onClick={() => cobrar('NEQUI')}><LogoNequi tam={28} /> Nequi</button>
+              <button className="big cash" onClick={() => cobrar('EFECTIVO')}><BilleteCOP tam={22} /> Efectivo</button>
             </div>
+            <OtrosMedios medios={perfil.medios ?? []} puedeAgregar={!trabajador && !!onGuardarMedios} onElegir={m => cobrar('NEQUI', undefined, m)} onGuardar={onGuardarMedios} />
             <button type="button" className="link fiado-boton" onClick={() => setMixto(true)}>Unos en efectivo y otros por Nequi</button>
           </>
         ) : (
@@ -495,7 +506,7 @@ function InterruptorPromo({ conPromo, normal, sinPromo, onCambio }: {
   return (
     <div className="interruptor-promo" role="group" aria-label="¿Le cobraste la promo?">
       <button type="button" className={!sinPromo ? 'on' : ''} aria-pressed={!sinPromo} onClick={() => onCambio(false)}>
-        🔥 Con promo <b>{pesos(conPromo)}</b>
+        <Icono nombre="fuego" /> Con promo <b>{pesos(conPromo)}</b>
       </button>
       <button type="button" className={sinPromo ? 'on sin' : ''} aria-pressed={sinPromo} onClick={() => onCambio(true)}>
         Sin promo <b>{pesos(normal)}</b>
@@ -513,4 +524,38 @@ function ganasCon(t: TarifasDia, lineas: LineaCobrada[]): number {
     const enPromo = cobrado < l.p.precio * l.cantidad && t.promo > 0
     return a + (enPromo ? t.promo : tarifa) * l.cantidad
   }, 0)
+}
+
+/**
+ * Los otros medios de pago del negocio (Daviplata, tarjeta…) como botones chicos debajo de Nequi y efectivo, y para el
+ * dueño «Medio de pago» que abre el selector. Un toque en uno cobra igual que Nequi, anotando el nombre.
+ */
+function OtrosMedios({ medios, puedeAgregar, onElegir, onGuardar }: {
+  medios: string[]
+  puedeAgregar: boolean
+  onElegir: (m: string) => void
+  onGuardar?: (m: string[]) => Promise<void>
+}) {
+  const [abierto, setAbierto] = useState(false)
+  if (!medios.length && !puedeAgregar) return null
+  return (
+    <>
+      <div className="pay-medios">
+        {medios.map(m => (
+          <button type="button" key={m} className="medio-boton" onClick={() => onElegir(m)}><LogoMedio nombre={m} tam={22} /> {m}</button>
+        ))}
+        {puedeAgregar && (
+          <button type="button" className="medio-boton agregar" onClick={() => setAbierto(true)}>
+            <Icono nombre="mas" tam={16} /> {medios.length ? 'Medios' : 'Agregar medio de pago'}
+          </button>
+        )}
+      </div>
+      {puedeAgregar && onGuardar && (
+        <Sheet abierto={abierto} onCerrar={() => setAbierto(false)}>
+          <h2>Medios de pago</h2>
+          <SelectorMedios actuales={medios} onGuardar={async m => { await onGuardar(m); setAbierto(false) }} />
+        </Sheet>
+      )}
+    </>
+  )
 }

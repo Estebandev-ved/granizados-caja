@@ -1,3 +1,7 @@
+import { limpiarCompra, type Compra } from './compra'
+import { limpiarMedios } from './medios'
+import { limpiarRecibo, type DatosRecibo } from './recibo'
+import { fondoValido, marcaValida } from './paleta'
 import { createContext, useContext } from 'react'
 import type { Tipo } from './tipos'
 
@@ -26,6 +30,16 @@ export interface Perfil {
   rubro: Rubro
   /** Color de la app para este negocio. Sin valor = rojo, el de siempre. */
   color?: ColorId
+  /** Color principal propio (#rrggbb): manda sobre `color`. Ver `paleta.ts`. */
+  marca?: string
+  /** Fondo suave propio (#rrggbb) para el modo claro. */
+  fondo?: string
+  /** Otros medios de pago además de Nequi y efectivo (Daviplata, tarjeta…). Ver `medios.ts`. */
+  medios?: string[]
+  /** Cómo le compra al proveedor y si arma pedidos. Ver `compra.ts`. */
+  compra?: Compra
+  /** Datos que salen en el recibo impreso. Ver `recibo.ts`. */
+  recibo?: DatosRecibo
   /** Número que cambia cada vez que se pone un logo nuevo; sin valor no hay logo (la imagen se pide aparte). */
   logo?: number
   /** Se usan en pantalla: si no trabaja con equipo no ve Equipo; si no fía no ve Fiados. */
@@ -151,6 +165,11 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
       equipo: j.equipo !== false,
       fiados: j.fiados !== false,
       color: COLORES.find(c => c.id === j.color && c.id !== 'rojo')?.id,
+      ...(marcaValida(j.marca) ? { marca: marcaValida(j.marca) } : {}),
+      ...(fondoValido(j.fondo) ? { fondo: fondoValido(j.fondo) } : {}),
+      ...(limpiarMedios(j.medios).length ? { medios: limpiarMedios(j.medios) } : {}),
+      ...(limpiarCompra(j.compra) ? { compra: limpiarCompra(j.compra) } : {}),
+      ...(limpiarRecibo(j.recibo) ? { recibo: limpiarRecibo(j.recibo) } : {}),
       ...(typeof j.logo === 'number' && j.logo > 0 ? { logo: j.logo } : {}),
       ...(j.calle === false ? { calle: false } : {}),
       ...(j.comision === false ? { comision: false } : {}),
@@ -198,6 +217,11 @@ export function textoPerfil(p: Perfil): string {
   return JSON.stringify({
     nombre: p.nombre.trim().slice(0, 40), rubro: p.rubro, equipo: p.equipo, fiados: p.fiados,
     color: p.color === 'rojo' ? undefined : p.color,
+    ...(marcaValida(p.marca) ? { marca: marcaValida(p.marca) } : {}),
+    ...(fondoValido(p.fondo) ? { fondo: fondoValido(p.fondo) } : {}),
+    ...(limpiarMedios(p.medios).length ? { medios: limpiarMedios(p.medios) } : {}),
+    ...(limpiarCompra(p.compra) ? { compra: limpiarCompra(p.compra) } : {}),
+    ...(limpiarRecibo(p.recibo) ? { recibo: limpiarRecibo(p.recibo) } : {}),
     ...(p.logo ? { logo: p.logo } : {}),
     ...(p.calle === false ? { calle: false } : {}),
     ...(p.comision === false ? { comision: false } : {}),

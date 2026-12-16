@@ -42,7 +42,7 @@ export function MeDeben({ avisar, versionVentas }: { avisar: (m: string) => void
 
   const ids = (p: PersonaFiado) => p.deudas.map(d => d.id)
   const cerrar = () => { setAccion(null); setCel(''); setEnviando(false) }
-  const error = (e: unknown, porDefecto: string) => avisar('⚠️ ' + (e instanceof ApiError || e instanceof Error ? e.message : porDefecto))
+  const error = (e: unknown, porDefecto: string) => avisar('@alerta ' + (e instanceof ApiError || e instanceof Error ? e.message : porDefecto))
 
   const cobrar = async (p: PersonaFiado, lugar: 'CAJA' | 'NEQUI') => {
     try {
@@ -93,7 +93,7 @@ export function MeDeben({ avisar, versionVentas }: { avisar: (m: string) => void
                 return <li key={d.id}>{d.detalle} · {pesos(d.monto)} · {dias === 0 ? 'hoy' : 'hace ' + dias + (dias === 1 ? ' día' : ' días')}</li>
               })}
             </ul>
-            {p.telefono && <span className="mut">📱 {p.telefono}{avisado ? ' · ya le avisaste hoy' : ''}</span>}
+            {p.telefono && <span className="mut"><Icono nombre="celular" tam={13} /> {p.telefono}{avisado ? ' · ya le avisaste hoy' : ''}</span>}
 
             {abierta === 'celular' && (
               <form className="campo" onSubmit={e => { e.preventDefault(); void guardarCel(p) }}>

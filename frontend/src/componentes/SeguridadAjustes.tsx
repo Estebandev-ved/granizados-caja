@@ -27,7 +27,7 @@ export function CerrarSesiones({ avisar }: { avisar: (m: string) => void }) {
       // Esta misma sesión también queda cerrada: se vuelve a la pantalla de entrada
       sesion.cerrar()
     } catch {
-      avisar('⚠️ No se pudo. Revisa la señal.')
+      avisar('@alerta No se pudo. Revisa la señal.')
       setEnviando(false)
     }
   }

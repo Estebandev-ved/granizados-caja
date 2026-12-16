@@ -61,6 +61,9 @@ public class Venta {
     /** Del precio cobrado por unidad, cuánto es IVA o impuesto al consumo (ya viene incluido). También está sumado en `costoUnitario`. */
     private long impuestoUnitario;
 
+    /** Solo NEQUI: el nombre del otro medio con que pagaron (Daviplata, tarjeta…). Nulo = Nequi. La plata entra igual a la cuenta. */
+    private String medio;
+
     /** Si se vendió en una salida a la calle: el uid de esa salida (no es llave foránea: la venta puede llegar antes). */
     private String salidaUid;
 
@@ -187,6 +190,11 @@ public class Venta {
         return this;
     }
 
+    public Venta conMedio(String medio) {
+        this.medio = medio;
+        return this;
+    }
+
     public Venta enPromo(boolean enPromo) {
         this.enPromo = enPromo;
         return this;
@@ -204,6 +212,7 @@ public class Venta {
 
     public Long getId() { return id; }
     public String getSalidaUid() { return salidaUid; }
+    public String getMedio() { return medio; }
     public Long getComisionUnitaria() { return comisionUnitaria; }
     public boolean isEnPromo() { return enPromo; }
     public long getCargoVendedor() { return cargoVendedor; }

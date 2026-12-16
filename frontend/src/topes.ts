@@ -63,7 +63,7 @@ export function avisoAlGastar(antes: AvanceCategoria, monto: number): string | n
   if (antes.tope <= 0) return null
   const despues = avanceDe(antes.categoria, antes.gastado + monto, antes.tope)
   if (despues.estado === 'pasado') {
-    return `⚠️ Te pasaste del tope de ${despues.nombre}: llevas $${miles(despues.gastado)} de $${miles(despues.tope)} este mes`
+    return `Te pasaste del tope de ${despues.nombre}: llevas $${miles(despues.gastado)} de $${miles(despues.tope)} este mes`
   }
   if (despues.estado === 'casi' && antes.estado !== 'casi') {
     return `Ojo: ya llevas el ${despues.pct}% del tope de ${despues.nombre} este mes`

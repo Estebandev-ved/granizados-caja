@@ -65,7 +65,7 @@ export function Equipo({ productos, avisar }: { productos: Producto[]; avisar: (
       await cargar()
       return true
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
       return false
     }
   }

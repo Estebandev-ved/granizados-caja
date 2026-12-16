@@ -4,7 +4,7 @@ import { Bienvenida, claveBienvenida } from './componentes/Bienvenida'
 import { PrimerosPasos } from './componentes/PrimerosPasos'
 import { Costos } from './componentes/Costos'
 import { cajaPorEstrenar, conNombreDeCuenta, deCaja, leerPerfil, PerfilContexto, textoPerfil } from './perfil'
-import { DIBUJOS_RUBRO } from './componentes/Icono'
+import { DIBUJOS_RUBRO, Icono } from './componentes/Icono'
 import { NumeroAnimado } from './componentes/NumeroAnimado'
 import { api, sesion } from './api'
 import { adjuntarComprobante } from './comprobantes'
@@ -35,6 +35,10 @@ import { useCaja, type EstadoSync } from './useCaja'
 import { Ajustes } from './vistas/Ajustes'
 import { Hoy } from './vistas/Hoy'
 import { Inventario } from './vistas/Inventario'
+import { aplicarPaleta } from './paleta'
+import { HojaGasto } from './componentes/HojaGasto'
+import { NovedadesHoja } from './componentes/Novedades'
+import { marcarNovedadesVistas, novedadesSinVer, novedadesVistas, type Novedad } from './novedades'
 import { Login } from './vistas/Login'
 import { MiDia } from './vistas/MiDia'
 import { Reportes } from './vistas/Reportes'
@@ -97,7 +101,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     const arranque = window.setTimeout(() => {
       setCelebrando(true)
       const hito = hitoNuevo(estado.meta.racha + 1)
-      avisar(hito ? `🏅 ${hito.nombre}: ${hito.dias} días de racha` : `🎉 ¡Meta cumplida! racha ${estado.meta.racha + 1}`)
+      avisar(hito ? `@trofeo ${hito.nombre}: ${hito.dias} días de racha` : `@estrella ¡Meta cumplida! racha ${estado.meta.racha + 1}`)
       fin = window.setTimeout(() => setCelebrando(false), 2000)
     }, 0)
     return () => { window.clearTimeout(arranque); window.clearTimeout(fin) }
@@ -124,9 +128,9 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     sonidoLogro()
     const arranque = window.setTimeout(() => {
       setCelebrando(true)
-      avisar(nivelEquipo === 1 ? '⭐ ¡A medio camino de la meta!'
-        : nivelEquipo === 2 ? '🎉 ¡Meta cumplida!' + (metaEquipo.premio > 0 ? ' Ganaste ' + pesos(metaEquipo.premio) : '')
-        : '🏆 ¡Súper meta!')
+      avisar(nivelEquipo === 1 ? '@estrella ¡A medio camino de la meta!'
+        : nivelEquipo === 2 ? '@estrella ¡Meta cumplida!' + (metaEquipo.premio > 0 ? ' Ganaste ' + pesos(metaEquipo.premio) : '')
+        : '@trofeo ¡Súper meta!')
       window.setTimeout(() => setCelebrando(false), 2000)
     }, 0)
     return () => window.clearTimeout(arranque)
@@ -153,7 +157,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     sonidoLogro()
     const arranque = window.setTimeout(() => {
       setCelebrando(true)
-      avisar('🎉 ¡Ganaste ' + pesos(premioDelDia) + ' de premio!')
+      avisar('@trofeo ¡Ganaste ' + pesos(premioDelDia) + ' de premio!')
       window.setTimeout(() => setCelebrando(false), 2000)
     }, 0)
     return () => window.clearTimeout(arranque)
@@ -214,9 +218,29 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
     const raiz = document.documentElement
     if (perfil.color) raiz.dataset.color = perfil.color
     else delete raiz.dataset.color
-    return () => { delete raiz.dataset.color }
-  }, [perfil.color])
+    // Los colores propios (de la marca del negocio) mandan sobre los de la lista
+    const quitarPaleta = aplicarPaleta(raiz, perfil)
+    return () => { delete raiz.dataset.color; quitarPaleta() }
+  }, [perfil.color, perfil.marca, perfil.fondo])
   const [ayuda, setAyuda] = useState(false)
+  const [gastoAbierto, setGastoAbierto] = useState(false)
+
+  // Lo que cambió en la caja: sale una vez por versión, cuando el dueño ya terminó lo que estaba haciendo al abrir
+  const [novedades, setNovedades] = useState<Novedad[]>([])
+  const novedadesPedidas = useRef(false)
+  const listoParaNovedades = !trabajador && !!estado && !bienvenida && !sacandoCostos
+  useEffect(() => {
+    if (!listoParaNovedades || novedadesPedidas.current) return
+    novedadesPedidas.current = true
+    // Una caja nueva no necesita el historial: se anota que ya está al día
+    const visto = novedadesVistas()
+    if (visto === null && estado && cajaPorEstrenar(estado, sesion.negocioId)) { marcarNovedadesVistas(); return }
+    const nuevas = novedadesSinVer(visto, perfil)
+    if (!nuevas.length) { marcarNovedadesVistas(); return }
+    const id = window.setTimeout(() => setNovedades(nuevas), 1200)
+    return () => { window.clearTimeout(id); novedadesPedidas.current = false }
+  }, [listoParaNovedades, estado, perfil])
+  const cerrarNovedades = () => { marcarNovedadesVistas(); setNovedades([]) }
 
   // La guía con una venta de práctica: la primera vez que entra un trabajador a este celular (y cuando la pida en Mi día)
   // Las notas que le deja el dueño: se piden al entrar, al cambiar de pestaña y cada minuto (necesitan señal)
@@ -235,7 +259,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       const leida = await api.leerNota(id)
       setNotas(l => l.map(n => (n.id === id ? leida : n)))
     } catch {
-      avisar('⚠️ No se pudo guardar, revisa la señal')
+      avisar('@alerta No se pudo guardar, revisa la señal')
     }
   }
 
@@ -257,7 +281,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         onEmpezar={(lugar, ubic, prueba) => {
           const uid = caja.iniciarSalida(lugar, ubic, prueba)
           actualizarSalida(() => ({ clientUid: uid, lugar, inicio: Date.now(), prueba, ventas: [] }))
-          avisar('📍 Salida en ' + lugar + ' · ¡a vender!')
+          avisar('@mapa Salida en ' + lugar + ' · ¡a vender!')
         }}
         onTerminar={(pasaje, incidentes, nota) => {
           if (salida) caja.terminarSalida(salida.clientUid, pasaje, incidentes, nota)
@@ -266,23 +290,33 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       <Vender productos={productosVenta} porSabor={estado.hoy.propias ?? estado.hoy.porSabor} trabajador={trabajador} promos={promos}
       consumo={trabajador && premios ? { gratis: premios.gratis, consumidos: premios.consumidos ?? 0 } : null}
       tarifas={trabajador ? tarifasVenta : null}
-      onVender={(lineas, metodo, fiado, foto) => {
+      onGuardarMedios={trabajador ? undefined : async medios => {
+        try {
+          await api.guardarConfig('PERFIL', textoPerfil({ ...perfil, medios }))
+          await caja.recargar()
+          avisar('Medios de pago guardados')
+        } catch (e) {
+          avisar(e instanceof Error ? e.message : 'No se pudo guardar')
+          throw e
+        }
+      }}
+      onVender={(lineas, metodo, fiado, foto, medio) => {
       // Lo que se toma el trabajador no es una venta: no suena la fiesta
       if (metodo !== 'CONSUMO') sonidoVenta()
       // En una salida el total se manda siempre (el precio de la calle), así se ve bien aunque el celular aún no lo sepa
       const cobra = (l: (typeof lineas)[number]) => (metodo === 'REGALO' || metodo === 'CONSUMO' ? undefined : l.total ?? (salida && calle?.activo ? l.p.precio * l.cantidad : undefined))
-      const uids = lineas.map(l => caja.vender(l.p, metodo, l.cantidad, cobra(l), fiado, l.efectivo, salida?.clientUid))
+      const uids = lineas.map(l => caja.vender(l.p, metodo, l.cantidad, cobra(l), fiado, l.efectivo, salida?.clientUid, medio))
       if (salida && metodo !== 'CONSUMO') {
         const nuevas = lineas.map((l, i) => ({ uid: uids[i], cantidad: l.cantidad, total: metodo === 'REGALO' ? 0 : cobra(l) ?? l.p.precio * l.cantidad }))
         actualizarSalida(s => s && { ...s, ventas: [...s.ventas, ...nuevas] })
       }
       if (foto) {
         adjuntarComprobante(uids, foto)
-          .then(() => avisar('📎 Foto del comprobante guardada'))
-          .catch(() => avisar('⚠️ La venta quedó, pero no se pudo leer la foto. Agrégala en Mi día.'))
+          .then(() => avisar('@clip Foto del comprobante guardada'))
+          .catch(() => avisar('@alerta La venta quedó, pero no se pudo leer la foto. Agrégala en Mi día.'))
       }
       const detalle = lineas.map(l => (l.cantidad > 1 ? l.cantidad + ' ' : '') + l.p.nombre).join(' + ')
-      avisar('✓ ' + detalle + ' · ' + (metodo === 'NEQUI' ? 'Nequi' : metodo === 'MIXTO' ? 'Efectivo + Nequi' : metodo === 'REGALO' ? 'Regalo 🎁' : metodo === 'CONSUMO' ? 'Te lo tomas tú 🥤' : metodo === 'FIADO' ? 'Fiado a ' + (fiado?.cliente ?? '') : 'Efectivo'),
+      avisar('✓ ' + detalle + ' · ' + (metodo === 'NEQUI' ? medio ?? 'Nequi' : metodo === 'MIXTO' ? 'Efectivo + Nequi' : metodo === 'REGALO' ? 'Regalo' : metodo === 'CONSUMO' ? 'Te lo tomas tú' : metodo === 'FIADO' ? 'Fiado a ' + (fiado?.cliente ?? '') : 'Efectivo'),
         { texto: 'Deshacer', alTocar: () => {
           uids.forEach(clientUid => void caja.deshacer({ clientUid }))
           actualizarSalida(s => s && { ...s, ventas: s.ventas.filter(v => !uids.includes(v.uid)) })
@@ -310,7 +344,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           setTerminos(await api.elegirPago(f))
           avisar('✓ Listo, te pagamos ' + NOMBRE_PAGO[f])
         } catch (e) {
-          avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+          avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
         }
       }} />
   } else if (vista === 'hoy') {
@@ -320,7 +354,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         avisar('✓ Llegada anotada · ' + items.reduce((a, l) => a + l.cantidad, 0) + ' unidades')
       }}
       onCancelar={caja.cancelarPedido}
-      onGasto={caja.registrarGasto}
+      onAbrirGasto={() => setGastoAbierto(true)}
       onCerrarCaja={caja.cerrarCaja}
       avisar={avisar} />
   } else if (vista === 'reportes') {
@@ -337,7 +371,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
             setTerminos(await api.aceptarTerminos(terminos.version))
             avisar('✓ Listo, a vender')
           } catch (e) {
-            avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+            avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
             api.terminos().then(setTerminos).catch(() => { /* sin señal */ })
           }
         }} />
@@ -352,7 +386,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           try {
             setTerminos(await api.elegirPago(f))
           } catch (e) {
-            avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+            avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
           }
         }} />
       </main>
@@ -373,6 +407,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         <div className="derecha">
           <div className="marca-fila">
             <Marca compacta />
+            {!trabajador && <button className="ayuda-boton gasto-boton" aria-label="Anotar un gasto" title="Anotar un gasto" onClick={() => setGastoAbierto(true)}><Icono nombre="recibo" tam={16} /></button>}
             <button className="ayuda-boton" aria-label="Ayuda" onClick={() => setAyuda(true)}>?</button>
           </div>
           <div className="sync"><span className={'dot ' + sync} />{textoSync}</div>
@@ -397,7 +432,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       {trabajador && vista === 'vender' && notasNuevas.length > 0 && (
         <div className="meta-envoltorio">
           <button type="button" className="nota-aviso" onClick={() => irA('hoy')}>
-            <span>📝 <b>{notasNuevas.length === 1 ? 'Tienes una nota nueva' : 'Tienes ' + notasNuevas.length + ' notas nuevas'}</b> · {notasNuevas[0].texto}</span>
+            <span><Icono nombre="recibo" /> <b>{notasNuevas.length === 1 ? 'Tienes una nota nueva' : 'Tienes ' + notasNuevas.length + ' notas nuevas'}</b> · {notasNuevas[0].texto}</span>
             <span aria-hidden="true">›</span>
           </button>
         </div>
@@ -408,9 +443,9 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
             try {
               await api.ponerMeta(n)
               await caja.recargar()
-              avisar('💪 Tu meta de hoy: ' + n)
+              avisar('@diana Tu meta de hoy: ' + n)
             } catch (e) {
-              avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar, revisa la señal'))
+              avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar, revisa la señal'))
             }
           }} />
         </div>
@@ -420,7 +455,9 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
         {contenido}
       </div></main>
       <Ayuda tema={temaAyuda} abierto={ayuda} onCerrar={() => setAyuda(false)} />
-      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
+      {!trabajador && estado && <HojaGasto abierto={gastoAbierto} estado={estado} onGasto={caja.registrarGasto} avisar={avisar} onCerrar={() => setGastoAbierto(false)} />}
+      <NovedadesHoja abierto={novedades.length > 0} novedades={novedades} avisar={avisar} onCerrar={cerrarNovedades} />
+      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); marcarNovedadesVistas(); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
       {sacandoCostos && !trabajador && <Costos avisar={avisar} onCerrar={() => setSacandoCostos(false)} onGuardado={caja.recargar} />}
       {trabajador && guiaLista && estado && (
         <GuiaTrabajador nombre={sesion.nombre} productos={estado.productos} premios={premios} onTerminar={cerrarGuia} />

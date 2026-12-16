@@ -20,7 +20,7 @@ describe('topes de gasto al mes', () => {
   it('avisa al anotar un gasto que llega cerca del tope o se pasa', () => {
     expect(avisoAlGastar(avanceDe('HIELO', 38000, 50000), 4000)).toBe('Ojo: ya llevas el 84% del tope de Hielo este mes')
     expect(avisoAlGastar(avanceDe('HIELO', 40000, 50000), 2000)).toBeNull() // ya iba en «casi»: no repite
-    expect(avisoAlGastar(avanceDe('HIELO', 48000, 50000), 5000)).toBe('⚠️ Te pasaste del tope de Hielo: llevas $53.000 de $50.000 este mes')
+    expect(avisoAlGastar(avanceDe('HIELO', 48000, 50000), 5000)).toBe('Te pasaste del tope de Hielo: llevas $53.000 de $50.000 este mes')
     expect(avisoAlGastar(avanceDe('HIELO', 10000, 50000), 2000)).toBeNull()
     expect(avisoAlGastar(avanceDe('HIELO', 10000, 0), 90000)).toBeNull()
   })

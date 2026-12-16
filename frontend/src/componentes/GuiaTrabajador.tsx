@@ -6,6 +6,7 @@ import { ChuloVenta } from './ChuloVenta'
 import { Personaje } from './Personaje'
 import { TarjetaProducto } from './TarjetaProducto'
 import { deCaja, deServicios, usePalabras, usePerfil } from '../perfil'
+import { Icono } from './Icono'
 
 /** Se guarda por trabajador: si entra otro en el mismo celular, también la ve. */
 const clave = (quien: string) => 'gz_guia_trabajador:' + quien
@@ -83,7 +84,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
           <div className="grid guia-demo">
             {sabores.map((p, i) => <TarjetaProducto key={p.id} p={p} indice={i} onClick={() => escoger(p)} />)}
           </div>
-          <span className="guia-dedo" aria-hidden="true">👆 toca uno</span>
+          <span className="guia-dedo" aria-hidden="true"><Icono nombre="dedo" tam={16} /> toca uno</span>
         </>}
 
         {paso === 2 && elegido && <>
@@ -99,7 +100,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
               <button className="big cash" onClick={() => cobrar('Efectivo')}>Efectivo</button>
             </div>
           </div>
-          <span className="guia-dedo" aria-hidden="true">👆 toca cómo pagó</span>
+          <span className="guia-dedo" aria-hidden="true"><Icono nombre="dedo" tam={16} /> toca cómo pagó</span>
         </>}
 
         {paso === 3 && <>
@@ -113,7 +114,7 @@ export function GuiaTrabajador({ nombre, productos, premios, onTerminar }: {
           <ul className="bienvenida-lista">
             <li>¿Te equivocaste? Toca <b>Deshacer</b> en el aviso que sale abajo, o bórrala después en Mi día.</li>
             <li>¿Pagó por Nequi? Puedes tomarle <b>foto al comprobante</b>.</li>
-            <li>¿Llegó mucha gente? Prende <b>⚡ Varios a la vez</b> y cobras todo junto.</li>
+            <li>¿Llegó mucha gente? Prende <b><Icono nombre="rayo" /> Varios a la vez</b> y cobras todo junto.</li>
             <li>Sin señal sigues vendiendo: todo se sube solo cuando vuelve.</li>
           </ul>
         </>}

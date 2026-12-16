@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DENOMINACIONES, desglose, totalDe, totalPorTipo, type Conteo, type Denominacion } from '../billetes'
 import { pesos } from '../formato'
+import { Icono } from './Icono'
 
 /**
  * «Contar billete por billete»: cuántos hay de cada valor (billetes y monedas) y la app suma.
@@ -19,7 +20,7 @@ export function ContarBilletes({ id, onCambio }: { id: string; onCambio: (total:
   if (!abierto) {
     return (
       <button type="button" className="link billetes-abrir" onClick={() => setAbierto(true)}>
-        🧮 Contar billete por billete
+        <Icono nombre="calculadora" /> Contar billete por billete
       </button>
     )
   }

@@ -52,6 +52,13 @@ public class Avisos {
         notificador.enviar(evento.asunto(), evento.texto());
     }
 
+    /** Las ideas de TODOS los negocios le llegan a quien lleva la plataforma (el Telegram del negocio principal). */
+    @Async
+    @TransactionalEventListener
+    public void alLlegarUnaIdea(co.granizados.pos.ajustes.SugerenciaNueva evento) {
+        notificador.enviar("💡 Idea de " + evento.negocio(), evento.texto());
+    }
+
     void enviar(Reportes.Aviso aviso) {
         notificador.enviar(aviso.asunto(), aviso.texto());
     }

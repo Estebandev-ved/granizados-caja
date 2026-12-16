@@ -62,6 +62,7 @@ public class RespaldoService {
         TABLAS.put("equipo_notas", "nota_vendedor");
         TABLAS.put("equipo_conteos", "conteo_carga");
         TABLAS.put("equipo_terminos_aceptados", "aceptacion_terminos");
+        TABLAS.put("ideas_enviadas", "sugerencia");
         TABLAS.put("ajustes", "config");
     }
 

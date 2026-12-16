@@ -45,7 +45,7 @@ const SUBIR: { [K in Operacion['tipo']]: (op: Carga<K>, api: ApiSync) => Promise
   venta: (op, api) => api.venta({
     clientUid: op.clientUid, productoId: op.productoId, metodo: op.metodo,
     cantidad: op.cantidad, creadaEn: new Date(op.creadaEn).toISOString(), total: op.total,
-    cliente: op.cliente, telefono: op.telefono, efectivo: op.efectivo, salidaUid: op.salidaUid,
+    cliente: op.cliente, telefono: op.telefono, efectivo: op.efectivo, salidaUid: op.salidaUid, medio: op.medio,
   }),
   salidaInicio: (op, api) => api.salidaIniciar({
     clientUid: op.clientUid, lugar: op.lugar, lat: op.lat, lng: op.lng, prueba: op.prueba,
@@ -88,7 +88,7 @@ export async function subirPendientes(cola: readonly Operacion[], api: ApiSync):
           const v = cola[i]
           if (v.tipo !== 'venta') break
           grupo.push({ clientUid: v.clientUid, productoId: v.productoId, metodo: v.metodo, cantidad: v.cantidad,
-            creadaEn: new Date(v.creadaEn).toISOString(), total: v.total, cliente: v.cliente, telefono: v.telefono, efectivo: v.efectivo, salidaUid: v.salidaUid })
+            creadaEn: new Date(v.creadaEn).toISOString(), total: v.total, cliente: v.cliente, telefono: v.telefono, efectivo: v.efectivo, salidaUid: v.salidaUid, medio: v.medio })
           i++
         }
         await subirLote(grupo, api, r)

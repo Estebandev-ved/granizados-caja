@@ -16,8 +16,14 @@ import { aEntero, pesos } from '../formato'
 import { useInstalarPWA } from '../instalarPwa'
 import { ErrorReintento } from '../componentes/ErrorReintento'
 import { PerfilAjustes } from '../componentes/PerfilAjustes'
+import { ReciboAjustes } from '../componentes/ReciboAjustes'
+import { PedidoPersonal } from '../componentes/PedidoPersonal'
+import { SelectorMedios } from '../componentes/SelectorMedios'
+import { usaPedido } from '../compra'
 import { Monograma } from '../componentes/Monograma'
 import { Costos } from '../componentes/Costos'
+import { PanelNovedades } from '../componentes/Novedades'
+import { novedadesSinVer, novedadesVistas } from '../novedades'
 import { categoriasExistentes } from '../categorias'
 import { ImpuestosAjustes } from '../componentes/ImpuestosAjustes'
 import { TARIFAS_COMUNES, impuestoIncluido, leerImpuesto, nombreImpuesto, type ConfigImpuesto } from '../impuestos'
@@ -58,7 +64,7 @@ const META_PARAM: Record<string, Meta> = {
 const metaDe = (clave: string): Meta =>
   META_PARAM[clave] ?? { titulo: clave.replace(/_/g, ' ').toLowerCase(), icono: 'sliders', clase: 'texto' }
 
-type SeccionId = 'sabores' | 'impuestos' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' | 'calle' | 'seguridad' | 'datos'
+type SeccionId = 'recibo' | 'medios' | 'sabores' | 'impuestos' | 'metas' | 'pedido' | 'cobros' | 'promo' | 'equipo' | 'calle' | 'seguridad' | 'datos' | 'novedades'
 
 const CLAVES: Record<'metas' | 'comisiones' | 'pedido' | 'cobros' | 'promo' | 'calle' | 'empaque', string[]> = {
   empaque: ['COSTO_EMPAQUE'],
@@ -123,7 +129,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -136,7 +142,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -147,7 +153,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -160,7 +166,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo eliminar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo eliminar'))
     }
   }
 
@@ -172,7 +178,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -199,7 +205,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       await cargar()
       await onCambio()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -223,6 +229,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
       : promos.some(p => p.activa && p.dias.length) ? { texto: 'Programada', tono: 'aviso' as const }
       : { texto: 'Apagada', tono: 'apagado' as const }
     const calleOn = param('CALLE_ACTIVO')?.valor === '1'
+    const hayNovedades = novedadesSinVer(novedadesVistas(), perfilActual, 1).length > 0
     cuerpo = (
       <>
         <div className="aj-negocio">
@@ -252,7 +259,9 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <h2>Pedidos y cobros</h2>
               <p>Tu proveedor y dónde te pagan.</p>
               <div className="aj-lista">
-                <Entrada icono="camion" titulo="Pedido al proveedor" detalle="WhatsApp y días de cobertura" onClick={() => abrir('pedido')} />
+                <Entrada icono="camion" titulo="Pedido al proveedor" detalle={usaPedido(perfilActual) ? 'Cómo y cada cuánto le compras' : 'No lo uso'} estado={usaPedido(perfilActual) ? undefined : { texto: 'Apagado', tono: 'apagado' }} onClick={() => abrir('pedido')} />
+                <Entrada icono="recibo" titulo="Recibo para imprimir" detalle="NIT, dirección y mensaje del recibo" onClick={() => abrir('recibo')} />
+                <Entrada icono="tarjeta" titulo="Medios de pago" detalle={perfilActual.medios?.length ? 'Nequi, efectivo y ' + perfilActual.medios.join(', ') : 'Nequi y efectivo; agrega más'} onClick={() => abrir('medios')} />
                 {perfilActual.fiados && <Entrada icono="billete" titulo="Cobro de fiados" detalle="Dónde te pagan lo que te deben" onClick={() => abrir('cobros')} />}
               </div>
             </section>
@@ -261,6 +270,7 @@ export function Ajustes({ avisar, onCambio }: Props) {
               <p>Seguridad, datos y preferencias.</p>
               <div className="aj-lista">
                 <Entrada icono="candado" titulo="Seguridad" detalle="Face ID y sesiones" onClick={() => abrir('seguridad')} />
+                <Entrada icono="campana" titulo="Novedades y sugerencias" detalle="Qué cambió y qué te gustaría que tuviera" estado={hayNovedades ? { texto: 'Nuevo', tono: 'ok' } : undefined} onClick={() => abrir('novedades')} />
                 <Entrada icono="calendario" titulo="Datos y celular" detalle="Instalar la app e importar ventas" onClick={() => abrir('datos')} />
                 <InterruptorSonido fila />
                 <BotonRecargar fila />
@@ -317,9 +327,23 @@ export function Ajustes({ avisar, onCambio }: Props) {
     titulo = 'Pedido al proveedor'
     cuerpo = (
       <>
-        <p className="ayuda">Con esto la app arma el mensaje de WhatsApp para pedirle a {nombreProveedor(perfilActual)}, según lo que vendes.</p>
-        <div className="list">{filas([...CLAVES.pedido, ...otras.map(o => o.clave)]).map(filaParam)}</div>
+        <PedidoPersonal perfil={perfilActual} onGuardar={guardarPerfil} />
+        {usaPedido(perfilActual) && (
+          <>
+            <p className="ayuda">Con esto la app arma el mensaje para pedirle a {nombreProveedor(perfilActual)}, según lo que vendes.</p>
+            <div className="list">{filas([...CLAVES.pedido, ...otras.map(o => o.clave)]).map(filaParam)}</div>
+          </>
+        )}
       </>
+    )
+  } else if (seccion === 'recibo') {
+    titulo = 'Recibo para imprimir'
+    cuerpo = <ReciboAjustes perfil={perfilActual} onGuardar={guardarPerfil} />
+  } else if (seccion === 'medios') {
+    titulo = 'Medios de pago'
+    cuerpo = (
+      <SelectorMedios actuales={perfilActual.medios ?? []}
+        onGuardar={async medios => { await guardarPerfil({ ...perfilActual, medios }) }} />
     )
   } else if (seccion === 'cobros') {
     titulo = 'Cobro de fiados'
@@ -352,6 +376,9 @@ export function Ajustes({ avisar, onCambio }: Props) {
   } else if (seccion === 'calle') {
     titulo = 'Plan de la calle'
     cuerpo = <PlanCalle params={params} productos={productos} onGuardar={guardarTarifas} />
+  } else if (seccion === 'novedades') {
+    titulo = 'Novedades y sugerencias'
+    cuerpo = <PanelNovedades avisar={avisar} />
   } else if (seccion === 'seguridad') {
     titulo = 'Seguridad'
     cuerpo = (
@@ -605,8 +632,8 @@ function SeccionFaceId({ avisar }: { avisar: (m: string) => void }) {
       await cargar()
     } catch (e) {
       setModo('quieto')
-      if (esErrorDeDominio(e)) avisar('⚠️ Este dominio no está habilitado para Face ID (revisa WEBAUTHN_RP_ID)')
-      else if (!esCancelacion(e)) avisar('⚠️ No se pudo activar Face ID')
+      if (esErrorDeDominio(e)) avisar('@alerta Este dominio no está habilitado para Face ID (revisa WEBAUTHN_RP_ID)')
+      else if (!esCancelacion(e)) avisar('@alerta No se pudo activar Face ID')
     } finally {
       setTimeout(() => setModo('quieto'), 1200)
     }
@@ -620,7 +647,7 @@ function SeccionFaceId({ avisar }: { avisar: (m: string) => void }) {
       if (!quedan.length) olvidarFaceId()
       avisar('Face ID quitado')
     } catch {
-      avisar('⚠️ No se pudo quitar')
+      avisar('@alerta No se pudo quitar')
     }
   }
 
@@ -663,7 +690,7 @@ function SeccionImportar({ avisar }: { avisar: (m: string) => void }) {
       setResultado(r)
       avisar(r.importadas ? `✓ ${r.importadas} venta${r.importadas === 1 ? '' : 's'} importada${r.importadas === 1 ? '' : 's'}` : 'Nada nuevo para importar')
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo importar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo importar'))
     } finally {
       setCargando(false)
     }

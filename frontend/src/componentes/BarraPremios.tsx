@@ -3,22 +3,23 @@ import { premioGordo } from '../premios'
 import type { PremiosDia } from '../tipos'
 import { Personaje } from './Personaje'
 import { usePalabras } from '../perfil'
+import { Icono } from './Icono'
 
 /** Lo que Sofía le dice al trabajador según qué tan cerca está del próximo premio. */
 function mensaje(p: PremiosDia, alcanzados: number): string {
   const { siguiente, vendidas } = p
   const hayGordo = premioGordo(p) !== null
-  if (!siguiente) return hayGordo ? '🏆 ¡Ganaste el premio gordo! Eres una máquina.' : '¡Llegaste al premio máximo del día! Eres una máquina.'
+  if (!siguiente) return hayGordo ? '¡Ganaste el premio gordo! Eres una máquina.' : '¡Llegaste al premio máximo del día! Eres una máquina.'
   const faltan = siguiente.granizados - vendidas
   const previo = alcanzados > 0 ? p.escalones[alcanzados - 1].granizados : 0
   const avance = (vendidas - previo) / (siguiente.granizados - previo)
   // El último escalón es el premio gordo: se le dice así para que se note
-  const cual = hayGordo && siguiente.granizados === premioGordo(p)?.granizados ? 'el 🏆 premio gordo de ' + pesos(siguiente.total) : pesos(siguiente.total)
+  const cual = hayGordo && siguiente.granizados === premioGordo(p)?.granizados ? 'el premio gordo de ' + pesos(siguiente.total) : pesos(siguiente.total)
   if (vendidas === 0) return `Con tu primer granizado arranca la barra. ¡Vamos por ${pesos(siguiente.total)}!`
-  if (faltan === 1) return `🔥 ¡Solo 1 más y ganas ${cual}!`
-  if (avance >= 0.6 || faltan <= 3) return `🔥 ¡Ya casi! ${faltan} más y ganas ${cual}`
-  if (p.premio > 0 && cual === pesos(siguiente.total)) return `💰 Ya llevas ${pesos(p.premio)}. Faltan ${faltan} para ${cual}`
-  return `🎯 Faltan ${faltan} para ganar ${cual}`
+  if (faltan === 1) return `¡Solo 1 más y ganas ${cual}!`
+  if (avance >= 0.6 || faltan <= 3) return `¡Ya casi! ${faltan} más y ganas ${cual}`
+  if (p.premio > 0 && cual === pesos(siguiente.total)) return `Ya llevas ${pesos(p.premio)}. Faltan ${faltan} para ${cual}`
+  return `Faltan ${faltan} para ganar ${cual}`
 }
 
 /**
@@ -64,7 +65,7 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
         {vendidas > 0 && (
           <span className="premios-llama" style={{ left: pct + '%' }} aria-hidden="true">
             {/* Con cada venta cambia la `key` y la llama pega un salto */}
-            <i key={vendidas}>{siguiente ? '🔥' : '✨'}</i>
+            <i key={vendidas}><Icono nombre={siguiente ? 'fuego' : 'estrella'} tam={18} /></i>
           </span>
         )}
         {escalones.map((e, i) => {
@@ -81,8 +82,8 @@ export function BarraPremios({ premios, compacta = false, onGordo }: {
           if (n >= 2 && i === n - 1) {
             const pos = { left: ((i + 1) / n * 100) + '%' }
             return onGordo
-              ? <button key={e.granizados} type="button" className={clase + ' gordo'} style={pos} onClick={onGordo} aria-label={`Premio gordo: ${pesos(e.total)} a los ${e.granizados} granizados`}>🏆</button>
-              : <span key={e.granizados} className={clase + ' gordo'} style={pos} aria-hidden="true">🏆</span>
+              ? <button key={e.granizados} type="button" className={clase + ' gordo'} style={pos} onClick={onGordo} aria-label={`Premio gordo: ${pesos(e.total)} a los ${e.granizados} granizados`}><Icono nombre="trofeo" tam={16} /></button>
+              : <span key={e.granizados} className={clase + ' gordo'} style={pos} aria-hidden="true"><Icono nombre="trofeo" tam={16} /></span>
           }
           return (
             <span key={e.granizados} className={'premios-hito' + (alcanzado ? ' on' : '') + (proximo ? ' sig' : '')}

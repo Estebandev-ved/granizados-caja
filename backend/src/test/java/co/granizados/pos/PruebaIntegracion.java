@@ -47,6 +47,7 @@ public abstract class PruebaIntegracion {
         intentosLogin.olvidarTodo();
         jdbc.update("delete from config where clave like 'SESIONES_DESDE%'");
         reloj.poner("2026-09-25T15:00-05:00");
+        jdbc.update("delete from sugerencia");
         jdbc.update("delete from deuda");
         jdbc.update("delete from venta_borrada");
         jdbc.update("delete from alerta_sos");

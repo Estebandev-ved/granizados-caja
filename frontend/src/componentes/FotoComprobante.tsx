@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { adjuntarComprobante, comprobantesPendientes } from '../comprobantes'
+import { Icono } from './Icono'
 
 /**
  * Un botón que abre la cámara (o las fotos) y entrega la foto escogida. `camara` va directo a la cámara trasera:
@@ -104,13 +105,13 @@ export function ComprobanteDeVenta({ ventaUid, tiene, esperando, avisar }: {
   return (
     <div className="comprobante">
       {tiene && <VerComprobante ventaUid={ventaUid} />}
-      {esperando && <p className="mut">📎 La foto está guardada en el celular: sube sola cuando haya señal.</p>}
+      {esperando && <p className="mut"><Icono nombre="clip" tam={13} /> La foto está guardada en el celular: sube sola cuando haya señal.</p>}
       <BotonFoto className="big ghost" onFoto={f => {
         adjuntarComprobante([ventaUid], f)
-          .then(() => avisar('📎 Foto del comprobante guardada'))
-          .catch(() => avisar('⚠️ No se pudo leer la foto'))
+          .then(() => avisar('@clip Foto del comprobante guardada'))
+          .catch(() => avisar('@alerta No se pudo leer la foto'))
       }}>
-        {tiene || esperando ? 'Cambiar la foto del comprobante' : '📷 Agregar foto del comprobante'}
+        {tiene || esperando ? 'Cambiar la foto del comprobante' : <><Icono nombre="camara" /> Agregar foto del comprobante</>}
       </BotonFoto>
     </div>
   )

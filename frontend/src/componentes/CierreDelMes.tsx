@@ -83,7 +83,7 @@ function Contenido({ c }: { c: CierreMes }) {
       )}
 
       {c.bonosProveedor > 0 && (
-        <p className="mut">💚 Te ahorraste <b>{pesos(c.bonosProveedor)}</b> en bonos del proveedor este mes. Ya está restado del pedido.</p>
+        <p className="mut"><Icono nombre="corazon" /> Te ahorraste <b>{pesos(c.bonosProveedor)}</b> en bonos del proveedor este mes. Ya está restado del pedido.</p>
       )}
 
       <Equilibrio c={c} />

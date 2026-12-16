@@ -4,6 +4,7 @@ import type { Tipo } from '../tipos'
 import { api, sesion } from '../api'
 import { recordarLogo } from '../logo'
 import { LogoAjustes, type LogoElegido } from './LogoAjustes'
+import { PaletaPropia } from './PaletaPropia'
 import { SelectorColor } from './SelectorColor'
 
 /** Editar el perfil del negocio desde Ajustes: nombre, rubro y qué funciones usa. */
@@ -53,7 +54,8 @@ export function PerfilAjustes({ actual, onGuardar }: { actual: Perfil; onGuardar
       </div>
       <LogoAjustes perfil={p} elegido={logo} onElegir={setLogo} />
       <span className="campo-etiqueta">Color de tu caja</span>
-      <SelectorColor actual={p.color} onElegir={color => setP({ ...p, color })} />
+      <SelectorColor actual={p.marca ? null : p.color} onElegir={color => setP({ ...p, color, marca: undefined })} />
+      <PaletaPropia marca={p.marca} fondo={p.fondo} onCambio={c => setP({ ...p, ...c })} />
       {/* Los rubros sin tamaños (crochet, tienda…) se organizan con categorías */}
       {tiposDelNegocio(p).length > 1 && (
         <>

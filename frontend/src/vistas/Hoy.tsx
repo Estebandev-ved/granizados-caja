@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { api, type ArqueoHoy } from '../api'
 import { CampoNumero } from '../componentes/CampoNumero'
 import { Icono } from '../componentes/Icono'
@@ -11,16 +11,17 @@ import { hitoDeRacha } from '../ritmo'
 import { ConsejoNova } from '../componentes/ConsejoNova'
 import { ComprobanteDeVenta, GaleriaComprobantes, useComprobantesPendientes } from '../componentes/FotoComprobante'
 import { GastosDelMes } from '../componentes/GastosDelMes'
-import { avanceDe, avisoAlGastar, leerTopes, type Topes } from '../topes'
 import { Personaje } from '../componentes/Personaje'
 import { Sheet } from '../componentes/Sheet'
 import { pesos, vibrar } from '../formato'
-import { diaBogota } from '../estadoLocal'
-import { CATEGORIA_TEXTO, COMPRA_MATERIAL, DIAS_ATRAS_GASTO, LUGAR_GASTO, MAX_CATEGORIA, categoriaEscrita, categoriasParaElegir, fechaCorta, mediodiaDe, restarDias } from '../reportes'
+import { fechaCorta } from '../reportes'
+import { compraPorWhatsApp, consejoDeCompra, diasDePedido, textoBotonPedido, usaPedido } from '../compra'
+import { LogoMedio } from '../componentes/LogosPago'
+import { useRecibo } from '../componentes/ReciboImpreso'
 import { deQuien, quienesVendieron, TU } from '../quien'
 import { notaConDesglose } from '../billetes'
 import { ContarBilletes } from '../componentes/ContarBilletes'
-import type { CategoriaGasto, Estado, LineaPedido, LugarPlata, Negocio, PedidoSugerido, RecomendacionCompra, SaldoPlata, VentaReciente } from '../tipos'
+import type { Estado, LineaPedido, LugarPlata, Negocio, PedidoSugerido, RecomendacionCompra, SaldoPlata, VentaReciente } from '../tipos'
 import { ProductoEstrella } from '../componentes/ProductoEstrella'
 
 interface Props {
@@ -29,7 +30,7 @@ interface Props {
   onRecargar: () => Promise<void>
   onLlego: (pedidoId: number, items: LineaPedido[], pagoLugar?: LugarPlata, bono?: number) => void
   onCancelar: (pedidoId: number) => Promise<boolean>
-  onGasto: (categoria: CategoriaGasto, concepto: string, monto: number, lugar: LugarPlata, cuando?: number) => void
+  onAbrirGasto: () => void
   onCerrarCaja: (contado: number, nota: string, casa?: number, nequi?: number) => void
   avisar: (m: string) => void
 }
@@ -37,14 +38,14 @@ interface Props {
 type Panel =
   | { tipo: 'pedido'; sugerido: PedidoSugerido | null; error?: boolean; cantidades: Record<number, number>; enviando: boolean; aviso?: string; presupuesto: string; dias?: number; rec?: RecomendacionCompra }
   | { tipo: 'deshacer'; venta: VentaReciente }
-  | { tipo: 'gasto'; categoria: CategoriaGasto; monto: string; concepto: string }
   | { tipo: 'cierre'; contado: string; casa: string; nequi: string; nota: string; cargando: boolean; guardado: ArqueoHoy | null; sinSenal: boolean; saldo: SaldoPlata | null }
 
-export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGasto, onCerrarCaja, avisar }: Props) {
+export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onAbrirGasto, onCerrarCaja, avisar }: Props) {
   const fotosEsperando = useComprobantesPendientes()
   const [galeria, setGaleria] = useState(false)
   const conFoto = estado.ultimas.filter(u => u.comprobante)
   const perfil = usePerfil()
+  const [imprimirRecibo, reciboNodo] = useRecibo()
   const [panel, setPanel] = useState<Panel | null>(null)
   const [verTodas, setVerTodas] = useState(false)
   // De quién son las ventas de hoy: el filtro sale solo si vendió alguien más que tú
@@ -73,7 +74,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
       setPanel(p => (p?.tipo === 'pedido' ? { ...p, sugerido: null, error: false } : p))
     }
     try {
-      const sugerido = await api.pedido(presupuesto, dias)
+      const sugerido = await api.pedido(presupuesto, dias ?? diasDePedido(perfil))
       setPanel(p => (p?.tipo === 'pedido'
         ? { ...p, sugerido, cantidades: Object.fromEntries(sugerido.items.map(i => [i.productoId, i.pedir])) }
         : p))
@@ -153,7 +154,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
       <ProductoEstrella deHoy={h.porSabor} />
 
       {estado.meta.valor > 0 && hitoDeRacha(estado.meta.racha) && (
-        <div className="chip-racha">🏅 {hitoDeRacha(estado.meta.racha)?.nombre} · {estado.meta.racha} días seguidos</div>
+        <div className="chip-racha"><Icono nombre="trofeo" tam={14} /> {hitoDeRacha(estado.meta.racha)?.nombre} · {estado.meta.racha} días seguidos</div>
       )}
 
       {estado.meta.valor > 0 && estado.meta.racha > 0 && h.total < estado.meta.valor && (
@@ -199,7 +200,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
           {conFoto.length > 0 && (
             <>
               <button type="button" className="chip-link" onClick={() => setGaleria(g => !g)}>
-                {galeria ? 'Ocultar comprobantes' : '📎 Ver comprobantes (' + conFoto.length + ')'}
+                {galeria ? 'Ocultar comprobantes' : <><Icono nombre="clip" /> Ver comprobantes ({conFoto.length})</>}
               </button>
               {galeria && <GaleriaComprobantes ventas={conFoto} />}
             </>
@@ -209,15 +210,15 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
             <button type="button" className="pago-fila" key={u.clientUid}
               onClick={() => setPanel({ tipo: 'deshacer', venta: u })}>
               <span className={'pago-avatar ' + (u.metodo === 'EFECTIVO' ? 'e' : 'n')}>
-                <Icono nombre={u.metodo === 'EFECTIVO' ? 'billete' : 'celular'} />
+                {u.medio && u.metodo === 'NEQUI' ? <LogoMedio nombre={u.medio} tam={32} /> : <Icono nombre={u.metodo === 'EFECTIVO' ? 'billete' : 'celular'} />}
               </span>
               <div className="pago-info">
-                <b>{u.metodo === 'EFECTIVO' ? 'Efectivo' : u.metodo === 'FIADO' ? 'Fiado' : u.metodo === 'REGALO' ? 'Regalo 🎁' : u.metodo === 'CONSUMO' ? 'Se lo tomó el trabajador 🥤' : u.metodo === 'FALTANTE' ? 'Faltó en la carga' : u.metodo === 'MIXTO' ? 'Efectivo + Nequi' : 'Nequi'}</b>
+                <b>{u.metodo === 'EFECTIVO' ? 'Efectivo' : u.metodo === 'FIADO' ? 'Fiado' : u.metodo === 'REGALO' ? 'Regalo' : u.metodo === 'CONSUMO' ? 'Se lo tomó el trabajador' : u.metodo === 'FALTANTE' ? 'Faltó en la carga' : u.metodo === 'MIXTO' ? 'Efectivo + Nequi' : u.medio ?? 'Nequi'}</b>
                 <span className="mut">
                   {quienes.length > 1 && <span className={'quien-tag' + (u.vendedor ? ' equipo' : '')}>{u.vendedor || 'Tú'}</span>}
-                  {(u.cantidad ?? 1) > 1 ? u.cantidad + '× ' : ''}{u.sabor} · {u.hora}{u.pendiente && <span className="pend-tag" title="Sin subir"> ⏳</span>}
-                  {u.enPromo && <span className="promo-tag" title="Vendida con promo"> · 🔥 promo</span>}
-                  {(u.comprobante || fotosEsperando.has(u.clientUid)) && <span title="Tiene foto del comprobante"> · 📎</span>}
+                  {(u.cantidad ?? 1) > 1 ? u.cantidad + '× ' : ''}{u.sabor} · {u.hora}{u.pendiente && <span className="pend-tag" title="Sin subir"> <Icono nombre="reloj" tam={12} /></span>}
+                  {u.enPromo && <span className="promo-tag" title="Vendida con promo"> · <Icono nombre="fuego" tam={12} /> promo</span>}
+                  {(u.comprobante || fotosEsperando.has(u.clientUid)) && <span title="Tiene foto del comprobante"> · <Icono nombre="clip" tam={12} /></span>}
                 </span>
               </div>
               <b>{u.metodo === 'CONSUMO' || u.metodo === 'FALTANTE' ? ((u.cargo ?? 0) > 0 ? 'le descuentas ' + pesos(u.cargo ?? 0) : 'gratis') : pesos(u.total)}</b>
@@ -231,21 +232,21 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
         </div>
       ) : <div className="vacio"><Personaje nombre="sofia" />Aún no hay ventas hoy</div>}
 
-      <GastosDelMes estado={estado} avisar={avisar} onRecargar={onRecargar} />
+      <GastosDelMes estado={estado} avisar={avisar} onRecargar={onRecargar} onAnotar={onAbrirGasto} />
 
       <div className="acciones">
         {/* El pedido sale de lo que se cuenta: a un salón que solo presta servicios no le sirve */}
-        {usaCarga(estado.productos) && (
+        {usaCarga(estado.productos) && usaPedido(perfil) && (
           <button className="accion accion-pedido" onClick={() => void abrirPedido()}>
             <span className="accion-icono"><Icono nombre="camion" /></span>
             <span className="accion-texto">
               <b>Armar pedido</b>
-              <small>Al proveedor, por WhatsApp</small>
+              <small>{textoBotonPedido(perfil)}</small>
             </span>
           </button>
         )}
         <div className="acciones-grid">
-          <button className="accion accion-gasto" onClick={() => setPanel({ tipo: 'gasto', categoria: 'HIELO', monto: '', concepto: '' })}>
+          <button className="accion accion-gasto" onClick={onAbrirGasto}>
             <span className="accion-icono"><Icono nombre="moneda" /></span>
             <b>Gasto</b>
           </button>
@@ -292,19 +293,6 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
             }}
           />
         )}
-        {panel?.tipo === 'gasto' && (
-          <PanelGasto usadas={estado.categoriasGasto} gastosMes={estado.gastosMes ?? {}} topes={leerTopes(estado.topesGasto)}
-            onGuardar={(categoria, concepto, monto, lugar, dia) => {
-            setPanel(null)
-            vibrar()
-            onGasto(categoria, concepto, monto, lugar, dia ? mediodiaDe(dia) : undefined)
-            // Si el gasto es de este mes y con él la categoría llega a su tope, se avisa en vez del "anotado"
-            const delMes = !dia || dia.slice(0, 7) === diaBogota().slice(0, 7)
-            const tope = leerTopes(estado.topesGasto)[categoria] ?? 0
-            const aviso = delMes ? avisoAlGastar(avanceDe(categoria, estado.gastosMes?.[categoria] ?? 0, tope), monto) : null
-            avisar(aviso ?? '✓ Gasto de ' + pesos(monto) + ' anotado' + (dia ? ' para el ' + fechaCorta(dia) : '') + ' · ' + LUGAR_GASTO[lugar].replace(/^D/, 'd'))
-          }} />
-        )}
         {panel?.tipo === 'cierre' && (
           <PanelCierre hoy={estado.hoy} esperado={esperadoCierre(panel.saldo, estado.hoy.efectivo)} contado={panel.contado}
             casa={panel.casa} nequi={panel.nequi} nota={panel.nota} saldo={panel.saldo}
@@ -326,6 +314,9 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
                 esperando={fotosEsperando.has(panel.venta.clientUid)} avisar={avisar} />
             )}
             <p className="mut">{conPalabra(perfil, 'Si la borras, el sabor vuelve al inventario')}{panel.venta.metodo === 'FALTANTE' ? ' y ya no se le descuenta.' : ' y la plata sale del día.'}</p>
+            {!['FALTANTE', 'CONSUMO'].includes(panel.venta.metodo) && (
+              <button type="button" className="big ghost boton-recibo" onClick={() => imprimirRecibo(panel.venta)}><Icono nombre="recibo" tam={18} /> Imprimir recibo</button>
+            )}
             <div className="pay">
               <button className="big ghost" onClick={() => setPanel(null)}>Cancelar</button>
               <button className="big rojo" onClick={() => { setPanel(null); void onDeshacer(panel.venta) }}>Borrar venta</button>
@@ -333,6 +324,7 @@ export function Hoy({ estado, onDeshacer, onRecargar, onLlego, onCancelar, onGas
           </>
         )}
       </Sheet>
+      {reciboNodo}
     </section>
   )
 }
@@ -359,12 +351,19 @@ async function enviar(
   vibrar()
   try {
     const creado = await api.crearPedido(lineas)
-    if (creado.link) window.open(creado.link, '_blank', 'noopener')
-    setPanel(null)
-    avisar('✓ Pedido de ' + creado.totalUnidades + ' unidades armado')
+    if (compraPorWhatsApp(perfil)) {
+      if (creado.link) window.open(creado.link, '_blank', 'noopener')
+      setPanel(null)
+      avisar('✓ Pedido de ' + creado.totalUnidades + ' unidades armado')
+    } else {
+      // No compra por WhatsApp: la lista queda copiada para llevarla, leerla o pegarla donde la necesite
+      const copiada = await navigator.clipboard?.writeText(creado.mensaje).then(() => true, () => false)
+      setPanel(null)
+      avisar('✓ Pedido de ' + creado.totalUnidades + ' unidades guardado' + (copiada ? ' · la lista quedó copiada' : ''))
+    }
     await onRecargar()
   } catch {
-    avisar('⚠️ No se pudo enviar, revisa la señal')
+    avisar('@alerta No se pudo enviar, revisa la señal')
     setPanel(p => (p?.tipo === 'pedido' ? { ...p, enviando: false, aviso: 'No se pudo guardar el pedido. Revisa la señal.' } : p))
   }
 }
@@ -391,6 +390,7 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
   onEnviar: () => void
 }) {
   const perfil = usePerfil()
+  const consejo = consejoDeCompra(perfil)
   if (error) return <><Personaje nombre="error" /><h2>Sin conexión</h2><p>El pedido se calcula en el servidor. Intenta cuando tengas señal.</p></>
   const cargando = !sugerido
   const items = sugerido?.items ?? []
@@ -400,7 +400,9 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
   return (
     <>
       <h2>Armar pedido</h2>
-      <p>Edita lo que quieres pedir. Se arma en el servidor y abre WhatsApp.</p>
+      <p>{compraPorWhatsApp(perfil) ? 'Edita lo que quieres pedir. Se arma en el servidor y abre WhatsApp.' : 'Edita lo que quieres pedir. Al terminar, la lista queda copiada para ti.'}</p>
+      {consejo && <p className="consejo-compra">{consejo}</p>}
+      {perfil.compra?.nota && <p className="mut">Acuérdate: {perfil.compra.nota}</p>}
       <form className="campo" onSubmit={e => { e.preventDefault(); onAjustar() }}>
         <label htmlFor="pedido-plata">¿Cuánta plata tienes para el pedido?</label>
         <CampoNumero id="pedido-plata" miles placeholder="Ej: 150.000" value={presupuesto} onCambio={onPresupuesto} />
@@ -412,7 +414,7 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
           const op = rec?.opciones.find(o => o.dias === d)
           return (
             <button type="button" key={d} className={sugerido?.dias === d ? 'on' : ''} onClick={() => onDias(d)}>
-              {rec?.recomendado === d ? '⭐ ' : ''}{d} días{op ? ' · ' + pesos(op.costo) : ''}
+              {rec?.recomendado === d ? <><Icono nombre="estrella" tam={12} /> </> : null}{d} días{op ? ' · ' + pesos(op.costo) : ''}
             </button>
           )
         })}
@@ -425,12 +427,12 @@ function PanelPedido({ sugerido, error, aviso, cantidades, enviando, presupuesto
       )}
       {cargando && <p className="mut">Calculando con tus ventas…</p>}
       {sugerido && sugerido.total === 0 && sugerido.disponible === null && (
-        <p className="mut">Con {sugerido.dias} días de venta tienes stock suficiente 🙌 {conPalabra(perfil, 'Si quieres pedir igual, sube los sabores que quieras.')}</p>
+        <p className="mut">Con {sugerido.dias} días de venta tienes stock suficiente. {conPalabra(perfil, 'Si quieres pedir igual, sube los sabores que quieras.')}</p>
       )}
       {sugerido && sugerido.disponible !== null && (
         <p className={sugerido.recortado ? 'aviso' : 'mut'}>
           Gasto hasta {pesos(sugerido.disponible)} y dejo {pesos((sugerido.presupuesto ?? 0) - sugerido.disponible)} de reserva.
-          {sugerido.recortado ? ' No alcanza para todo, repartí por lo que más se vende.' : ' Te alcanza para todo lo sugerido 🙌'}
+          {sugerido.recortado ? ' No alcanza para todo, repartí por lo que más se vende.' : ' Te alcanza para todo lo sugerido.'}
         </p>
       )}
       <div className="list pedido-lista">
@@ -595,121 +597,6 @@ function PanelCierre({ hoy, esperado, contado, casa, nequi, nota, saldo, cargand
       </div>
       <button className="big primario" type="submit" disabled={sinContar || cargando}>
         {cargando ? 'Mirando si ya cerraste…' : sinContar ? 'Cuenta el efectivo primero' : 'Cerrar caja'}
-      </button>
-    </form>
-  )
-}
-
-const LUGARES_GASTO: { valor: LugarPlata; texto: string }[] = [
-  { valor: 'CAJA', texto: 'De la caja (efectivo)' },
-  { valor: 'NEQUI', texto: 'De Nequi' },
-  { valor: 'CASA', texto: 'De la casa' },
-]
-
-/**
- * Gasto del día: monto, categoría (las de la app, las propias que ya usó o una nueva) y de dónde salió la plata.
- * Va a la cola, así que sirve sin señal.
- */
-function PanelGasto({ usadas, gastosMes, topes, onGuardar }: {
-  usadas?: readonly string[] | null
-  /** Lo gastado este mes por categoría y los topes: para decirle cómo va antes de guardar. */
-  gastosMes: Record<string, number>
-  topes: Topes
-  /** `dia` solo si el gasto fue otro día ("2026-11-05"); sin él, es de ahora. */
-  onGuardar: (categoria: CategoriaGasto, concepto: string, monto: number, lugar: LugarPlata, dia?: string) => void
-}) {
-  const hoy = diaBogota()
-  const ayer = restarDias(hoy, 1)
-  const [dia, setDia] = useState(hoy)
-  const [otroDia, setOtroDia] = useState(false)
-  // Los granizados compran por pedido; los demás pueden anotar aquí los materiales que ya van en el costo
-  const conMateriales = usePerfil().rubro !== 'granizados'
-  const [categoria, setCategoria] = useState<CategoriaGasto>(conMateriales ? COMPRA_MATERIAL : 'HIELO')
-  const [nueva, setNueva] = useState<string | null>(null) // null = no está escribiendo una categoría propia
-  const [lugar, setLugar] = useState<LugarPlata | null>(null) // se pregunta siempre: no hay respuesta por defecto
-  const [monto, setMonto] = useState('')
-  const [concepto, setConcepto] = useState('')
-  const hecho = useRef(false) // un doble toque no puede meter dos gastos
-
-  const n = Number(monto)
-  const elegida = nueva === null ? categoria : categoriaEscrita(nueva)
-  const falta = !n ? 'Escribe cuánto gastaste' : !elegida ? 'Escribe el nombre de la categoría' : !lugar ? 'Escoge de dónde salió la plata' : null
-  const llevaMes = gastosMes[elegida] ?? 0
-  const topeMes = topes[elegida] ?? 0
-  const guardar = () => {
-    if (hecho.current || falta || !lugar) return
-    hecho.current = true
-    onGuardar(elegida, concepto.trim(), n, lugar, dia === hoy ? undefined : dia)
-  }
-
-  return (
-    <form onSubmit={e => { e.preventDefault(); guardar() }}>
-      <h2>Registrar gasto</h2>
-      <p>{conMateriales ? 'Materiales, arriendo, servicios, transporte…' : 'Lo que gastaste y no es producto: hielo, transporte, arriendo, servicios…'}</p>
-      <div className="campo">
-        <label htmlFor="gasto-monto">Monto</label>
-        <CampoNumero id="gasto-monto" miles autoFocus placeholder="0" value={monto} onCambio={setMonto} />
-      </div>
-      <div className="campo">
-        <label>¿En qué se fue?</label>
-        <div className="chips izq" role="radiogroup" aria-label="Categoría del gasto">
-          {categoriasParaElegir(usadas, conMateriales).map(c => (
-            <button type="button" role="radio" aria-checked={nueva === null && categoria === c.valor} key={c.valor}
-              className={nueva === null && categoria === c.valor ? 'on' : ''}
-              onClick={() => { setCategoria(c.valor); setNueva(null) }}>{c.texto}</button>
-          ))}
-          <button type="button" role="radio" aria-checked={nueva !== null} className={nueva !== null ? 'on' : ''}
-            onClick={() => setNueva(nueva ?? '')}>＋ Otra categoría</button>
-        </div>
-        {nueva !== null && (
-          <>
-            <input id="gasto-categoria" aria-label="Nombre de la categoría nueva" maxLength={MAX_CATEGORIA} autoFocus value={nueva}
-              onChange={e => setNueva(e.target.value)} placeholder="Ej: Gasolina, Mantenimiento" />
-            <small>Queda guardada: la próxima vez te aparece en la lista.</small>
-          </>
-        )}
-      </div>
-      {elegida === COMPRA_MATERIAL && (
-        <p className="mut">Sale de tu plata, pero no baja la ganancia: ya se descuenta con el costo de cada venta. Si tus precios no tienen costo puesto, escoge «Insumos».</p>
-      )}
-      <div className="campo">
-        <label>¿De dónde salió la plata?</label>
-        <div className="chips izq" role="radiogroup" aria-label="De dónde salió la plata">
-          {LUGARES_GASTO.map(l => (
-            <button type="button" role="radio" aria-checked={lugar === l.valor} key={l.valor}
-              className={lugar === l.valor ? 'on' : ''} onClick={() => setLugar(l.valor)}>{l.texto}</button>
-          ))}
-        </div>
-      </div>
-      <div className="campo">
-        <label>¿Cuándo fue?</label>
-        <div className="chips izq" role="radiogroup" aria-label="Cuándo fue el gasto">
-          <button type="button" role="radio" aria-checked={!otroDia && dia === hoy} className={!otroDia && dia === hoy ? 'on' : ''}
-            onClick={() => { setDia(hoy); setOtroDia(false) }}>Hoy</button>
-          <button type="button" role="radio" aria-checked={!otroDia && dia === ayer} className={!otroDia && dia === ayer ? 'on' : ''}
-            onClick={() => { setDia(ayer); setOtroDia(false) }}>Ayer</button>
-          <button type="button" role="radio" aria-checked={otroDia} className={otroDia ? 'on' : ''}
-            onClick={() => setOtroDia(true)}>Otro día</button>
-        </div>
-        {otroDia && (
-          <input type="date" aria-label="Día del gasto" value={dia} min={restarDias(hoy, DIAS_ATRAS_GASTO)} max={hoy}
-            onChange={e => { if (e.target.value && e.target.value <= hoy) setDia(e.target.value) }} />
-        )}
-        {dia !== hoy && <small>Cuenta para el {fechaCorta(dia)}: no le baja la ganancia a hoy.</small>}
-      </div>
-      {elegida && (llevaMes > 0 || topeMes > 0) && (
-        <p className={topeMes > 0 && llevaMes + n > topeMes ? 'aviso' : 'mut'}>
-          Este mes llevas {pesos(llevaMes)} en {CATEGORIA_TEXTO[elegida] ?? elegida}
-          {topeMes > 0 && <> de {pesos(topeMes)}{llevaMes + n > topeMes ? ': con este te pasas del tope' : ''}</>}.
-        </p>
-      )}
-      <div className="campo">
-        <label htmlFor="gasto-concepto">Para qué (opcional)</label>
-        <input id="gasto-concepto" maxLength={120} value={concepto}
-          onChange={e => setConcepto(e.target.value)} placeholder="Ej: bolsas de hielo" />
-      </div>
-      <button className="big primario" type="submit" disabled={!!falta}>
-        {falta ?? 'Guardar gasto de ' + pesos(n) + (dia !== hoy ? ' · ' + fechaCorta(dia) : '')}
       </button>
     </form>
   )

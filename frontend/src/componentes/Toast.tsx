@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { Icono } from './Icono'
 
 export interface AccionToast {
   texto: string
@@ -22,7 +23,7 @@ export function useToast() {
 
   const toast = (
     <div className={'toast' + (visible ? ' on' : '') + (accion ? ' con-accion' : '')} role="status">
-      {mensaje}
+      {avisoConIcono(mensaje)}
       {accion && (
         <button className="toast-accion" tabIndex={visible ? 0 : -1}
           onClick={() => { setVisible(false); accion.alTocar() }}>{accion.texto}</button>
@@ -30,4 +31,12 @@ export function useToast() {
     </div>
   )
   return { avisar, toast }
+}
+
+/** Un aviso puede empezar con `@nombre ` (un dibujo de `Icono`) o con `✓ ` (palomita): se pinta como dibujo, nunca como emoji. */
+function avisoConIcono(m: string) {
+  const marca = /^@(\w+) (.*)$/s.exec(m)
+  if (marca) return <><Icono nombre={marca[1]} tam={16} /> {marca[2]}</>
+  if (m.startsWith('✓ ')) return <><Icono nombre="check" tam={16} /> {m.slice(2)}</>
+  return m
 }

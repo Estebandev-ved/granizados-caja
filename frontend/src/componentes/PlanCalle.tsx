@@ -93,7 +93,7 @@ export function PlanCalle({ params, productos, onGuardar }: {
   return (
     <>
       <div className={'calle-hero' + (activo ? ' on' : '')}>
-        <b>{activo ? '🛒 Plan de la calle prendido' : 'Plan de ventas en la calle'}</b>
+        <b>{activo ? 'Plan de la calle prendido' : 'Plan de ventas en la calle'}</b>
         <p>
           {activo
             ? 'Quien salga a vender empieza una salida desde Vender: los precios y comisiones de la calle se aplican solos y la app mide cada lugar.'

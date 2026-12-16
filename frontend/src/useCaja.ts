@@ -88,7 +88,7 @@ export function useCaja(avisar: (mensaje: string) => void) {
     setConfirmadas(cs => [...cs, ...tanda.filter(o => aceptadas.has(o.clientUid)).map(op => ({ op, en: ahora }))])
     setCola(c => c.filter(o => !salen.has(o.clientUid)))
     if (r.rechazadas.length) {
-      avisarRef.current(`⚠️ Se descartaron ${r.rechazadas.length}: el sabor ya no existe`)
+      avisarRef.current(`@alerta Se descartaron ${r.rechazadas.length}: el sabor ya no existe`)
     }
 
     if (r.error) {
@@ -144,9 +144,9 @@ export function useCaja(avisar: (mensaje: string) => void) {
     () => estadoVisible(base, confirmadas.map(c => c.op), cola, hoy),
     [base, confirmadas, cola, hoy])
 
-  const vender = useCallback((p: Producto, metodo: Metodo, cantidad: number, total?: number, fiado?: { cliente: string; telefono: string }, efectivo?: number, salidaUid?: string) => {
+  const vender = useCallback((p: Producto, metodo: Metodo, cantidad: number, total?: number, fiado?: { cliente: string; telefono: string }, efectivo?: number, salidaUid?: string, medio?: string) => {
     const op: Operacion = { tipo: 'venta', clientUid: nuevoUid(), productoId: p.id, metodo, cantidad, creadaEn: Date.now(), total,
-      cliente: fiado?.cliente, telefono: fiado?.telefono || undefined, efectivo, salidaUid }
+      cliente: fiado?.cliente, telefono: fiado?.telefono || undefined, efectivo, salidaUid, medio: metodo === 'NEQUI' ? medio : undefined }
     setCola(c => [...c, op])
     void sincronizar()
     return op.clientUid
@@ -219,7 +219,7 @@ export function useCaja(avisar: (mensaje: string) => void) {
     try {
       await api.cancelarPedido(pedidoId)
     } catch {
-      avisarRef.current('⚠️ No se pudo cancelar, revisa la señal')
+      avisarRef.current('@alerta No se pudo cancelar, revisa la señal')
       return false
     }
     setBase(b => (b ? { ...b, pedido: null } : b))
@@ -242,7 +242,7 @@ export function useCaja(avisar: (mensaje: string) => void) {
       await api.deshacer(v.clientUid)
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 404)) {
-        avisarRef.current('⚠️ No se pudo, revisa la señal')
+        avisarRef.current('@alerta No se pudo, revisa la señal')
         return
       }
     }

@@ -196,7 +196,7 @@ public class ReporteService {
                     .append(v.getPrecioUnitario()).append(';')
                     .append(v.getTotal()).append(';')
                     .append((long) v.getCostoUnitario() * v.getCantidad()).append(';')
-                    .append(switch (v.getMetodo()) { case EFECTIVO -> "Efectivo"; case NEQUI -> "Nequi"; case FIADO -> cobradas.contains(v.getClientUid()) ? "Fiado (cobrado)" : "Fiado (debe)"; case REGALO -> "Regalo";
+                    .append(switch (v.getMetodo()) { case EFECTIVO -> "Efectivo"; case NEQUI -> v.getMedio() == null ? "Nequi" : v.getMedio(); case FIADO -> cobradas.contains(v.getClientUid()) ? "Fiado (cobrado)" : "Fiado (debe)"; case REGALO -> "Regalo";
                         case FALTANTE -> "Faltante de la carga (se le descuentan " + v.getCargoVendedor() + ")";
                         case CONSUMO -> v.getCargoVendedor() > 0 ? "Consumo del trabajador (se le descuentan " + v.getCargoVendedor() + ")" : "Consumo del trabajador (gratis)";
                         case MIXTO -> "Mixto (efectivo " + v.efectivo() + " / Nequi " + v.nequi() + ")"; }).append(';');

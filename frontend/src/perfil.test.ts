@@ -94,3 +94,16 @@ describe('caja por estrenar', () => {
     expect(cajaPorEstrenar({ ...nueva, ultimas: [{}] }, 7)).toBe(false)
   })
 })
+
+describe('colores propios de la marca', () => {
+  it('se guardan y se leen; uno que no se lee o un fondo oscuro se ignoran', () => {
+    const p = { nombre: 'X', rubro: 'cafe' as const, equipo: false, fiados: false, marca: '#41140E', fondo: '#F2EEE2' }
+    const leido = leerPerfil(textoPerfil(p))
+    expect(leido.marca).toBe('#41140e')
+    expect(leido.fondo).toBe('#f2eee2')
+    const malo = leerPerfil(JSON.stringify({ nombre: 'X', rubro: 'cafe', marca: '#ffe8a6', fondo: '#41140e' }))
+    expect(malo.marca).toBeUndefined()
+    expect(malo.fondo).toBeUndefined()
+    expect('marca' in leerPerfil(JSON.stringify({ nombre: 'X', rubro: 'cafe' }))).toBe(false)
+  })
+})

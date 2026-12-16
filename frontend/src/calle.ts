@@ -109,13 +109,13 @@ export function hora12(h: number): string {
   return `${h % 12 === 0 ? 12 : h % 12} ${sufijo}`
 }
 
+/** La variable de color de cada veredicto (ok, aviso, malo o gris). */
+export const COLOR_VEREDICTO: Record<VeredictoLugar, string> = { BUENO: '--ok', REGULAR: '--warn', MALO: '--bad', SIN_DATOS: '--mut' }
+
 export const TEXTO_VEREDICTO: Record<VeredictoLugar, string> = {
   BUENO: 'Bueno para vender', REGULAR: 'Regular', MALO: 'Malo', SIN_DATOS: 'Sin datos todavía',
 }
 
-export const EMOJI_VEREDICTO: Record<VeredictoLugar, string> = {
-  BUENO: '🟢', REGULAR: '🟡', MALO: '🔴', SIN_DATOS: '⚪',
-}
 
 /**
  * Dónde está el celular ahora, para el mapa y para la alerta. Nunca falla ni se queda esperando: sin permiso o sin

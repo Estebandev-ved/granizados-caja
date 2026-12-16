@@ -447,6 +447,8 @@ export interface VentaReciente {
   vendedor?: string | null
   /** Cuántos granizados fueron (las de un celular sin actualizar no lo traen: se cuenta 1). */
   cantidad?: number
+  /** Otro medio de pago con que se cobró por la cuenta (Daviplata, tarjeta…); sin valor es Nequi. */
+  medio?: string | null
   /** Se vendió con promo (se cobró menos que el precio normal). */
   enPromo?: boolean
   /** Solo en el celular: todavía no ha subido al servidor. */
@@ -799,7 +801,7 @@ export interface Gasto {
 
 /** Lo que el celular guarda en la cola mientras no ha subido. */
 export type Operacion =
-  | { tipo: 'venta'; clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: number; /** Lo cobrado si hubo promo; si falta, precio × cantidad. */ total?: number; /** Solo FIADO: quién debe y su celular. */ cliente?: string; telefono?: string; /** Solo MIXTO: cuánto de lo cobrado fue en efectivo (el resto, Nequi). */ efectivo?: number; /** Si se vendió en una salida a la calle: su uid. */ salidaUid?: string }
+  | { tipo: 'venta'; clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: number; /** Lo cobrado si hubo promo; si falta, precio × cantidad. */ total?: number; /** Solo FIADO: quién debe y su celular. */ cliente?: string; telefono?: string; /** Solo MIXTO: cuánto de lo cobrado fue en efectivo (el resto, Nequi). */ efectivo?: number; /** Si se vendió en una salida a la calle: su uid. */ salidaUid?: string; /** Solo NEQUI: otro medio de pago (Daviplata, tarjeta…); entra igual a la cuenta. */ medio?: string }
   | { tipo: 'salidaInicio'; clientUid: string; lugar: string; lat?: number; lng?: number; prueba?: boolean; creadaEn: number }
   | { tipo: 'salidaFin'; clientUid: string; salidaUid: string; pasaje: number; incidentes?: string; nota?: string; creadaEn: number }
   | { tipo: 'entrada'; clientUid: string; productoId: number; cantidad: number; creadaEn: number }
@@ -1004,4 +1006,11 @@ export interface ComprobanteItem {
   fecha: string
   hora: string
   vendedor: string | null
+}
+
+/** Una idea que el dueño le mandó a Antigravity (o un «me sirve»). */
+export interface Idea {
+  id: number
+  texto: string
+  creadaEn: string
 }

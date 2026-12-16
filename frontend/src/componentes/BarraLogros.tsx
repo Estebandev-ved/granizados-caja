@@ -2,6 +2,7 @@ import { pesos } from '../formato'
 import { NIVELES, nivelAlcanzado } from '../logros'
 import { palabra, usePerfil } from '../perfil'
 import type { MetaEquipo } from '../tipos'
+import { Icono } from './Icono'
 
 /** La barra de logros de un trabajador: lleva sus granizados del día contra la meta del dueño. */
 export function BarraLogros({ meta }: { meta: MetaEquipo }) {
@@ -32,7 +33,7 @@ export function BarraLogros({ meta }: { meta: MetaEquipo }) {
         {NIVELES.map((n, i) => (
           <span key={n.nombre} className={'logro-hito' + (nivel > i ? ' on' : '')}
             style={{ left: Math.round(n.fraccion / 1.5 * 100) + '%' }} aria-hidden="true">
-            {i === 1 ? '★' : '•'}
+            {i === 1 ? <Icono nombre="estrella" tam={11} /> : '•'}
           </span>
         ))}
       </div>

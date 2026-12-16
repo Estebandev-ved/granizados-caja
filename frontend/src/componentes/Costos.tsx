@@ -8,6 +8,7 @@ import { deCaja, deServicios, palabraItem, usePerfil } from '../perfil'
 import type { Producto } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Personaje } from './Personaje'
+import { Icono } from './Icono'
 
 type Paso = 'sabes' | 'directo' | 'leccion' | 'cual' | 'materiales' | 'tiempo' | 'gastos' | 'resultado'
 /** El camino de la calculadora, para los puntos de arriba y el botón «Atrás». */
@@ -110,7 +111,7 @@ export function Costos({ productoId, avisar, onGuardado, onCerrar }: Props) {
       setCambiarPrecio(false)
       setPaso('cual')
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     } finally {
       setGuardando(false)
     }
@@ -128,7 +129,7 @@ export function Costos({ productoId, avisar, onGuardado, onCerrar }: Props) {
       onGuardado()
       onCerrar()
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
       setGuardando(false)
     }
   }
@@ -214,7 +215,7 @@ export function Costos({ productoId, avisar, onGuardado, onCerrar }: Props) {
             <div className="costo-material" key={i}>
               <div className="costo-material-tope">
                 <input aria-label="Material" maxLength={30} placeholder="Material" value={f.nombre} onChange={e => cambiar(i, { nombre: e.target.value })} />
-                <button type="button" aria-label={'Quitar ' + (f.nombre || 'material')} onClick={() => setFilas(x => x.filter((_, j) => j !== i))}>✕</button>
+                <button type="button" aria-label={'Quitar ' + (f.nombre || 'material')} onClick={() => setFilas(x => x.filter((_, j) => j !== i))}><Icono nombre="cerrar" tam={14} /></button>
               </div>
               <div className="dos">
                 <div className="campo"><label htmlFor={'mp-' + i}>Te costó</label><CampoNumero id={'mp-' + i} miles max={7} placeholder="$" value={f.precio} onCambio={v => cambiar(i, { precio: v })} /></div>

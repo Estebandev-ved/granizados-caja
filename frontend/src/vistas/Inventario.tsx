@@ -109,7 +109,7 @@ export function Inventario({ productos: todos, pedido, onReponer, onContar, onCo
       )}
 
       {critico === 0 && productos.length > 0 && (
-        <ConsejoNova clave="inventario-surtido" personaje="sofia">Todo surtido: ningún {cosa} está bajo el mínimo 🙌</ConsejoNova>
+        <ConsejoNova clave="inventario-surtido" personaje="sofia">Todo surtido: ningún {cosa} está bajo el mínimo.</ConsejoNova>
       )}
 
       <ResumenInventario productos={productos} />

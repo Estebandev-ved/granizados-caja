@@ -3,7 +3,7 @@ import type {
   BaseVueltos, CategoriaGasto, CierreTurno, EntregaEquipo, ClienteConocido, CuentaEquipo, MetodoPagoEquipo, PagoEquipo, FrecuenciaPago, Terminos, FilaCargaEquipo, Liquidacion, Trabajador, DatosProducto, ListaFiados, PersonaFiado, Estado, EstadoPedido, LineaPedido, Metodo, MotivoMerma, Param, Pedido, PedidoCreado,
   LugarPlata, MovimientoPlata, Negocio, PedidoSugerido, Producto, RecomendacionCompra, Reporte, RespuestaVenta, SaldoPlata,
   TipoMovimiento, TipoAlerta, LugarSimple, ResumenCalle, PrestamoEquipo, NotaTrabajador, HistorialTrabajador, PremiosDia, DatosPremios, BonosEquipo, Proyeccion, CierreMes, VentaBorrada, ComprobanteItem,
-  PorContar, ResultadoConteo,
+  PorContar, ResultadoConteo, Idea,
 } from './tipos'
 import type { DatosPlan } from './suscripcion'
 
@@ -201,7 +201,7 @@ type OpcionesFaceId<T> = { solicitud: string; opciones: { publicKey: T } }
 type RespuestaFaceId = { solicitud: string; credencial: string; nombre?: string }
 export interface PasskeyInfo { id: number; nombre: string; creadaEn: string; usadaEn: string | null }
 
-type VentaApi ={ clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: string; total?: number; cliente?: string; telefono?: string; efectivo?: number; salidaUid?: string }
+type VentaApi ={ clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: string; total?: number; cliente?: string; telefono?: string; efectivo?: number; salidaUid?: string; medio?: string }
 type EntradaApi = { clientUid: string; productoId: number; cantidad: number }
 /** Un movimiento de inventario: `cantidad` para ENTRADA/MERMA, `real` para CONTEO. */
 type MovimientoApi = {
@@ -279,6 +279,9 @@ export const api = {
   verLogo: () => pedir<{ imagen: string | null }>('GET', '/api/logo'),
   guardarLogo: (imagen: string) => pedir<void>('PUT', '/api/logo', { imagen }),
   quitarLogo: () => pedir<void>('DELETE', '/api/logo'),
+  /** Las ideas que este negocio le ha mandado a Antigravity, y mandar una nueva. */
+  ideas: () => pedir<Idea[]>('GET', '/api/sugerencias'),
+  mandarIdea: (texto: string) => pedir<Idea>('POST', '/api/sugerencias', { texto }),
   /** La foto del comprobante de una venta, como data URL ya comprimido. */
   subirComprobante: (ventaUid: string, imagen: string) => pedir<void>('POST', '/api/comprobantes', { ventaUid, imagen }),
   /** La foto como Blob (se pide con el token, así que no sirve un <img src> directo). */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Estado } from '../tipos'
 import { Personaje } from './Personaje'
 import { usePerfil } from '../perfil'
+import { Icono } from './Icono'
 
 const CLAVE = 'gz_pasos_ok'
 type Vista = 'vender' | 'inventario' | 'hoy' | 'reportes' | 'ajustes'
@@ -36,7 +37,7 @@ export function PrimerosPasos({ estado, onIr }: { estado: Estado; onIr: (v: Dest
       <div className="pp-cabeza">
         <Personaje nombre="nova" libre />
         <div><b>Primeros pasos</b><small>{hechos} de {pasos.length} listos</small></div>
-        <button className="pp-cerrar" aria-label="Cerrar" onClick={cerrar}>✕</button>
+        <button className="pp-cerrar" aria-label="Cerrar" onClick={cerrar}><Icono nombre="cerrar" tam={14} /></button>
       </div>
       <div className="pp-barra"><span style={{ width: (hechos / pasos.length) * 100 + '%' }} /></div>
       {(abierto ? pasos : pasos.filter(p => !p.hecho).slice(0, 1)).map(p => (

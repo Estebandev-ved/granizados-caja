@@ -5,6 +5,7 @@ import type { PremiosDia } from '../tipos'
 import { Confeti } from './Confeti'
 import { Sheet } from './Sheet'
 import { usePalabras } from '../perfil'
+import { Icono } from './Icono'
 
 const ORO = ['#f9a825', '#ffc857', '#ffe08a', '#fb8c00', '#e53935', '#ffffff']
 const CLAVE = 'gz_premio_gordo'
@@ -49,7 +50,7 @@ export function PremioGordo({ premios, dia, abierto, onCerrar }: {
     <>
       <Sheet abierto={abierto} onCerrar={onCerrar}>
         <div className="gordo-hoja">
-          <div className="gordo-trofeo" aria-hidden="true">🏆</div>
+          <div className="gordo-trofeo" aria-hidden="true"><Icono nombre="trofeo" tam={52} /></div>
           <span className="gordo-etiqueta">Premio gordo{premios.diaPromo ? ' · día de promo' : ''}</span>
           <b className="gordo-monto">{pesos(gordo.total)}</b>
           <p className="gordo-sub">
@@ -71,7 +72,7 @@ export function PremioGordo({ premios, dia, abierto, onCerrar }: {
         <div className="gordo-ganado" role="dialog" aria-modal="true" aria-label="Ganaste el premio gordo" onClick={() => setGanado(false)}>
           <div className="gordo-rayos" aria-hidden="true" />
           <div className="gordo-centro">
-            <div className="gordo-trofeo grande" aria-hidden="true">🏆</div>
+            <div className="gordo-trofeo grande" aria-hidden="true"><Icono nombre="trofeo" tam={84} /></div>
             <span className="gordo-etiqueta">¡Premio gordo!</span>
             <b className="gordo-monto grande">{pesos(gordo.total)}</b>
             <p>{pal(`Vendiste ${vendidas} granizados hoy.`)} ¡Eres una máquina!</p>

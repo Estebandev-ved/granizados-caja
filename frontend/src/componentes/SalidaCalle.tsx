@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { EMOJI_VEREDICTO, duracion, pasajeADevolver, resumirSalida, TEXTO_VEREDICTO, ubicacion, type ResumenSalida, type SalidaAbierta } from '../calle'
+import { duracion, pasajeADevolver, resumirSalida, TEXTO_VEREDICTO, ubicacion, type ResumenSalida, type SalidaAbierta } from '../calle'
 import { nuevoUid } from '../estadoLocal'
 import { pesos, vibrar } from '../formato'
 import { usePerfil } from '../perfil'
 import type { CalleConfig, LugarSimple, TipoAlerta } from '../tipos'
 import { CampoNumero } from './CampoNumero'
 import { Sheet } from './Sheet'
+import { Icono } from './Icono'
+import { PuntoVeredicto } from './PuntoVeredicto'
 
 const INCIDENTES = ['Policía', 'Hurto', 'Lluvia', 'Decían que estaba caro', 'Muy poca gente']
 
@@ -49,14 +51,14 @@ export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTe
     <div className="calle-barra">
       {plan && !salida && (
         <button type="button" className="calle-empezar" onClick={() => setEmpezando(true)}>
-          <b>📍 Empezar salida a la calle</b>
+          <b><Icono nombre="mapa" /> Empezar salida a la calle</b>
           <span>Precios y comisión de la calle desde que empiezas</span>
         </button>
       )}
       {salida && (
         <div className="calle-curso">
           <div>
-            <b>📍 {salida.lugar}</b>
+            <b><Icono nombre="mapa" /> {salida.lugar}</b>
             <span>{duracion(salida.inicio, ahora)} · {unidades} vendido{unidades === 1 ? '' : 's'}{salida.prueba ? ' · de prueba' : ''}</span>
           </div>
           <button type="button" className="chip-rapido on" onClick={() => setTerminando(true)}>Terminar</button>
@@ -74,7 +76,7 @@ export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTe
             onEmpezar={async (lugar, prueba) => {
               setEmpezando(false)
               vibrar()
-              avisar('📍 Buscando dónde estás…')
+              avisar('@mapa Buscando dónde estás…')
               onEmpezar(lugar, await ubicacion(), prueba)
             }} />
         )}
@@ -94,7 +96,7 @@ export function SalidaCalle({ calle, salida, trabajador, avisar, onEmpezar, onTe
       <Sheet abierto={!!resumen} onCerrar={() => setResumen(null)}>
         {resumen && (
           <div className="calle-resumen">
-            <h2>{EMOJI_VEREDICTO[resumen.veredicto]} Salida terminada</h2>
+            <h2><PuntoVeredicto v={resumen.veredicto} /> Salida terminada</h2>
             <p className="panel-total">{resumen.unidades} vendidos · {pesos(resumen.total)}</p>
             <p className="mut">
               {resumen.ritmo4h === null
@@ -216,10 +218,10 @@ function Alerta({ avisar, onCerrar }: { avisar: (m: string) => void; onCerrar: (
     try {
       const ubic = await ubicacion(5000)
       await api.sos({ clientUid: nuevoUid(), tipo, lat: ubic?.lat, lng: ubic?.lng })
-      avisar('🚨 Alerta enviada al dueño')
+      avisar('@alerta Alerta enviada al dueño')
       onCerrar()
     } catch {
-      avisar('⚠️ No salió la alerta: no hay señal. Llámalo ya.')
+      avisar('@alerta No salió la alerta: no hay señal. Llámalo ya.')
       setEnviando(null)
     }
   }
@@ -228,10 +230,10 @@ function Alerta({ avisar, onCerrar }: { avisar: (m: string) => void; onCerrar: (
       <h2>¿Qué pasó?</h2>
       <p className="mut">Le llega al dueño por Telegram con quién eres, dónde estás y un link al mapa.</p>
       <button type="button" className="big peligro" disabled={!!enviando} onClick={() => void mandar('HURTO')}>
-        {enviando === 'HURTO' ? 'Enviando…' : '🚨 Me robaron / hurto'}
+        {enviando === 'HURTO' ? 'Enviando…' : <><Icono nombre="alerta" /> Me robaron / hurto</>}
       </button>
       <button type="button" className="big peligro" disabled={!!enviando} onClick={() => void mandar('POLICIA')}>
-        {enviando === 'POLICIA' ? 'Enviando…' : '🚓 Llegó la policía'}
+        {enviando === 'POLICIA' ? 'Enviando…' : <><Icono nombre="alerta" /> Llegó la policía</>}
       </button>
       <button type="button" className="big peligro" disabled={!!enviando} onClick={() => void mandar('AYUDA')}>
         {enviando === 'AYUDA' ? 'Enviando…' : '🆘 Necesito ayuda'}

@@ -118,7 +118,7 @@ export function MisNotas({ notas, onLeida }: { notas: NotaTrabajador[]; onLeida:
 
   return (
     <div className={'list mis-notas' + (nuevas.length ? ' con-nuevas' : '')} id="mis-notas">
-      <h3>📝 {nuevas.length ? (nuevas.length === 1 ? 'Tienes una nota nueva' : 'Tienes ' + nuevas.length + ' notas nuevas') : 'Tus notas'}</h3>
+      <h3><Icono nombre="recibo" /> {nuevas.length ? (nuevas.length === 1 ? 'Tienes una nota nueva' : 'Tienes ' + nuevas.length + ' notas nuevas') : 'Tus notas'}</h3>
       {nuevas.map(n => (
         <div className="nota-item nueva" key={n.id}>
           <p>{n.texto}</p>

@@ -72,7 +72,7 @@ export function PromoAjustes({ valor, productos, params, onGuardar, avisar }: {
       setEditando(null)
       avisar(mensaje)
     } catch (e) {
-      avisar('⚠️ ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
+      avisar('@alerta ' + (e instanceof Error ? e.message : 'No se pudo guardar'))
     }
   }
 
@@ -321,8 +321,8 @@ function Calculo({ r, cantidad, sinComision }: { r: Rentabilidad; cantidad: numb
     <div className={'rentable ' + (r.veredicto === 'pierde' ? 'mal' : r.veredicto === 'justo' ? 'justo' : r.veredicto === 'bien' ? 'bien' : '')}>
       <b>
         {r.veredicto === 'bien' && '✓ Te sale rentable'}
-        {r.veredicto === 'justo' && '⚠️ Te deja muy poquito'}
-        {r.veredicto === 'pierde' && '✕ Con esta promo pierdes plata'}
+        {r.veredicto === 'justo' && 'Te deja muy poquito'}
+        {r.veredicto === 'pierde' && 'Con esta promo pierdes plata'}
         {r.veredicto === 'sin-datos' && 'Falta el costo de algunos productos'}
       </b>
       {r.producto > 0 && (
