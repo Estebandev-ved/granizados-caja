@@ -1,4 +1,4 @@
-# Antigravity Caja (nació como la caja de Dopamina Cocktails) · contexto para Claude Code
+# Neto+ (la caja de Antigravity; nació como la caja de Dopamina Cocktails) · contexto para Claude Code
 
 ## Qué es
 Caja rápida, inventario y pedido automático para **Dopamina Cocktails**, el negocio de granizados (sachets con pitillo) que Esteban vende en la universidad, en Colombia.
@@ -129,7 +129,7 @@ Caja rápida, inventario y pedido automático para **Dopamina Cocktails**, el ne
 - Todo el texto de la UI en español colombiano, informal. El código y los nombres del dominio también en español.
 - Vender toma **2 toques como máximo** (sabor → método). No meter formularios en el flujo de venta. Un doble toque no puede registrar dos ventas.
 - Mobile-first a 375×812 y respetando `safe-area-inset`.
-- La marca de la app es **Antigravity Caja** (logo de NOMA: círculo rojo con dos rombos, componente `LogoNoma`). Dopamina Cocktails es el primer negocio que la usa y el proveedor sigue siendo Energy Cocktails.
+- La marca de la app es **Neto+**, un producto de Antigravity (antes «Antigravity Caja») (logo de NOMA: círculo rojo con dos rombos, componente `LogoNoma`). Dopamina Cocktails es el primer negocio que la usa y el proveedor sigue siendo Energy Cocktails.
 - **La caja no habla de ningún negocio** (decisión de Esteban, 2026-12-06): la única empresa que se nombra es Antigravity. Dopamina Cocktails es un cliente más, con su perfil de granizados. En pantalla no se escribe «granizado», «sabor» ni un proveedor a mano: se usa `palabra`/`palabraItem`/`unidades`, `conPalabra(perfil, texto)` o `usePalabras()` para un texto fijo, `etiquetaTipo` para Normal/Cremoso/Grande y `nombreProveedor(perfil)` (campo `proveedor` del ajuste `PERFIL`, sin nombre dice «tu proveedor»). Nunca pasar por `conPalabra` lo que escribe el dueño (nombres de productos, categorías, notas). Los textos del servidor tampoco nombran proveedores. Un perfil vacío sigue siendo el de granizados solo para no cambiarle nada a los negocios de antes; la bienvenida siempre guarda uno. En el servidor, `comun/Palabras.neutral(perfil, texto)` hace lo mismo para lo que lee el trabajador o el dueño (términos, paz y salvo, títulos de los CSV).
 - **Nada de emojis en pantalla:** los dibujos son SVG de `componentes/Icono.tsx` (`TRAZOS`, un trazo por nombre; agrega ahí el que falte). Un aviso (`avisar`) puede empezar con `@nombre ` (dibujo de `Icono`, ej. `'@alerta No se pudo guardar'`) o con `✓ ` (palomita); `Toast.tsx` los pinta como SVG. El punto de color de un lugar de la calle es `PuntoVeredicto`.
 - Las animaciones de entrada de `.vista` y las listas usan `animation-fill-mode: backwards`, nunca `both`: con `transform` al final, las hojas `position: fixed` de adentro salen cortadas.

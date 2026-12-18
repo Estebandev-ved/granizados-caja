@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icono.svg'],
       manifest: {
-        name: 'Antigravity Caja',
-        short_name: 'Caja',
+        name: 'Neto+ · Antigravity',
+        short_name: 'Neto+',
         description: 'Caja rápida, inventario y control de la plata de tu negocio',
         lang: 'es-CO',
         start_url: '/',

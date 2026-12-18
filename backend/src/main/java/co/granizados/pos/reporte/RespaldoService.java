@@ -97,7 +97,7 @@ public class RespaldoService {
                 zip.closeEntry();
             }
             zip.putNextEntry(new ZipEntry("LEEME.txt"));
-            zip.write(("Copia de seguridad de Antigravity Caja\r\n"
+            zip.write(("Copia de seguridad de Neto+\r\n"
                     + "Cada archivo .csv es una tabla y se abre con Excel. Las fechas van en hora de Colombia.\r\n"
                     + "La plata va en pesos enteros. No incluye PIN, Face ID ni fotos de comprobantes.\r\n")
                     .getBytes(StandardCharsets.UTF_8));

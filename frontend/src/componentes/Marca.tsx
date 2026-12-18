@@ -19,8 +19,8 @@ export function Marca({ compacta = false }: { compacta?: boolean }) {
     <div className={'marca' + (compacta ? ' compacta' : '')}>
       <LogoNoma tamano={compacta ? 22 : 56} />
       <div>
-        <b>Antigravity</b>
-        <span>Caja</span>
+        <b>Neto+</b>
+        <span>por Antigravity</span>
       </div>
     </div>
   )
