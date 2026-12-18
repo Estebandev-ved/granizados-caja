@@ -1611,3 +1611,46 @@ nav .nav-gasto { color: var(--primario-txt); font-weight: 800 }
 
 /* El botón de Google lo dibuja Google: aquí solo se centra y se le guarda el puesto */
 .boton-google { display: flex; justify-content: center; width: 100%; min-height: 44px; margin-top: 12px }
+
+/* «Caja» se va y llega «Neto+» (AvisoNombreNeto): unos 3 segundos, solo CSS */
+.nn-fondo { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 20px; background: var(--velo);
+  animation: nn-fondo .35s ease-out both }
+.nn-tarjeta { position: relative; width: 100%; max-width: 380px; display: grid; justify-items: center; text-align: center; gap: 12px;
+  padding: 26px 20px 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: 0 24px 60px var(--sombra); animation: nn-tarjeta .5s cubic-bezier(.2, .9, .3, 1.2) both }
+.nn-chip { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--primario-txt);
+  background: var(--primario-bg); border-radius: var(--r-full); padding: 6px 12px }
+.nn-escena { position: relative; width: 100%; height: 92px; display: grid; place-items: center; font-family: var(--font-head); font-weight: 800;
+  font-size: 60px; line-height: 1; letter-spacing: -1px }
+.nn-escena > span { position: absolute; display: inline-block }
+.nn-viejo { color: var(--mut); animation: nn-se-va .65s ease-in 1.55s both }
+.nn-viejo i { position: absolute; left: -6%; right: -6%; top: 52%; height: 5px; border-radius: 3px; background: var(--primario);
+  transform: scaleX(0); transform-origin: left; animation: nn-tachar .45s ease-out .75s forwards }
+.nn-nuevo { color: var(--txt); opacity: 0; animation: nn-llega .75s cubic-bezier(.2, 1.4, .4, 1) 2s forwards }
+.nn-nuevo::before { content: ''; position: absolute; inset: -22px -34px; z-index: -1; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, var(--primario-bg2), transparent); animation: nn-resplandor 1.4s ease-out 2.1s forwards }
+.nn-nuevo b { display: inline-block; color: var(--primario); transform-origin: 50% 55%; animation: nn-mas .9s cubic-bezier(.2, 1.5, .4, 1) 2.45s both }
+.nn-titulo { font-family: var(--font-head); font-size: 24px; font-weight: 800; margin: 0 }
+.nn-texto { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--mut) }
+.nn-familia { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; text-align: left; width: 100%;
+  background: var(--card2); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px }
+.nn-familia b { display: block; font-size: 14.5px }
+.nn-familia small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--mut) }
+.nn-tarjeta .big { width: 100%; margin-top: 2px }
+.nn-aparece { opacity: 0; animation: nn-sube .5s ease-out forwards }
+.nn-a1 { animation-delay: 2.5s } .nn-a2 { animation-delay: 2.75s } .nn-a3 { animation-delay: 3s } .nn-a4 { animation-delay: 3.25s }
+@keyframes nn-fondo { from { opacity: 0 } to { opacity: 1 } }
+@keyframes nn-tarjeta { from { opacity: 0; transform: translateY(24px) scale(.94) } to { opacity: 1; transform: none } }
+@keyframes nn-tachar { to { transform: scaleX(1) } }
+@keyframes nn-se-va { 0% { opacity: 1; transform: none; filter: blur(0) } 100% { opacity: 0; transform: translateY(-34px) rotate(-9deg) scale(.8); filter: blur(7px) } }
+@keyframes nn-llega { 0% { opacity: 0; transform: scale(.35) rotate(4deg); filter: blur(8px) } 100% { opacity: 1; transform: none; filter: blur(0) } }
+@keyframes nn-mas { 0% { transform: scale(0) rotate(-200deg) } 100% { transform: scale(1) rotate(0) } }
+@keyframes nn-resplandor { 0% { opacity: 0; transform: scale(.6) } 40% { opacity: 1 } 100% { opacity: .55; transform: scale(1) } }
+@keyframes nn-sube { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+/* Con «reducir movimiento»: sin nada que se mueva, directo a lo nuevo */
+@media (prefers-reduced-motion: reduce) {
+  .nn-fondo, .nn-tarjeta, .nn-viejo, .nn-viejo i, .nn-nuevo, .nn-nuevo::before, .nn-nuevo b, .nn-aparece { animation: none }
+  .nn-escena .nn-viejo { display: none }
+  .nn-nuevo, .nn-aparece { opacity: 1 }
+  .nn-nuevo::before { opacity: .55 }
+}

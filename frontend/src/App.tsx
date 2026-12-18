@@ -38,6 +38,8 @@ import { Inventario } from './vistas/Inventario'
 import { aplicarPaleta } from './paleta'
 import { HojaMovimiento } from './componentes/HojaMovimiento'
 import { NovedadesHoja } from './componentes/Novedades'
+import { AvisoNombreNeto } from './componentes/AvisoNombreNeto'
+import { marcarNombreNetoVisto, nombreNetoVisto } from './nombreNeto'
 import { marcarNovedadesVistas, novedadesSinVer, novedadesVistas, type Novedad } from './novedades'
 import { Login } from './vistas/Login'
 import { MiDia } from './vistas/MiDia'
@@ -202,6 +204,11 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   const bienvenida = !trabajador && !bienvenidaVista && !!estado && cajaPorEstrenar(estado, sesion.negocioId)
   // La calculadora de costos: se ofrece al terminar la bienvenida y desde «Primeros pasos»
   const [sacandoCostos, setSacandoCostos] = useState(false)
+  // «Caja» ahora es «Neto+»: a quien ya la usaba se le cuenta una vez (animado), antes que cualquier otra novedad.
+  // Una caja nueva no conoció el nombre viejo: se marca como vista al terminar la bienvenida. Un trabajador lo ve cuando termina su guía.
+  const [nombreVisto, setNombreVisto] = useState(nombreNetoVisto)
+  const verAvisoNombre = !nombreVisto && !!estado && !bienvenida && !sacandoCostos && (!trabajador || guiaVista(sesion.quien))
+  const cerrarAvisoNombre = () => { marcarNombreNetoVisto(); setNombreVisto(true) }
   const textoPerfilServidor = estado?.perfil
   const nombreCuenta = sesion.nombreNegocio
   const perfil = useMemo(() => conNombreDeCuenta(leerPerfil(textoPerfilServidor), nombreCuenta), [textoPerfilServidor, nombreCuenta])
@@ -228,7 +235,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
   // Lo que cambió en la caja: sale una vez por versión, cuando el dueño ya terminó lo que estaba haciendo al abrir
   const [novedades, setNovedades] = useState<Novedad[]>([])
   const novedadesPedidas = useRef(false)
-  const listoParaNovedades = !trabajador && !!estado && !bienvenida && !sacandoCostos
+  const listoParaNovedades = !trabajador && !!estado && !bienvenida && !sacandoCostos && !verAvisoNombre
   useEffect(() => {
     if (!listoParaNovedades || novedadesPedidas.current) return
     novedadesPedidas.current = true
@@ -457,8 +464,9 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
       </div></main>
       <Ayuda tema={temaAyuda} abierto={ayuda} onCerrar={() => setAyuda(false)} />
       {!trabajador && estado && <HojaMovimiento abierto={gastoAbierto} estado={estado} onGasto={caja.registrarGasto} onPlata={() => void caja.recargar()} avisar={avisar} onCerrar={() => setGastoAbierto(false)} />}
+      {verAvisoNombre && <AvisoNombreNeto onCerrar={cerrarAvisoNombre} />}
       <NovedadesHoja abierto={novedades.length > 0} novedades={novedades} avisar={avisar} onCerrar={cerrarNovedades} />
-      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); marcarNovedadesVistas(); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
+      {bienvenida && <Bienvenida avisar={avisar} tieneProductos={!!estado && estado.productos.length > 0} onTerminar={(destino, costos) => { setBienvenidaVista(true); marcarNovedadesVistas(); marcarNombreNetoVisto(); setNombreVisto(true); caja.recargar(); if (destino === 'ajustes') irA('ajustes'); if (costos) setSacandoCostos(true) }} />}
       {sacandoCostos && !trabajador && <Costos avisar={avisar} onCerrar={() => setSacandoCostos(false)} onGuardado={caja.recargar} />}
       {trabajador && guiaLista && estado && (
         <GuiaTrabajador nombre={sesion.nombre} productos={estado.productos} premios={premios} onTerminar={cerrarGuia} />
