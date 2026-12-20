@@ -8,7 +8,7 @@ import { confirmarCodigo, entrarConCuenta, entrarConGoogle, idDeGoogle, type Ing
 import { BotonGoogle } from '../componentes/BotonGoogle'
 import { activarFaceId, entrarConFaceId, esCancelacion, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { vibrar } from '../formato'
-import { CODIGO_NEGOCIO, ENTRA_CON } from '../accesoExterno'
+import { CODIGO_NEGOCIO, ENTRA_CON, recordarNegocio } from '../accesoExterno'
 
 const LARGO_MAX = 8
 const NO_PREGUNTAR = 'gz_faceid_no'
@@ -103,8 +103,11 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
     try {
       localStorage.setItem(BIENVENIDA, '1')
       // El dueño entra con su cuenta; un celular donde entra un trabajador se queda en el PIN
-      if (via === 'cuenta') localStorage.removeItem(ENTRA_CON)
-      else if (sesion.esTrabajador) localStorage.setItem(ENTRA_CON, 'pin')
+      if (via === 'cuenta') {
+        localStorage.removeItem(ENTRA_CON)
+        // Este celular es de un negocio que no es el principal: sus trabajadores entran a ESE negocio con solo su PIN
+        recordarNegocio(token)
+      } else if (sesion.esTrabajador) localStorage.setItem(ENTRA_CON, 'pin')
     } catch { /* modo privado */ }
     // El Face ID entra siempre al negocio principal: a los demás no se les ofrece
     if (via === 'cuenta' && negocioDelToken(token) !== acceso?.negocioFaceId) { onEntrar(); return }
@@ -278,6 +281,8 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
   const [error, setError] = useState(false)
   const [codigo, setCodigo] = useState(() => leer(CODIGO_NEGOCIO) ?? '')
   const [conCodigo, setConCodigo] = useState(() => !!leer(CODIGO_NEGOCIO))
+  // Un celular que ya sabe su negocio (por el enlace o porque ahí entró el dueño) no se puede pasar a otro por error
+  const [fijo] = useState(() => !!leer(CODIGO_NEGOCIO))
 
   const entrar = async () => {
     if (!pin || cargando) return
@@ -322,7 +327,8 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
   return (
     <>
       <p className="login-msj">{cargando ? 'Entrando…' : mensaje}</p>
-      {conCodigo && (
+      {fijo && <p className="login-msj">Negocio {codigo}</p>}
+      {conCodigo && !fijo && (
         <input className="campo-codigo" inputMode="numeric" pattern="[0-9]*" maxLength={9} placeholder="Código del negocio"
                aria-label="Código del negocio" value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} />
       )}
@@ -338,9 +344,11 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
         <button aria-label="Entrar" className="tecla-ok" onClick={entrar} disabled={!pin || cargando}>✓</button>
       </div>
       {onFaceId && <button className="link" onClick={() => setPin(p => p.slice(0, -1))}>Borrar</button>}
-      <button className="link" onClick={() => { setConCodigo(c => !c); if (conCodigo) setCodigo('') }}>
-        {conCodigo ? 'No tengo código de negocio' : 'Tengo un código de negocio'}
-      </button>
+      {!fijo && (
+        <button className="link" onClick={() => { setConCodigo(c => !c); if (conCodigo) setCodigo('') }}>
+          {conCodigo ? 'No tengo código de negocio' : 'Tengo un código de negocio'}
+        </button>
+      )}
     </>
   )
 }

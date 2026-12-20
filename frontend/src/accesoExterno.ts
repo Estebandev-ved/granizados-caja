@@ -1,4 +1,4 @@
-import { sesion } from './api'
+import { negocioDelToken, sesion } from './api'
 
 /**
  * Entrar a la caja desde Antigravity: la plataforma abre esta app con `#token=<jwt>` en la dirección
@@ -30,12 +30,27 @@ export function enlaceDeTrabajadores(origen: string, negocio: number): string {
   return `${origen}/#negocio=${negocio}`
 }
 
+/**
+ * Este celular es de un negocio: lo que dice su sesión se queda guardado, para que cuando un trabajador escriba su PIN
+ * entre a ESE negocio y no al principal. El negocio principal (1) no lleva código.
+ */
+export function recordarNegocio(token: string | null) {
+  const n = negocioDelToken(token)
+  if (n === null) return
+  try {
+    if (n !== 1) localStorage.setItem(CODIGO_NEGOCIO, String(n))
+    else localStorage.removeItem(CODIGO_NEGOCIO)
+  } catch { /* modo privado */ }
+}
+
 /** Guarda lo que trae la dirección (token del dueño o código del negocio de un trabajador) y la limpia. */
 export function adoptarTokenDeLaUrl() {
+  // Una sesión que ya estaba abierta (de antes de este cambio) también deja el negocio recordado
+  recordarNegocio(sesion.token)
   const token = leerTokenDelHash(window.location.hash)
   const negocio = token ? null : leerNegocioDelHash(window.location.hash)
   if (!token && !negocio) return
-  if (token) sesion.guardar(token)
+  if (token) { sesion.guardar(token); recordarNegocio(token) }
   else if (negocio) {
     try {
       localStorage.setItem(CODIGO_NEGOCIO, String(negocio))
