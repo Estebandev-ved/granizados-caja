@@ -20,6 +20,7 @@ import { NotasPanel } from './NotasTrabajador'
 import { Plegable } from './Plegable'
 import { Sheet } from './Sheet'
 import { Unidades } from './Unidades'
+import { EnlaceTrabajador } from './EnlaceTrabajador'
 import { deCaja, usePalabras, usePerfil } from '../perfil'
 
 type Panel = { tipo: 'nuevo' } | { tipo: 'ver'; id: number } | { tipo: 'carga'; id: number } | { tipo: 'agregar'; id: number } | { tipo: 'pagar'; id: number }
@@ -324,6 +325,7 @@ function PanelTrabajador({ t, productos, hayCarga, proyeccion, onCarga, onAgrega
           <p>{t.activo ? (caja ? 'Atiende la caja' : 'Vendedor') : 'Desactivado: ya no puede entrar'}{!caja && t.frecuenciaPago ? ' · cobra ' + NOMBRE_PAGO[t.frecuenciaPago] : ''}</p>
         </div>
       </div>
+      {t.activo && <EnlaceTrabajador id={t.id} nombre={t.nombre} />}
       {!caja && <div className="eq-datos">
         <span className={'eq-tag ' + (t.terminosAceptadosEn ? 'ok' : 'aviso-tag')}>
           {t.terminosAceptadosEn

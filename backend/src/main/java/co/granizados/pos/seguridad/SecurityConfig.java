@@ -123,7 +123,7 @@ public class SecurityConfig {
                 .cors(c -> c.configurationSource(cors))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/passkey/login", "/api/passkey/login/opciones", "/actuator/health").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/invitacion", "/api/passkey/login", "/api/passkey/login/opciones", "/actuator/health").permitAll()
                         // Qué formas de entrar ofrece este servidor (lo pregunta la pantalla de entrada)
                         .requestMatchers(HttpMethod.GET, "/api/acceso").permitAll()
                         // Resumen del panel de escritorio: lo cuida su propia llave (PanelController), solo lectura

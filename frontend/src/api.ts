@@ -117,7 +117,7 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
     clearTimeout(limite)
   }
 
-  if (r.status === 401 && ruta !== '/api/auth/login' && !ruta.startsWith('/api/passkey/login')) sesion.cerrar()
+  if (r.status === 401 && ruta !== '/api/auth/login' && ruta !== '/api/auth/invitacion' && !ruta.startsWith('/api/passkey/login')) sesion.cerrar()
   if (!r.ok) {
     let mensaje = 'Error ' + r.status
     try { mensaje = (await r.json()).error ?? mensaje } catch { /* sin cuerpo */ }
@@ -227,6 +227,9 @@ export const api = {
   acceso: () => pedir<Acceso>('GET', '/api/acceso'),
   /** `negocio` es el código del negocio de un trabajador; sin él se entra al negocio principal. */
   login: (pin: string, negocio?: number) => pedir<{ token: string }>('POST', '/api/auth/login', negocio ? { pin, negocio } : { pin }),
+  /** El enlace personal de un trabajador (solo el dueño): con tocarlo, entra a su negocio. */
+  invitarTrabajador: (id: number) => pedir<{ codigo: string; vigenteHasta: string }>('POST', `/api/equipo/${id}/invitacion`),
+  canjearInvitacion: (codigo: string) => pedir<{ token: string }>('POST', '/api/auth/invitacion', { codigo }),
   codigoNegocio: () => pedir<{ codigo: number }>('GET', '/api/seguridad/codigo'),
   cerrarSesiones: (equipo: boolean) => pedir<{ ok: boolean }>('POST', '/api/seguridad/cerrar-sesiones', { equipo }),
   estado: () => pedir<Estado>('GET', '/api/estado'),

@@ -3,6 +3,7 @@ package co.granizados.pos.seguridad;
 import co.granizados.pos.comun.ApiErrores;
 import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.equipo.EquipoService;
+import co.granizados.pos.equipo.InvitacionService;
 import co.granizados.pos.equipo.Vendedor;
 import co.granizados.pos.negocio.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,16 +30,55 @@ public class AuthController {
     public record Token(String token) {
     }
 
+    public record Invitacion(@NotBlank String codigo) {
+    }
+
     private final AppProperties props;
     private final TokenService tokens;
     private final IntentosLogin intentos;
     private final EquipoService equipo;
+    private final InvitacionService invitacionesDeEquipo;
+    private final Invitaciones invitaciones;
 
-    public AuthController(AppProperties props, TokenService tokens, IntentosLogin intentos, EquipoService equipo) {
+    public AuthController(AppProperties props, TokenService tokens, IntentosLogin intentos, EquipoService equipo,
+                          InvitacionService invitacionesDeEquipo, Invitaciones invitaciones) {
         this.props = props;
         this.tokens = tokens;
         this.intentos = intentos;
         this.equipo = equipo;
+        this.invitacionesDeEquipo = invitacionesDeEquipo;
+        this.invitaciones = invitaciones;
+    }
+
+    /**
+     * El trabajador abre el enlace que le mandó el dueño y queda adentro de su negocio, sin escribir nada.
+     * El negocio sale de lo firmado en el enlace, no de lo que mande el celular.
+     */
+    @PostMapping("/invitacion")
+    public ResponseEntity<?> invitacion(@Valid @RequestBody Invitacion cuerpo, HttpServletRequest request) {
+        String ip = IntentosLogin.ipDe(request);
+        Optional<Invitaciones.Datos> datos = invitaciones.leer(cuerpo.codigo());
+        Long negocio = datos.map(Invitaciones.Datos::negocioId).orElse(null);
+        if (intentos.bloqueado(ip, negocio)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(new ApiErrores.Error("Muchos intentos. Espera unos minutos."));
+        }
+        Optional<Vendedor> vendedor = Optional.empty();
+        if (datos.isPresent()) {
+            TenantContext.poner(datos.get().negocioId());
+            try {
+                vendedor = invitacionesDeEquipo.canjear(datos.get());
+            } finally {
+                TenantContext.limpiar();
+            }
+        }
+        if (vendedor.isEmpty()) {
+            intentos.fallo(ip, negocio);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiErrores.Error("Este enlace ya no sirve. Pídele uno nuevo al dueño."));
+        }
+        intentos.exito(ip);
+        return ResponseEntity.ok(new Token(tokens.emitirVendedor(vendedor.get().getId(), vendedor.get().getNombre(), datos.get().negocioId())));
     }
 
     @PostMapping("/login")

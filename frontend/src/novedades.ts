@@ -15,6 +15,14 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-20a',
+    titulo: 'Tus trabajadores entran con un enlace',
+    items: [
+      { icono: 'equipo', texto: 'En Ajustes → Equipo, toca a un trabajador y «Enviar enlace de acceso»: lo toca una vez en su celular y queda adentro de tu negocio, sin escribir nada.', si: p => p.equipo !== false },
+      { icono: 'candado', texto: 'Cada celular queda amarrado a su negocio: el PIN de un trabajador ya no puede caer en la caja de otro.' },
+    ],
+  },
+  {
     id: '2026-12-16c',
     titulo: 'Fotos, recibo completo y arrancar en limpio',
     items: [

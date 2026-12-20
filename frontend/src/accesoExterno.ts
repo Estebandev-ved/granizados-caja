@@ -1,4 +1,4 @@
-import { negocioDelToken, sesion } from './api'
+import { api, ApiError, negocioDelToken, sesion } from './api'
 
 /**
  * Entrar a la caja desde Antigravity: la plataforma abre esta app con `#token=<jwt>` en la dirección
@@ -23,6 +23,43 @@ export function leerNegocioDelHash(hash: string): number | null {
   const m = /^#(?:[^#]*&)?negocio=(\d{1,9})(?:&.*)?$/.exec(hash)
   const n = m ? Number(m[1]) : 0
   return n > 0 ? n : null
+}
+
+/** Un mensaje para la pantalla de entrada (por ejemplo, que un enlace ya no sirve). Se lee una vez. */
+export const MENSAJE_ENTRADA = 'gz_msj_entrada'
+
+/** El enlace personal de un trabajador trae un código firmado (`#acceso=…`): son cinco partes con puntos. */
+export function leerInvitacionDelHash(hash: string): string | null {
+  const m = /^#(?:[^#]*&)?acceso=(\d{1,9}\.\d{1,9}\.\d{1,12}\.[0-9a-f]{6,16}\.[A-Za-z0-9_-]{20,60})(?:&.*)?$/.exec(hash)
+  return m ? m[1] : null
+}
+
+export function enlaceDeAcceso(origen: string, codigo: string): string {
+  return `${origen}/#acceso=${codigo}`
+}
+
+/**
+ * Si la dirección trae el enlace personal de un trabajador, lo cambia por su sesión: queda adentro de SU negocio sin
+ * escribir nada, y el celular recuerda ese negocio. Sin señal se deja la dirección para reintentar al abrir otra vez.
+ */
+export async function canjearInvitacionDeLaUrl() {
+  const codigo = leerInvitacionDelHash(window.location.hash)
+  if (!codigo) return
+  const limpiar = () => { try { history.replaceState(null, '', window.location.pathname + window.location.search) } catch { /* sin history */ } }
+  try {
+    const { token } = await api.canjearInvitacion(codigo)
+    sesion.guardar(token)
+    recordarNegocio(token)
+    try { localStorage.setItem(ENTRA_CON, 'pin') } catch { /* modo privado */ }
+    limpiar()
+  } catch (e) {
+    if (!(e instanceof ApiError)) return
+    try {
+      sessionStorage.setItem(MENSAJE_ENTRADA, e.message)
+      localStorage.setItem(ENTRA_CON, 'pin')
+    } catch { /* modo privado */ }
+    limpiar()
+  }
 }
 
 /** El enlace para que un trabajador entre solo con su PIN. */

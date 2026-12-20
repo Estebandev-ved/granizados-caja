@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enlaceDeTrabajadores, leerNegocioDelHash, leerTokenDelHash } from './accesoExterno'
+import { enlaceDeAcceso, enlaceDeTrabajadores, leerInvitacionDelHash, leerNegocioDelHash, leerTokenDelHash } from './accesoExterno'
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJuZWdvY2lvX2lkIjo0Mn0.firma_de-prueba'
 
@@ -34,5 +34,23 @@ describe('enlace de los trabajadores', () => {
     expect(leerNegocioDelHash('#negocio=0')).toBeNull()
     expect(leerNegocioDelHash('#negocio=abc')).toBeNull()
     expect(leerNegocioDelHash('#negocio=1<script>')).toBeNull()
+  })
+})
+
+describe('enlace personal del trabajador', () => {
+  const CODIGO = '2.7.1800000000.0a1b2c3d4e5f.AbCdEfGhIjKlMnOpQrStUvWxYz_-0123456789abcdefg'
+
+  it('lee el código firmado de la dirección', () => {
+    expect(enlaceDeAcceso('https://caja.test', CODIGO)).toBe('https://caja.test/#acceso=' + CODIGO)
+    expect(leerInvitacionDelHash('#acceso=' + CODIGO)).toBe(CODIGO)
+    expect(leerInvitacionDelHash('#a=1&acceso=' + CODIGO + '&b=2')).toBe(CODIGO)
+  })
+
+  it('ignora lo que no parece un código', () => {
+    expect(leerInvitacionDelHash('')).toBeNull()
+    expect(leerInvitacionDelHash('#acceso=')).toBeNull()
+    expect(leerInvitacionDelHash('#acceso=1.2.3')).toBeNull()
+    expect(leerInvitacionDelHash('#acceso=<script>.2.3.0a1b2c.AbCdEfGhIjKlMnOpQrSt')).toBeNull()
+    expect(leerInvitacionDelHash('#token=' + CODIGO)).toBeNull()
   })
 })

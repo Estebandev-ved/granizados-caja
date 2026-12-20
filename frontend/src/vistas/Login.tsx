@@ -8,7 +8,7 @@ import { confirmarCodigo, entrarConCuenta, entrarConGoogle, idDeGoogle, type Ing
 import { BotonGoogle } from '../componentes/BotonGoogle'
 import { activarFaceId, entrarConFaceId, esCancelacion, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { vibrar } from '../formato'
-import { CODIGO_NEGOCIO, ENTRA_CON, recordarNegocio } from '../accesoExterno'
+import { CODIGO_NEGOCIO, ENTRA_CON, MENSAJE_ENTRADA, recordarNegocio } from '../accesoExterno'
 
 const LARGO_MAX = 8
 const NO_PREGUNTAR = 'gz_faceid_no'
@@ -36,7 +36,13 @@ export function Login({ onEntrar }: { onEntrar: () => void }) {
   // Si ya tocó algo, la respuesta del servidor no le cambia la pantalla debajo del dedo
   const escogio = useRef(false)
   const [modo, setModo] = useState<ModoFaceId>('quieto')
-  const [mensaje, setMensaje] = useState('')
+  const [mensaje, setMensaje] = useState(() => {
+    try {
+      const m = sessionStorage.getItem(MENSAJE_ENTRADA) ?? ''
+      sessionStorage.removeItem(MENSAJE_ENTRADA)
+      return m
+    } catch { return '' }
+  })
   const intentoAutomatico = useRef(false)
   const [recorrido, setRecorrido] = useState(false)
   // La bienvenida sale solo la primera vez que se abre la app en este celular

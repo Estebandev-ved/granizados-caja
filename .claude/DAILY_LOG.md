@@ -40,6 +40,10 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-20 · el trabajador entra con un enlace y cada celular queda en su negocio
+- Un PIN sin código se buscaba en el negocio principal: un trabajador de otro negocio podía caer en él. Ahora el celular recuerda su negocio (`recordarNegocio`) y el dueño le manda a cada trabajador un enlace personal (`/#acceso=…`, firmado, 2 días). Probado: 363 pruebas del servidor, 263 de la app, y en pantalla con el mismo PIN en dos negocios.
+- Pendiente: cuando los celulares de Dopamina también tengan su negocio guardado, se puede dejar de aceptar PIN sin código para trabajadores.
+
 ### 2026-12-16 · entrar con Google y «¿Estás seguro?» (publicado)
 - Arrancar en limpio pide una segunda confirmación; el «No» queda donde estaba el botón anterior.
 - Entrar con Google en la caja y en el panel (repo Bot NOMA: rutas, migración, botón y «Enlazar cuenta con Google»). Apagado hasta poner `GOOGLE_CLIENT_ID`.
