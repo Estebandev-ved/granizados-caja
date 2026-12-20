@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react'
 import { api, sesion } from '../api'
+import { enlaceDeTrabajadores } from '../accesoExterno'
 
 /** El número que un trabajador escribe al entrar al celular del negocio, junto con su PIN. */
 export function CodigoNegocio() {
   const [codigo, setCodigo] = useState<number | null>(null)
+  const [copiado, setCopiado] = useState(false)
   useEffect(() => { api.codigoNegocio().then(r => setCodigo(r.codigo), () => setCodigo(null)) }, [])
   if (codigo === null || codigo === 1) return null
   return (
     <div className="aviso-seg">
       <b>Código de tu negocio: {codigo}</b>
-      <small>Tus trabajadores lo escriben una sola vez en su celular (en «Tengo un código de negocio»), junto con su PIN.</small>
+      <small>Lo más fácil: mándales el enlace, ya trae el código y solo escriben su PIN. O que lo escriban una sola vez en su celular (en «Tengo un código de negocio»), junto con su PIN.</small>
+      <button className="chico-ghost fuerte" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => {
+        const enlace = enlaceDeTrabajadores(window.location.origin, codigo)
+        if (navigator.share) void navigator.share({ title: 'Entrar a la caja', url: enlace }).catch(() => undefined)
+        else void navigator.clipboard?.writeText(enlace).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
+      }}>{copiado ? 'Enlace copiado' : 'Enviar enlace a mis trabajadores'}</button>
     </div>
   )
 }

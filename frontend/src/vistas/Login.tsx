@@ -8,15 +8,14 @@ import { confirmarCodigo, entrarConCuenta, entrarConGoogle, idDeGoogle, type Ing
 import { BotonGoogle } from '../componentes/BotonGoogle'
 import { activarFaceId, entrarConFaceId, esCancelacion, faceIdActivado, olvidarFaceId, soportaFaceId } from '../faceid'
 import { vibrar } from '../formato'
+import { CODIGO_NEGOCIO, ENTRA_CON } from '../accesoExterno'
 
 const LARGO_MAX = 8
 const NO_PREGUNTAR = 'gz_faceid_no'
 const BIENVENIDA = 'gz_bienvenida'
 const ACCESO = 'gz_acceso'
 /** En un celular donde entra un trabajador se abre de una el teclado del PIN. */
-const ENTRA_CON = 'gz_entra_con'
 /** El código del negocio de un trabajador: se escribe una vez y queda en ese celular. */
-const CODIGO_NEGOCIO = 'gz_codigo_negocio'
 
 type Paso = 'faceid' | 'cuenta' | 'pin' | 'ofrecer'
 
@@ -296,7 +295,9 @@ function TecladoPin({ mensajeInicial, onEntrar, onFaceId }: {
       setPin('')
       setError(true)
       setTimeout(() => setError(false), 450)
-      setMensaje(e instanceof ApiError ? e.message : 'Sin conexión. Necesitas señal para entrar.')
+      if (!(e instanceof ApiError)) setMensaje('Sin conexión. Necesitas señal para entrar.')
+      else if (e.status === 401 && !conCodigo) setMensaje('PIN incorrecto. Si trabajas en el negocio de otra persona, toca «Tengo un código de negocio».')
+      else setMensaje(e.message)
     } finally {
       setCargando(false)
     }
