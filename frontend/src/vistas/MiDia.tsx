@@ -301,6 +301,7 @@ export function MiDia({ estado, pago, onElegirPago, onDeshacer, onVerGuia, avisa
                 <b>{u.metodo === 'EFECTIVO' ? 'Efectivo' : u.metodo === 'MIXTO' ? 'Efectivo + Nequi' : u.metodo === 'CONSUMO' ? 'Me lo tomé yo' : u.metodo === 'FALTANTE' ? 'Faltó en tu carga' : u.medio ?? 'Nequi'}</b>
                 <span className="mut">
                   {(u.cantidad ?? 1) > 1 ? u.cantidad + '× ' : ''}{u.sabor} · {u.hora}{u.pendiente && <span className="pend-tag" title="Sin subir"> <Icono nombre="reloj" tam={12} /></span>}
+                  {u.mesa && <span className="quien-tag" title="Mesa"> · {u.mesa}</span>}
                   {u.enPromo && <span className="promo-tag" title="Vendida con promo"> · <Icono nombre="fuego" tam={12} /> promo</span>}
                   {(u.comprobante || fotosEsperando.has(u.clientUid)) && <span title="Tiene foto del comprobante"> · <Icono nombre="clip" tam={12} /></span>}
                 </span>

@@ -15,6 +15,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    id: '2026-12-20b',
+    titulo: 'Caja por mesas',
+    items: [
+      { icono: 'casa', texto: '¿Atiendes en mesas? Actívalo en Ajustes → Perfil → «Atiendo en mesas», escoge cuántas tienes y listo.' },
+      { icono: 'caja', texto: 'En Vender tocas la mesa y lo que piden: la cuenta queda abierta hasta que cobres.' },
+      { icono: 'grafico', texto: 'En Reportes → Mesas ves cuánto deja cada mesa, cuál es la mejor, cuánto gasta cada cuenta y qué se pide más.' },
+    ],
+  },
+  {
     id: '2026-12-20a',
     titulo: 'Tus trabajadores entran con un enlace',
     items: [

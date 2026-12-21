@@ -3,7 +3,7 @@ import type {
   BaseVueltos, CategoriaGasto, CierreTurno, EntregaEquipo, ClienteConocido, CuentaEquipo, MetodoPagoEquipo, PagoEquipo, FrecuenciaPago, Terminos, FilaCargaEquipo, Liquidacion, Trabajador, DatosProducto, ListaFiados, PersonaFiado, Estado, EstadoPedido, LineaPedido, Metodo, MotivoMerma, Param, Pedido, PedidoCreado,
   LugarPlata, MovimientoPlata, Negocio, PedidoSugerido, Producto, RecomendacionCompra, Reporte, RespuestaVenta, SaldoPlata,
   TipoMovimiento, TipoAlerta, LugarSimple, ResumenCalle, PrestamoEquipo, NotaTrabajador, HistorialTrabajador, PremiosDia, DatosPremios, BonosEquipo, Proyeccion, CierreMes, VentaBorrada, ComprobanteItem,
-  PorContar, ResultadoConteo, Idea,
+  PorContar, ResultadoConteo, Idea, ResumenMesas,
 } from './tipos'
 import type { DatosPlan } from './suscripcion'
 
@@ -202,7 +202,7 @@ type RespuestaFaceId = { solicitud: string; credencial: string; nombre?: string 
 export interface Arranque { disponible: boolean; ventas: number; hasta: string | null }
 export interface PasskeyInfo { id: number; nombre: string; creadaEn: string; usadaEn: string | null }
 
-type VentaApi ={ clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: string; total?: number; cliente?: string; telefono?: string; efectivo?: number; salidaUid?: string; medio?: string }
+type VentaApi ={ clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: string; total?: number; cliente?: string; telefono?: string; efectivo?: number; salidaUid?: string; medio?: string; mesa?: string }
 type EntradaApi = { clientUid: string; productoId: number; cantidad: number }
 /** Un movimiento de inventario: `cantidad` para ENTRADA/MERMA, `real` para CONTEO. */
 type MovimientoApi = {
@@ -359,6 +359,7 @@ export const api = {
   borrarRetiro: (clientUid: string) => pedir<void>('DELETE', '/api/plata/retiros/' + encodeURIComponent(clientUid)),
   /** El cierre de un mes (2026-11); sin mes, el que va en curso. */
   cierreMes: (mes?: string) => pedir<CierreMes>('GET', '/api/reportes/mes' + (mes ? '?mes=' + mes : '')),
+  mesas: (desde: string, hasta: string) => pedir<ResumenMesas>('GET', `/api/mesas?desde=${desde}&hasta=${hasta}`),
   ventasBorradas: (desde: string, hasta: string) => pedir<VentaBorrada[]>('GET', `/api/ventas/borradas?desde=${desde}&hasta=${hasta}`),
   /** Las fotos de comprobantes de los últimos 30 días, con la venta de cada una (solo el dueño). */
   comprobantes: () => pedir<ComprobanteItem[]>('GET', '/api/comprobantes'),

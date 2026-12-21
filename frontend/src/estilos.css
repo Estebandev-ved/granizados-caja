@@ -98,6 +98,42 @@ main { padding: 0 12px calc(90px + var(--safe-b)) }
 .interruptor-promo button.on { background: var(--primario-bg); border-color: var(--primario); color: var(--primario-txt) }
 .interruptor-promo button.on.sin { background: var(--card); border-color: var(--txt); color: var(--txt) }
 .bandeja .pay .big { padding-top: 12px; padding-bottom: 12px }
+/* Negocios con mesas: la fila de mesas en Vender, la cuenta abierta y el reporte */
+.mesas-fila { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 12px; padding: 2px 12px }
+.mesa-chip { flex: 0 0 auto; min-width: 74px; display: grid; gap: 1px; justify-items: center; border: 1.5px solid var(--line); background: var(--card2); color: var(--txt);
+  border-radius: var(--r-md); padding: 8px 12px }
+.mesa-chip b { font-size: 14px }
+.mesa-chip small { font-size: 12px; color: var(--mut) }
+.mesa-chip.abierta { border-color: var(--primario); background: var(--primario-bg) }
+.mesa-chip.abierta small { color: var(--primario-txt); font-weight: 700 }
+.mesa-chip.on { background: var(--primario); border-color: transparent; color: #fff }
+.mesa-chip.on small { color: #fff; opacity: .9 }
+.bandeja-mesa { margin: 0; font-size: 13px; color: var(--mut) }
+.bandeja-mesa b { color: var(--txt) }
+.mesas-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px }
+.mesas-resumen > div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 8px; text-align: center }
+.mesas-resumen small { display: block; font-size: 12px; color: var(--mut) }
+.mesas-resumen b { font-family: var(--font-head); font-size: 17px }
+.mesas-resumen.chico b { font-size: 15px }
+.mesas-lista, .mesa-platos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.mesa-fila { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; text-align: left; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; color: var(--txt) }
+.mesa-nombre { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.mesa-total { font-family: var(--font-head); font-weight: 800 }
+.mesa-barra { grid-column: 1 / -1; height: 6px; border-radius: var(--r-full); background: var(--card2); overflow: hidden }
+.mesa-barra i { display: block; height: 100%; background: var(--primario); border-radius: var(--r-full) }
+.mesas-lista .sin-ventas .mesa-fila { opacity: .6 }
+.mesa-sello { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-full); background: var(--primario-bg); color: var(--primario-txt) }
+.mesa-sello.baja { background: var(--card2); color: var(--mut) }
+.mesa-detalle { padding: 10px 4px 2px }
+.mesa-platos li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 2px; border-bottom: 1px solid var(--line) }
+.mesa-platos small { color: var(--mut); min-width: 70px; text-align: right }
+.mesa-sub { font-size: 14px; margin: 16px 0 8px }
+.mesa-aparte { margin-top: 10px }
+.mesa-lectura { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--txt) }
+.mesas-editor { display: grid; gap: 8px; margin-bottom: 10px }
+.mesas-editor .mesa-edit { display: grid; grid-template-columns: 1fr auto; gap: 8px }
+.mesas-editor .mesa-edit button { border: 1px solid var(--line); background: var(--card2); color: var(--txt); border-radius: var(--r-md); padding: 0 14px; font-weight: 700 }
 .historial-eq { padding-bottom: 12px }
 .historial-cabeza { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 4px 0 8px; color: var(--txt); text-align: left }
 .historial-nombre { flex: 1; display: grid; gap: 2px; min-width: 0 }

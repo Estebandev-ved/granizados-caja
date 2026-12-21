@@ -1,5 +1,6 @@
 import { limpiarCompra, type Compra } from './compra'
 import { limpiarMedios } from './medios'
+import { limpiarMesas } from './mesas'
 import { limpiarRecibo, type DatosRecibo } from './recibo'
 import { fondoValido, marcaValida } from './paleta'
 import { createContext, useContext } from 'react'
@@ -36,6 +37,8 @@ export interface Perfil {
   fondo?: string
   /** Otros medios de pago además de Nequi y efectivo (Daviplata, tarjeta…). Ver `medios.ts`. */
   medios?: string[]
+  /** Si atiende en mesas: sus nombres («Mesa 1», «Terraza»…). Sin valor no usa mesas. Ver `mesas.ts`. */
+  mesas?: string[]
   /** Cómo le compra al proveedor y si arma pedidos. Ver `compra.ts`. */
   compra?: Compra
   /** Datos que salen en el recibo impreso. Ver `recibo.ts`. */
@@ -168,6 +171,7 @@ export function leerPerfil(texto: string | null | undefined): Perfil {
       ...(marcaValida(j.marca) ? { marca: marcaValida(j.marca) } : {}),
       ...(fondoValido(j.fondo) ? { fondo: fondoValido(j.fondo) } : {}),
       ...(limpiarMedios(j.medios).length ? { medios: limpiarMedios(j.medios) } : {}),
+      ...(limpiarMesas(j.mesas).length ? { mesas: limpiarMesas(j.mesas) } : {}),
       ...(limpiarCompra(j.compra) ? { compra: limpiarCompra(j.compra) } : {}),
       ...(limpiarRecibo(j.recibo) ? { recibo: limpiarRecibo(j.recibo) } : {}),
       ...(typeof j.logo === 'number' && j.logo > 0 ? { logo: j.logo } : {}),
@@ -220,6 +224,7 @@ export function textoPerfil(p: Perfil): string {
     ...(marcaValida(p.marca) ? { marca: marcaValida(p.marca) } : {}),
     ...(fondoValido(p.fondo) ? { fondo: fondoValido(p.fondo) } : {}),
     ...(limpiarMedios(p.medios).length ? { medios: limpiarMedios(p.medios) } : {}),
+    ...(limpiarMesas(p.mesas).length ? { mesas: limpiarMesas(p.mesas) } : {}),
     ...(limpiarCompra(p.compra) ? { compra: limpiarCompra(p.compra) } : {}),
     ...(limpiarRecibo(p.recibo) ? { recibo: limpiarRecibo(p.recibo) } : {}),
     ...(p.logo ? { logo: p.logo } : {}),
@@ -241,6 +246,9 @@ export function cajaPorEstrenar(
   if (e.perfil || e.meta.valor !== 0 || e.hoy.unidades !== 0 || e.ultimas.length > 0) return false
   return e.productos.length === 0 || negocioId !== NEGOCIO_PRINCIPAL
 }
+
+/** ¿Atiende en mesas? Solo si el dueño las activó y tiene al menos una. */
+export const usaMesas = (p: Perfil): boolean => (p.mesas?.length ?? 0) > 0
 
 /** ¿Vende servicios (uñas, peluquería)? */
 export const deServicios = (p: Perfil): boolean => RUBROS[p.rubro].servicios === true

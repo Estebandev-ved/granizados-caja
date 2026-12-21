@@ -7,7 +7,8 @@ import { ComparaSemanas } from '../componentes/ComparaSemanas'
 import { VentasBorradas } from '../componentes/VentasBorradas'
 import { ComprobantesGuardados } from '../componentes/ComprobantesGuardados'
 import { HistorialEquipo } from '../componentes/HistorialEquipo'
-import { conPalabra, unidades as unidadesDe, usePerfil } from '../perfil'
+import { ReporteMesas } from '../componentes/ReporteMesas'
+import { conPalabra, unidades as unidadesDe, usaMesas, usePerfil } from '../perfil'
 import { usaPedido } from '../compra'
 import { MiPlata } from '../componentes/MiPlata'
 import { Personaje } from '../componentes/Personaje'
@@ -189,6 +190,8 @@ export function Reportes({ avisar, hayCalle }: Props) {
               <div className="v">{datos.pedidos.length}</div>
             </div>}
           </div>
+
+          {usaMesas(perfil) && <ReporteMesas desde={desde} hasta={hasta} />}
 
           {datos.gastosDetalle.length > 0 && (
             <button className="accion" style={{ marginBottom: 14 }} onClick={() => setMisGastos(true)}>

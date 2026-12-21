@@ -391,6 +391,25 @@ class AislamientoTest extends PruebaIntegracion {
         assertThat(texto(copia2)).contains("camisa-1").contains("Camisa").doesNotContain("smirnoff-1").doesNotContain("Smirnoff");
     }
 
+    @Autowired
+    co.granizados.pos.mesa.MesaService mesas;
+
+    @Test
+    void lasMesasYSusNumerosSonDeCadaNegocio() {
+        var hace = reloj.instant().minusSeconds(600);
+        como(2, () -> ventas.registrar(new NuevaVenta("camisa-m", idCamisa(), MetodoPago.EFECTIVO, 1, hace, null, null, null, null, null, null, "Mesa 1")));
+        como(1, () -> ventas.registrar(new NuevaVenta("smirnoff-m", idDe("Smirnoff"), MetodoPago.EFECTIVO, 1, hace, null, null, null, null, null, null, "Barra")));
+
+        var hoy = java.time.LocalDate.parse("2026-09-25");
+        var uno = como(1, () -> mesas.resumen(hoy, hoy));
+        var dos = como(2, () -> mesas.resumen(hoy, hoy));
+        assertThat(uno.mesas()).extracting(co.granizados.pos.mesa.MesaService.Mesa::nombre).containsExactly("Barra");
+        assertThat(uno.total()).isEqualTo(6_000);
+        assertThat(dos.mesas()).extracting(co.granizados.pos.mesa.MesaService.Mesa::nombre).containsExactly("Mesa 1");
+        assertThat(dos.total()).isEqualTo(50_000);
+        assertThat(dos.masPedidos()).extracting(co.granizados.pos.mesa.MesaService.Plato::nombre).noneMatch(n -> n.contains("Smirnoff"));
+    }
+
     @Test
     void losLugaresLasSalidasYLasAlertasDeLaCalleSonDeCadaNegocio() throws Exception {
         como(2, () -> calle.iniciar(new co.granizados.pos.calle.CalleService.NuevaSalida("s-2", "Parque de Ana", 6.2, -75.5, null, false)));

@@ -55,11 +55,18 @@ public class VentaService {
             /** Si se vendió en una salida a la calle: su uid. Con el plan de la calle prendido, cobra el precio y la comisión de la calle. */
             @Size(max = 64) String salidaUid,
             /** Solo NEQUI: otro medio de pago (Daviplata, tarjeta…); la plata entra igual a la cuenta del negocio. */
-            @Size(max = 20) String medio) {
+            @Size(max = 20) String medio,
+            /** Si el negocio atiende en mesas: en cuál se vendió (las ventas de una misma cuenta comparten mesa y hora). */
+            @Size(max = 20) String mesa) {
+
+        public NuevaVenta(String clientUid, Long productoId, MetodoPago metodo, int cantidad, Instant creadaEn, Long total,
+                          String cliente, String telefono, Long efectivo, String salidaUid, String medio) {
+            this(clientUid, productoId, metodo, cantidad, creadaEn, total, cliente, telefono, efectivo, salidaUid, medio, null);
+        }
 
         public NuevaVenta(String clientUid, Long productoId, MetodoPago metodo, int cantidad, Instant creadaEn, Long total,
                           String cliente, String telefono, Long efectivo, String salidaUid) {
-            this(clientUid, productoId, metodo, cantidad, creadaEn, total, cliente, telefono, efectivo, salidaUid, null);
+            this(clientUid, productoId, metodo, cantidad, creadaEn, total, cliente, telefono, efectivo, salidaUid, null, null);
         }
 
         public NuevaVenta(String clientUid, Long productoId, MetodoPago metodo, int cantidad, Instant creadaEn, Long total,
@@ -194,6 +201,10 @@ public class VentaService {
         // Otro medio de pago (Daviplata, tarjeta…): se anota como Nequi y solo cambia el nombre que se ve en los reportes
         if (v.metodo() == MetodoPago.NEQUI && v.medio() != null && !v.medio().isBlank()) {
             venta.conMedio(v.medio().trim().replaceAll("\\s+", " "));
+        }
+        // Mesa donde se vendió (si el negocio atiende en mesas): sin tildes raras ni espacios de más, para que no se parta en dos
+        if (v.mesa() != null && !v.mesa().isBlank()) {
+            venta.enMesa(v.mesa().trim().replaceAll("\\s+", " "));
         }
         ventas.saveAndFlush(venta);
         if (v.metodo() == MetodoPago.FIADO) {

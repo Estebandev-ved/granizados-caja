@@ -3,6 +3,7 @@ import { api, sesion } from '../api'
 import { aEntero, pesos } from '../formato'
 import { SIN_IMPUESTO, TOPE_PESOS, nombreImpuesto, sugerirImpuesto, type ConfigImpuesto } from '../impuestos'
 import { RUBROS, textoPerfil, type ColorId, type Rubro } from '../perfil'
+import { mesasPorDefecto } from '../mesas'
 import { SelectorColor } from './SelectorColor'
 import { Personaje } from './Personaje'
 
@@ -38,6 +39,9 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
   const [comision, setComision] = useState<boolean | null>(null)
   const [fiados, setFiados] = useState<boolean | null>(null)
   const [lugar, setLugar] = useState<Lugar | null>(null)
+  // Opcional: sin contestar es que no atiende en mesas
+  const [enMesas, setEnMesas] = useState(false)
+  const [cuantasMesas, setCuantasMesas] = useState(6)
   // null = todavía no escoge: se le muestra (y se usa) lo que la ley sugiere para su rubro
   const [impuestoElegido, setImpuestoElegido] = useState<ConfigImpuesto | null>(null)
   const [elegidos, setElegidos] = useState<Set<number>>(new Set())
@@ -81,7 +85,7 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
     try {
       // El perfil va primero: es lo que hace que esta pantalla no vuelva a salir
       await api.guardarConfig('PERFIL', textoPerfil({ nombre, rubro, color, equipo: equipo === true, fiados: fiados === true, calle: lugar !== 'local',
-        ...(equipo && comision === false ? { comision: false } : {}) }))
+        ...(equipo && comision === false ? { comision: false } : {}), ...(enMesas ? { mesas: mesasPorDefecto(cuantasMesas) } : {}) }))
       if (impuesto.tipo !== 'NINGUNO') {
         await api.guardarConfig('IMPUESTO_TIPO', impuesto.tipo)
         await api.guardarConfig('IMPUESTO_TARIFA', String(impuesto.tarifa))
@@ -165,6 +169,19 @@ export function Bienvenida({ avisar, tieneProductos, onTerminar }: Props) {
             <button className={'opcion' + (lugar === 'calle' ? ' on' : '')} onClick={() => setLugar('calle')}><b>En la calle</b><small>Voy donde está la gente</small></button>
             <button className={'opcion' + (lugar === 'ambos' ? ' on' : '')} onClick={() => setLugar('ambos')}><b>En los dos</b><small>Local y calle</small></button>
           </div>
+          <h2>¿Atiendes en mesas?</h2>
+          <div className="opciones cuadricula">
+            <button className={'opcion' + (!enMesas ? ' on' : '')} onClick={() => setEnMesas(false)}><b>No</b><small>Vendo sin mesas</small></button>
+            <button className={'opcion' + (enMesas ? ' on' : '')} onClick={() => setEnMesas(true)}><b>Sí</b><small>Veo cuánto deja cada mesa</small></button>
+          </div>
+          {enMesas && <>
+            <p>¿Cuántas mesas tienes? Después les pones nombre en Ajustes.</p>
+            <div className="qty compacta">
+              <button aria-label="Menos mesas" onClick={() => setCuantasMesas(n => Math.max(1, n - 1))}>−</button>
+              <span>{cuantasMesas}</span>
+              <button aria-label="Más mesas" onClick={() => setCuantasMesas(n => Math.min(40, n + 1))}>+</button>
+            </div>
+          </>}
         </>}
 
         {actual === 'impuestos' && <>

@@ -4,6 +4,7 @@ import type { Tipo } from '../tipos'
 import { api, sesion } from '../api'
 import { recordarLogo } from '../logo'
 import { LogoAjustes, type LogoElegido } from './LogoAjustes'
+import { MesasAjustes } from './MesasAjustes'
 import { PaletaPropia } from './PaletaPropia'
 import { SelectorColor } from './SelectorColor'
 
@@ -35,7 +36,7 @@ export function PerfilAjustes({ actual, onGuardar, hayCalle }: { actual: Perfil;
     }
   }
   const nombreDeCuenta = sesion.nombreNegocio
-  const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 500
+  const valido = p.nombre.trim().length > 0 && textoPerfil(p).length < 1500
   const ponerEtiqueta = (t: Tipo, texto: string) => setP({ ...p, etiquetas: { ...p.etiquetas, [t]: texto } })
 
   return (
@@ -94,6 +95,7 @@ export function PerfilAjustes({ actual, onGuardar, hayCalle }: { actual: Perfil;
         <span><b>Fío a mis clientes</b><small>Muestra «Me deben» y el botón Fiado</small></span>
         <button role="switch" aria-checked={p.fiados} aria-label="Fío a mis clientes" className={'interruptor' + (p.fiados ? ' on' : '')} onClick={() => setP({ ...p, fiados: !p.fiados })}><i /></button>
       </div>
+      <MesasAjustes mesas={p.mesas} onCambio={mesas => setP({ ...p, mesas })} />
       {errorLogo && <p className="campo-nota">{errorLogo}</p>}
       <button className="big primario" disabled={!valido || guardando} onClick={() => void guardar()}>
         {guardando ? 'Guardando…' : 'Guardar'}

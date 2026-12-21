@@ -126,6 +126,11 @@ public class AjustesService {
                 }
                 return valor;
             }
+            case "PERFIL" -> {
+                // El perfil del negocio (JSON): con las mesas y los medios de pago ya no cabe en 500
+                if (valor.length() > 1500) throw new IllegalArgumentException("El perfil es muy largo: quita algún nombre");
+                return valor;
+            }
             case "PROMO" -> {
                 // La lista de promos (hasta 8, en JSON) que arma Ajustes → Promoción
                 if (valor.length() > 2000) throw new IllegalArgumentException("Son demasiadas promociones");

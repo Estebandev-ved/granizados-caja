@@ -307,14 +307,14 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           throw e
         }
       }}
-      onVender={(lineas, metodo, fiado, foto, medio) => {
+      onVender={(lineas, metodo, fiado, foto, medio, mesa) => {
       // Lo que se toma el trabajador no es una venta: no suena la fiesta
       if (metodo !== 'CONSUMO') sonidoVenta()
       // En una salida el total se manda siempre (el precio de la calle), así se ve bien aunque el celular aún no lo sepa
       const cobra = (l: (typeof lineas)[number]) => (metodo === 'REGALO' || metodo === 'CONSUMO' ? undefined : l.total ?? (salida && calle?.activo ? l.p.precio * l.cantidad : undefined))
       // Lo que se cobra junto es una sola compra: la misma hora exacta para sacar un solo recibo
       const ahora = Date.now()
-      const uids = lineas.map(l => caja.vender(l.p, metodo, l.cantidad, cobra(l), fiado, l.efectivo, salida?.clientUid, medio, ahora))
+      const uids = lineas.map(l => caja.vender(l.p, metodo, l.cantidad, cobra(l), fiado, l.efectivo, salida?.clientUid, medio, ahora, mesa))
       if (salida && metodo !== 'CONSUMO') {
         const nuevas = lineas.map((l, i) => ({ uid: uids[i], cantidad: l.cantidad, total: metodo === 'REGALO' ? 0 : cobra(l) ?? l.p.precio * l.cantidad }))
         actualizarSalida(s => s && { ...s, ventas: [...s.ventas, ...nuevas] })

@@ -40,6 +40,11 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 
 ## Cambios
 
+### 2026-12-20 · caja por mesas (opcional)
+- Quien lo prende (Ajustes → Perfil del negocio, o la bienvenida) lleva una cuenta por mesa en Vender, y en Reportes ve qué mesa deja más, el ticket por cuenta y lo que más se pide. `venta.mesa` (V55), `GET /api/mesas`, `Perfil.mesas`. Guía de uso en `docs/MESAS.md`.
+- Probado: 371 pruebas del servidor, 271 de la app, tipos y lint limpios, y en pantalla de celular con una base en memoria aparte. Al arrancar el preview, la base local de Postgres recibió la migración V55 (columna `mesa` vacía, sin más cambios).
+- Pendiente: las cuentas abiertas solo viven en el celular que las tomó (compartirlas pide guardarlas en el servidor); fiado/regalo dentro de mesas; columna `mesa` en `ventas.csv`.
+
 ### 2026-12-20 · el trabajador entra con un enlace y cada celular queda en su negocio
 - Un PIN sin código se buscaba en el negocio principal: un trabajador de otro negocio podía caer en él. Ahora el celular recuerda su negocio (`recordarNegocio`) y el dueño le manda a cada trabajador un enlace personal (`/#acceso=…`, firmado, 2 días). Probado: 363 pruebas del servidor, 263 de la app, y en pantalla con el mismo PIN en dos negocios.
 - Pendiente: cuando los celulares de Dopamina también tengan su negocio guardado, se puede dejar de aceptar PIN sin código para trabajadores.

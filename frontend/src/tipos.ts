@@ -451,6 +451,8 @@ export interface VentaReciente {
   cantidad?: number
   /** Otro medio de pago con que se cobró por la cuenta (Daviplata, tarjeta…); sin valor es Nequi. */
   medio?: string | null
+  /** La mesa donde se vendió (negocios que atienden en mesas); sin valor = sin mesa. */
+  mesa?: string | null
   /** Se vendió con promo (se cobró menos que el precio normal). */
   enPromo?: boolean
   /** Momento exacto de la compra (ms): lo que se cobró junto lo comparte y sale en un solo recibo. */
@@ -805,7 +807,7 @@ export interface Gasto {
 
 /** Lo que el celular guarda en la cola mientras no ha subido. */
 export type Operacion =
-  | { tipo: 'venta'; clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: number; /** Lo cobrado si hubo promo; si falta, precio × cantidad. */ total?: number; /** Solo FIADO: quién debe y su celular. */ cliente?: string; telefono?: string; /** Solo MIXTO: cuánto de lo cobrado fue en efectivo (el resto, Nequi). */ efectivo?: number; /** Si se vendió en una salida a la calle: su uid. */ salidaUid?: string; /** Solo NEQUI: otro medio de pago (Daviplata, tarjeta…); entra igual a la cuenta. */ medio?: string }
+  | { tipo: 'venta'; clientUid: string; productoId: number; metodo: Metodo; cantidad: number; creadaEn: number; /** Lo cobrado si hubo promo; si falta, precio × cantidad. */ total?: number; /** Solo FIADO: quién debe y su celular. */ cliente?: string; telefono?: string; /** Solo MIXTO: cuánto de lo cobrado fue en efectivo (el resto, Nequi). */ efectivo?: number; /** Si se vendió en una salida a la calle: su uid. */ salidaUid?: string; /** Solo NEQUI: otro medio de pago (Daviplata, tarjeta…); entra igual a la cuenta. */ medio?: string; /** Si el negocio atiende en mesas: en cuál se vendió. */ mesa?: string }
   | { tipo: 'salidaInicio'; clientUid: string; lugar: string; lat?: number; lng?: number; prueba?: boolean; creadaEn: number }
   | { tipo: 'salidaFin'; clientUid: string; salidaUid: string; pasaje: number; incidentes?: string; nota?: string; creadaEn: number }
   | { tipo: 'entrada'; clientUid: string; productoId: number; cantidad: number; creadaEn: number }
@@ -1017,4 +1019,37 @@ export interface Idea {
   id: number
   texto: string
   creadaEn: string
+}
+
+/** Un producto pedido en las mesas: cuántas unidades y cuánta plata dejó. */
+export interface PlatoMesa { nombre: string; unidades: number; total: number }
+
+/** Lo que dejó una mesa en el periodo. `ganancia` = lo cobrado menos el costo de lo vendido. */
+export interface DatosMesa {
+  nombre: string
+  total: number
+  ganancia: number
+  cuentas: number
+  unidades: number
+  /** Lo que gasta en promedio cada cuenta de esta mesa. */
+  ticket: number
+  /** Qué parte de lo vendido en mesas fue de esta (0-100). */
+  porcentaje: number
+  platos: PlatoMesa[]
+}
+
+/** `GET /api/mesas`: de la mesa que más vendió a la que menos; `sinMesa` = mostrador y para llevar, aparte. */
+export interface ResumenMesas {
+  desde: string
+  hasta: string
+  total: number
+  ganancia: number
+  cuentas: number
+  unidades: number
+  ticket: number
+  mejor: string | null
+  menor: string | null
+  mesas: DatosMesa[]
+  masPedidos: PlatoMesa[]
+  sinMesa: DatosMesa | null
 }
