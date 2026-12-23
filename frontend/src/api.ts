@@ -25,6 +25,9 @@ export function esRechazo(e: unknown): boolean {
   return e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 402, 408, 429].includes(e.status)
 }
 
+/** 402: el plan del negocio venció. Al trabajador es como le llega la noticia (su token no lleva el plan). */
+export const esPlanVencido = (e: unknown): boolean => e instanceof ApiError && e.status === 402
+
 /** El `negocio_id` del token (sin verificarlo: solo sirve para separar lo guardado en el celular; el servidor es quien manda). */
 /** El contenido del token. `atob` da bytes sueltos: sin leerlos como UTF-8 un nombre con tildes o apóstrofo sale dañado. */
 function leerClaims(token: string): Record<string, unknown> {

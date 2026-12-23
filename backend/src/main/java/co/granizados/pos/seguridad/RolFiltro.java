@@ -2,6 +2,9 @@ package co.granizados.pos.seguridad;
 
 import co.granizados.pos.equipo.EquipoService;
 import co.granizados.pos.equipo.Sesion;
+import co.granizados.pos.negocio.NegocioFiltro;
+import co.granizados.pos.negocio.PlanDelNegocio;
+import co.granizados.pos.negocio.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,13 +16,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Un trabajador solo puede ver su turno (/api/estado) y vender o deshacer lo suyo. Todo lo demás (costos, reportes,
  * Mi plata, ajustes, equipo…) es del dueño. Va después de NegocioFiltro, así ya se sabe de qué negocio es.
  * Si el dueño desactiva al trabajador, su token deja de servir en la siguiente petición.
+ * Con el plan del negocio vencido el equipo, igual que el dueño, solo puede mirar; la alerta de emergencia
+ * (/api/calle/sos) es la excepción y funciona siempre.
  */
 public class RolFiltro extends OncePerRequestFilter {
 
     private final EquipoService equipo;
+    private final PlanDelNegocio plan;
 
-    public RolFiltro(EquipoService equipo) {
+    public RolFiltro(EquipoService equipo, PlanDelNegocio plan) {
         this.equipo = equipo;
+        this.plan = plan;
     }
 
     @Override
@@ -36,6 +43,14 @@ public class RolFiltro extends OncePerRequestFilter {
         }
         if (!permitido(request.getMethod(), request.getRequestURI())) {
             responder(response, 403, "Eso solo lo puede hacer el dueño");
+            return;
+        }
+        // El token del trabajador no dice si el negocio está al día: se le pregunta a Antigravity
+        if (NegocioFiltro.escribe(request) && !request.getRequestURI().equals("/api/calle/sos")
+                && plan.vencido(TenantContext.actual())) {
+            response.setStatus(402);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"error\":\"El plan del negocio venció. Avísale al dueño para que lo renueve y puedas volver a registrar.\",\"codigo\":\"SUSCRIPCION_VENCIDA\"}");
             return;
         }
         chain.doFilter(request, response);

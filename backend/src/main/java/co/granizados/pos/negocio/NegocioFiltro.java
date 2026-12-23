@@ -7,8 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -68,21 +66,11 @@ public class NegocioFiltro extends OncePerRequestFilter {
      */
     private static boolean suscripcionVencida(Authentication auth) {
         if (!(auth instanceof JwtAuthenticationToken token)) return false;
-        if ("vencido".equals(token.getToken().getClaimAsString("estado"))) return true;
-        return pasoLaFecha(token.getToken().getClaim("vigente_hasta"));
+        return PlanDelNegocio.vencio(token.getToken().getClaimAsString("estado"), token.getToken().getClaim("vigente_hasta"));
     }
 
-    /** `vigente_hasta` viene como texto ISO-8601 (o no viene: cuenta sin fecha de fin). Una fecha ilegible no bloquea. */
-    private static boolean pasoLaFecha(Object vigenteHasta) {
-        if (vigenteHasta == null) return false;
-        try {
-            return Instant.parse(vigenteHasta.toString()).isBefore(Instant.now());
-        } catch (DateTimeParseException e) {
-            return false;
-        }
-    }
-
-    private static boolean escribe(HttpServletRequest request) {
+    /** Si la petición registra o cambia algo (lo que no se puede con el plan vencido). */
+    public static boolean escribe(HttpServletRequest request) {
         String metodo = request.getMethod();
         return !(metodo.equals("GET") || metodo.equals("HEAD") || metodo.equals("OPTIONS"));
     }

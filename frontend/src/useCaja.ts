@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, esPlanVencido } from './api'
 import { cargarCola, guardarCola, subirPendientes } from './cola'
 import { subirComprobantes } from './comprobantes'
 import { diaBogota, estadoVisible, nuevoUid } from './estadoLocal'
@@ -37,6 +37,8 @@ export function useCaja(avisar: (mensaje: string) => void) {
   const [colaCargada, setColaCargada] = useState(false)
   const [enLinea, setEnLinea] = useState(() => navigator.onLine)
   const [hoy, setHoy] = useState(diaBogota)
+  // El servidor no dejó subir porque venció el plan del negocio. Se quita cuando una subida vuelve a pasar.
+  const [rechazoPorPlan, setRechazoPorPlan] = useState(false)
 
   const colaRef = useRef<Operacion[]>([])
   const enVuelo = useRef(new Set<string>())
@@ -93,11 +95,13 @@ export function useCaja(avisar: (mensaje: string) => void) {
 
     if (r.error) {
       if (r.error instanceof ApiError && r.error.status === 401) return // toca volver a entrar con el PIN
+      if (esPlanVencido(r.error)) setRechazoPorPlan(true)
       espera.current = Math.min(espera.current ? espera.current * 2 : 3000, 30000)
       reintento.current = setTimeout(() => void sincronizar(), espera.current)
       return
     }
     espera.current = 0
+    setRechazoPorPlan(false)
     void subirComprobantes() // las fotos de comprobantes que esperaban señal
     if (colaRef.current.length) return sincronizar() // llegaron más mientras subía
     return refrescar()
@@ -257,6 +261,8 @@ export function useCaja(avisar: (mensaje: string) => void) {
   return {
     estado, cola, colaCargada, sync, vender, iniciarSalida, terminarSalida, reponer, contar, contarTodo, mermar, registrarGasto, cerrarCaja,
     llegoElPedido, cancelarPedido, deshacer,
+    // Sin nada esperando (p. ej. borraron esas ventas) no hay de qué avisar
+    planVencido: rechazoPorPlan && cola.length > 0,
     recargar: async () => { espera.current = 0; await sincronizar(); await refrescar() },
   }
 }

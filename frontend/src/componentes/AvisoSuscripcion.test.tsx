@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { sesion } from '../api'
+import { ApiError, esPlanVencido, sesion } from '../api'
 import { AvisoSuscripcion } from './AvisoSuscripcion'
 
 // Un JWT con el cuerpo que se quiera: la app no verifica la firma (eso lo hace el servidor).
@@ -71,6 +71,23 @@ describe('aviso de suscripción en la caja', () => {
     const html = dibujar()
     expect(html).toContain('Tu plan venció')
     expect(html).not.toContain('prueba')
+  })
+
+  it('al trabajador que no puede subir ventas le dice que avise al dueño, sin botón de pago', () => {
+    sesion.guardar(jwt({ iss: 'granizados-pos', negocio_id: 1, rol: 'vendedor' }))
+    const html = renderToStaticMarkup(<AvisoSuscripcion equipoBloqueado />)
+    expect(html).toContain('El plan del negocio venció')
+    expect(html).toContain('Avísale al dueño')
+    expect(html).toContain('queda pendiente en este celular')
+    expect(html).toContain('role="alert"')
+    expect(html).not.toContain('Pagar')
+    expect(html).not.toContain('prueba')
+  })
+
+  it('solo el 402 significa que venció el plan', () => {
+    expect(esPlanVencido(new ApiError(402, 'venció'))).toBe(true)
+    expect(esPlanVencido(new ApiError(403, 'no puede'))).toBe(false)
+    expect(esPlanVencido(new TypeError('sin señal'))).toBe(false)
   })
 
   it('con un token de antes (sin enlace de pago) dice dónde pagar, sin botón', () => {

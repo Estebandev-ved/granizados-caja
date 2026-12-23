@@ -4,6 +4,7 @@ import co.granizados.pos.comun.AppProperties;
 import co.granizados.pos.equipo.EquipoService;
 import co.granizados.pos.negocio.NegocioFiltro;
 import co.granizados.pos.negocio.NegocioService;
+import co.granizados.pos.negocio.PlanDelNegocio;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -117,7 +118,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filtros(HttpSecurity http, @Qualifier("corsConfigurationSource") CorsConfigurationSource cors,
-                                AppProperties props, NegocioService negocios, EquipoService equipo, Sesiones sesiones) throws Exception {
+                                AppProperties props, NegocioService negocios, EquipoService equipo, Sesiones sesiones,
+                                PlanDelNegocio plan) throws Exception {
         http
                 .csrf(c -> c.disable())
                 .cors(c -> c.configurationSource(cors))
@@ -134,7 +136,7 @@ public class SecurityConfig {
                 // Después de verificar el token: de ahí sale el negocio de la petición
                 .addFilterAfter(new NegocioFiltro(props, negocios, sesiones), BearerTokenAuthenticationFilter.class)
                 // Y después, qué puede hacer quien entró (un trabajador solo vende)
-                .addFilterAfter(new RolFiltro(equipo), NegocioFiltro.class);
+                .addFilterAfter(new RolFiltro(equipo, plan), NegocioFiltro.class);
         return http.build();
     }
 }

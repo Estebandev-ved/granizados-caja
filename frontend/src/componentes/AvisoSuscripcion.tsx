@@ -8,14 +8,31 @@ import { Personaje } from './Personaje'
  * lo manda al panel de Antigravity, que es donde está la pasarela (Efipay).
  * - Faltan pocos días (de la prueba, o de un plan que renueva a mano): una franja que avisa y lleva a pagar. No tapa nada.
  * - Ya venció: una tarjeta grande arriba. Sigue pudiendo mirar todo; el servidor no deja registrar movimientos.
+ * - Al trabajador (`equipoBloqueado`), cuando el servidor no deja subir lo que vendió: que le avise al dueño. No paga él.
  */
-export function AvisoSuscripcion() {
+export function AvisoSuscripcion({ equipoBloqueado = false }: { equipoBloqueado?: boolean }) {
   // La fecha corre aunque la app quede abierta todo el día: se vuelve a mirar cada minuto.
   const [ahora, setAhora] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setAhora(new Date()), 60_000)
     return () => window.clearInterval(id)
   }, [])
+
+  if (equipoBloqueado) {
+    return (
+      <div className="meta-envoltorio">
+        <div className="aviso-plan vencida" role="alert">
+          <div className="aviso-plan-cabeza">
+            <Personaje nombre="nova" />
+            <div className="aviso-plan-txt">
+              <b>El plan del negocio venció</b>
+              <small>Avísale al dueño para que lo renueve. Lo que vendas queda pendiente en este celular y se sube cuando renueve.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const f = fasePlan(sesion.plan, ahora)
   if (f.fase === 'normal') return null

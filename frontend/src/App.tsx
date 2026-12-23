@@ -421,7 +421,7 @@ function Caja({ avisar }: { avisar: (m: string, accion?: AccionToast) => void })
           <div className="sync"><span className={'dot ' + sync} />{textoSync}</div>
         </div>
       </header>
-      <AvisoSuscripcion />
+      <AvisoSuscripcion equipoBloqueado={trabajador && caja.planVencido} />
       {estado && !trabajador && (
         <div className="meta-envoltorio">
           <BarraMeta total={estado.hoy.total} meta={estado.meta.valor} racha={estado.meta.racha} />
