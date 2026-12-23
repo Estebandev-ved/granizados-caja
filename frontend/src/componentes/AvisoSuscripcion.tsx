@@ -44,7 +44,7 @@ export function AvisoSuscripcion() {
         <div className="aviso-plan-cabeza">
           <Personaje nombre="nova" />
           <div className="aviso-plan-txt">
-            <b>{sesion.plan?.estado === 'trial' || sesion.plan?.estado === 'vencido' ? 'Se acabó tu prueba gratis' : 'Tu plan venció'}</b>
+            <b>{f.prueba ? 'Se acabó tu prueba gratis' : 'Tu plan venció'}</b>
             <small>
               Tus ventas y tus números están a salvo y los puedes mirar. Para volver a registrar ventas, paga tu plan
               {f.renovar ? ' en tu panel (te toma un par de minutos).' : ': entra a tu panel de Antigravity → Suscripción.'}

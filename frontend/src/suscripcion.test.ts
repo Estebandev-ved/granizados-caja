@@ -38,12 +38,17 @@ describe('en qué punto está el plan', () => {
   })
 
   it('con el estado vencido pide pagar', () => {
-    expect(fasePlan({ estado: 'vencido', vigenteHasta: null, renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', renovar: PANEL })
+    expect(fasePlan({ estado: 'vencido', vigenteHasta: null, renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', prueba: false, renovar: PANEL })
+  })
+
+  it('vencida, solo es «prueba» si nunca pagó', () => {
+    expect(fasePlan({ estado: 'vencido', vigenteHasta: null, renovar: PANEL, prueba: true }, AHORA))
+      .toEqual({ fase: 'vencida', prueba: true, renovar: PANEL })
   })
 
   it('si la fecha ya pasó está vencida aunque el token (de hace días) diga trial o activo', () => {
-    expect(fasePlan({ estado: 'trial', vigenteHasta: enDias(-1), renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', renovar: PANEL })
-    expect(fasePlan({ estado: 'activo', vigenteHasta: enDias(-0.01), renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', renovar: PANEL })
+    expect(fasePlan({ estado: 'trial', vigenteHasta: enDias(-1), renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', prueba: true, renovar: PANEL })
+    expect(fasePlan({ estado: 'activo', vigenteHasta: enDias(-0.01), renovar: PANEL }, AHORA)).toEqual({ fase: 'vencida', prueba: false, renovar: PANEL })
   })
 
   it('una fecha ilegible no inventa un vencimiento', () => {
@@ -51,7 +56,7 @@ describe('en qué punto está el plan', () => {
   })
 
   it('sin enlace de pago (token de antes) igual avisa, pero sin botón de pago', () => {
-    expect(fasePlan({ estado: 'vencido', vigenteHasta: null, renovar: null }, AHORA)).toEqual({ fase: 'vencida', renovar: null })
+    expect(fasePlan({ estado: 'vencido', vigenteHasta: null, renovar: null }, AHORA)).toEqual({ fase: 'vencida', prueba: false, renovar: null })
   })
 })
 
@@ -82,7 +87,7 @@ describe('datos del plan según el token', () => {
 
   it('con la cuenta de Antigravity trae estado, fecha y enlace de pago', () => {
     sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'trial', vigente_hasta: enDias(2), renovar: PANEL }))
-    expect(sesion.plan).toEqual({ estado: 'trial', vigenteHasta: enDias(2), renovar: PANEL, recordarPago: false })
+    expect(sesion.plan).toEqual({ estado: 'trial', vigenteHasta: enDias(2), renovar: PANEL, recordarPago: false, prueba: false })
   })
 
   it('trae la marca de recordar el pago cuando Antigravity la pone', () => {

@@ -81,6 +81,7 @@ export const sesion = {
     return {
       estado: texto('estado'), vigenteHasta: texto('vigente_hasta'), renovar: texto('renovar'),
       recordarPago: claimDelToken(this.token, 'recordar_pago') === true,
+      prueba: claimDelToken(this.token, 'prueba') === true,
     }
   },
   /** Negocio de la sesión actual. Los tokens sin el claim (los de antes) son el negocio 1. */

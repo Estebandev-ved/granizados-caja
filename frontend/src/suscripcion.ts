@@ -13,13 +13,15 @@ export interface DatosPlan {
    * automático nunca (pagar otra vez sería un segundo cobro). La caja sola no puede saberlo.
    */
   recordarPago?: boolean
+  /** La cuenta nunca ha pagado (prueba gratis o plan regalado): solo a ella se le habla de «prueba». */
+  prueba?: boolean
 }
 
 export type FasePlan =
   | { fase: 'normal' }
   /** Quedan pocos días: de la prueba, o de un plan pagado que se renueva a mano. */
   | { fase: 'por-vencer'; dias: number; prueba: boolean; renovar: string | null }
-  | { fase: 'vencida'; renovar: string | null }
+  | { fase: 'vencida'; prueba: boolean; renovar: string | null }
 
 /** Desde cuántos días antes se empieza a avisar. */
 export const DIAS_DE_AVISO = 3
@@ -42,9 +44,12 @@ export function fasePlan(datos: DatosPlan | null, ahora: Date = new Date()): Fas
   const finValido = fin && !Number.isNaN(fin.getTime()) ? fin : null
 
   // El token trae el estado del día en que se entró: si la fecha ya pasó, el plan venció aunque diga «trial» o «activo».
-  if (datos.estado === 'vencido' || (finValido && finValido.getTime() <= ahora.getTime())) return { fase: 'vencida', renovar }
-
   const prueba = datos.estado === 'trial'
+  if (datos.estado === 'vencido' || (finValido && finValido.getTime() <= ahora.getTime())) {
+    // Ante la duda (un token sin la marca) se dice «tu plan venció»: a quien ya pagaba no se le habla de prueba.
+    return { fase: 'vencida', prueba: prueba || datos.prueba === true, renovar }
+  }
+
   if (finValido && (prueba || (datos.estado === 'activo' && datos.recordarPago))) {
     const dias = Math.ceil((finValido.getTime() - ahora.getTime()) / MS_DIA)
     if (dias <= DIAS_DE_AVISO) return { fase: 'por-vencer', dias, prueba, renovar }

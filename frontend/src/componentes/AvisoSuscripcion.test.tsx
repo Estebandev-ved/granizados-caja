@@ -47,7 +47,7 @@ describe('aviso de suscripción en la caja', () => {
   })
 
   it('con la prueba terminada dice que se acabó, tranquiliza sobre los datos y ofrece pagar y volver a entrar', () => {
-    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'vencido', vigente_hasta: null, renovar: PANEL }))
+    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'vencido', vigente_hasta: null, renovar: PANEL, prueba: true }))
     const html = dibujar()
     expect(html).toContain('Se acabó tu prueba gratis')
     expect(html).toContain('están a salvo')
@@ -64,6 +64,13 @@ describe('aviso de suscripción en la caja', () => {
   it('un mes pagado que terminó dice «Tu plan venció»', () => {
     sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'activo', vigente_hasta: enDias(-1), renovar: PANEL }))
     expect(dibujar()).toContain('Tu plan venció')
+  })
+
+  it('quien ya pagaba y entra vencido lee «Tu plan venció», no le hablan de prueba', () => {
+    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'vencido', vigente_hasta: null, renovar: PANEL }))
+    const html = dibujar()
+    expect(html).toContain('Tu plan venció')
+    expect(html).not.toContain('prueba')
   })
 
   it('con un token de antes (sin enlace de pago) dice dónde pagar, sin botón', () => {
