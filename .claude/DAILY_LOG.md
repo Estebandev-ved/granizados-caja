@@ -46,7 +46,7 @@ No es una automatización de cron (correr sola de madrugada) — es la convenci�
 - Probado: 385 pruebas del servidor.
 - Aviso al trabajador: si el servidor no deja subir lo que vendió (402), ve «El plan del negocio venció. Avísale al dueño…» hasta que se suba (`useCaja.planVencido`, `AvisoSuscripcion equipoBloqueado`).
 - Probado de punta a punta en local con un Antigravity de mentira (venta rechazada, aviso, pago, subida): 279 pruebas de la app.
-- Pendiente (app): `comprobantes.ts` descarta la foto del comprobante ante un 402 (al dueño ya le pasaba).
+- La foto del comprobante ya no se pierde con el plan vencido (al dueño también le pasaba): espera sin caducar y sube al renovar; las fotos en espera también se reintentan al abrir la app. 283 pruebas de la app.
 
 ### 2026-12-20 · caja por mesas (opcional)
 - Quien lo prende (Ajustes → Perfil del negocio, o la bienvenida) lleva una cuenta por mesa en Vender, y en Reportes ve qué mesa deja más, el ticket por cuenta y lo que más se pide. `venta.mesa` (V55), `GET /api/mesas`, `Perfil.mesas`. Guía de uso en `docs/MESAS.md`.

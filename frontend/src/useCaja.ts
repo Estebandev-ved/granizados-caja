@@ -116,6 +116,7 @@ export function useCaja(avisar: (mensaje: string) => void) {
       setColaState(c)
       setColaCargada(true)
       void sincronizar().then(refrescar)
+      void subirComprobantes() // puede haber fotos esperando sin ninguna venta en la cola
     })
   }, [refrescar, sincronizar])
 
@@ -126,6 +127,7 @@ export function useCaja(avisar: (mensaje: string) => void) {
       setHoy(diaBogota())
       espera.current = 0
       void sincronizar().then(refrescar)
+      void subirComprobantes()
     }
     const conSenal = () => { setEnLinea(true); espera.current = 0; void sincronizar(); void subirComprobantes() }
     const sinSenal = () => setEnLinea(false)

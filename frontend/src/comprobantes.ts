@@ -1,5 +1,5 @@
 import { get, set } from 'idb-keyval'
-import { api, ApiError, sesion } from './api'
+import { api, esPlanVencido, esRechazo, sesion } from './api'
 
 // Fotos de comprobantes de pago (el pantallazo de Nequi). Se comprimen en el celular y esperan en IndexedDB hasta que
 // haya señal: la venta puede seguir en la cola y la foto sube igual (el servidor la liga por el clientUid de la venta).
@@ -7,12 +7,14 @@ import { api, ApiError, sesion } from './api'
 /** Lado más largo de la foto ya comprimida: alcanza para leer un comprobante y pesa unos 100-200 KB. */
 const LADO = 1024
 const CALIDAD = 0.55
-/** Una foto que no sube en este tiempo se descarta (la venta ya no está en "Mis ventas de hoy"). */
+/** Una foto que no sube en este tiempo se descarta (la venta ya no está en "Mis ventas de hoy"). Salvo que espere al plan. */
 const VENCE_MS = 3 * 24 * 60 * 60 * 1000
 
 interface Pendiente {
   imagen: string
   en: number
+  /** No subió porque el plan del negocio venció: espera a que renueve, igual que las ventas, sin caducar. */
+  esperaPlan?: boolean
 }
 
 function clave(): string {
@@ -77,7 +79,7 @@ export async function adjuntarComprobante(ventaUids: string[], archivo: Blob): P
 
 let subiendo = false
 
-/** Sube las fotos que esperan. Un error del servidor que no se arregla reintentando (4xx) la descarta. */
+/** Sube las fotos que esperan. Solo la descarta un error del servidor que no se arregla reintentando (ver esRechazo). */
 export async function subirComprobantes(): Promise<void> {
   if (subiendo || !navigator.onLine) return
   subiendo = true
@@ -85,18 +87,22 @@ export async function subirComprobantes(): Promise<void> {
     const pendientes = await leer()
     let cambio = false
     for (const [uid, p] of Object.entries(pendientes)) {
-      if (Date.now() - p.en > VENCE_MS) { delete pendientes[uid]; cambio = true; continue }
+      if (!p.esperaPlan && Date.now() - p.en > VENCE_MS) { delete pendientes[uid]; cambio = true; continue }
       try {
         await api.subirComprobante(uid, p.imagen)
         delete pendientes[uid]
         cambio = true
       } catch (e) {
-        if (e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status)) {
+        if (esRechazo(e)) {
           delete pendientes[uid]
           cambio = true
           continue
         }
-        break // sin señal o servidor caído: se reintenta después
+        if (esPlanVencido(e)) {
+          for (const espera of Object.values(pendientes)) espera.esperaPlan = true
+          cambio = true
+        }
+        break // plan vencido, sin señal o servidor caído: se reintenta después
       }
     }
     if (cambio) {
