@@ -78,7 +78,10 @@ export const sesion = {
   get plan(): DatosPlan | null {
     if (claimDelToken(this.token, 'iss') !== 'antigravity') return null
     const texto = (c: string) => { const v = claimDelToken(this.token, c); return typeof v === 'string' ? v : null }
-    return { estado: texto('estado'), vigenteHasta: texto('vigente_hasta'), renovar: texto('renovar') }
+    return {
+      estado: texto('estado'), vigenteHasta: texto('vigente_hasta'), renovar: texto('renovar'),
+      recordarPago: claimDelToken(this.token, 'recordar_pago') === true,
+    }
   },
   /** Negocio de la sesión actual. Los tokens sin el claim (los de antes) son el negocio 1. */
   get negocioId(): number {

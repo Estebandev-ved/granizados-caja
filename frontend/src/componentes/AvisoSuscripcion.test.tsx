@@ -31,6 +31,21 @@ describe('aviso de suscripción en la caja', () => {
     expect(html).not.toContain('role="alert"')
   })
 
+  it('a dos días de vencer un plan pagado a mano avisa y ofrece renovar', () => {
+    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'activo', vigente_hasta: enDias(2), renovar: PANEL, recordar_pago: true }))
+    const html = dibujar()
+    expect(html).toContain('Tu plan vence en 2 días')
+    expect(html).toContain('>Renovar</a>')
+    expect(html).toContain(`href="${PANEL.replace(/&/g, '&amp;')}"`)
+    expect(html).not.toContain('prueba')
+    expect(html).not.toContain('role="alert"')
+  })
+
+  it('un plan pagado con cobro automático no muestra nada antes de vencer', () => {
+    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'activo', vigente_hasta: enDias(2), renovar: PANEL }))
+    expect(dibujar()).toBe('')
+  })
+
   it('con la prueba terminada dice que se acabó, tranquiliza sobre los datos y ofrece pagar y volver a entrar', () => {
     sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'vencido', vigente_hasta: null, renovar: PANEL }))
     const html = dibujar()

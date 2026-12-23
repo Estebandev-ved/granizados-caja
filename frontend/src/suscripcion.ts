@@ -8,16 +8,17 @@ export interface DatosPlan {
   vigenteHasta: string | null
   /** Dónde se paga (pantalla de suscripción del panel). */
   renovar: string | null
+  /**
+   * El plan pagado se renueva a mano: Antigravity marca a quién avisarle antes de que venza. A quien tiene cobro
+   * automático nunca (pagar otra vez sería un segundo cobro). La caja sola no puede saberlo.
+   */
+  recordarPago?: boolean
 }
 
 export type FasePlan =
   | { fase: 'normal' }
-  /**
-   * Quedan pocos días de la PRUEBA. Con el plan ya pagado no se avisa aquí: la pasarela cobra un mes por pago y
-   * no deja pagar un plan que sigue vigente, así que el botón no llevaría a ningún lado (los avisos de renovación
-   * por correo, WhatsApp y panel salen de Antigravity).
-   */
-  | { fase: 'por-vencer'; dias: number; renovar: string | null }
+  /** Quedan pocos días: de la prueba, o de un plan pagado que se renueva a mano. */
+  | { fase: 'por-vencer'; dias: number; prueba: boolean; renovar: string | null }
   | { fase: 'vencida'; renovar: string | null }
 
 /** Desde cuántos días antes se empieza a avisar. */
@@ -43,17 +44,22 @@ export function fasePlan(datos: DatosPlan | null, ahora: Date = new Date()): Fas
   // El token trae el estado del día en que se entró: si la fecha ya pasó, el plan venció aunque diga «trial» o «activo».
   if (datos.estado === 'vencido' || (finValido && finValido.getTime() <= ahora.getTime())) return { fase: 'vencida', renovar }
 
-  if (finValido && datos.estado === 'trial') {
+  const prueba = datos.estado === 'trial'
+  if (finValido && (prueba || (datos.estado === 'activo' && datos.recordarPago))) {
     const dias = Math.ceil((finValido.getTime() - ahora.getTime()) / MS_DIA)
-    if (dias <= DIAS_DE_AVISO) return { fase: 'por-vencer', dias, renovar }
+    if (dias <= DIAS_DE_AVISO) return { fase: 'por-vencer', dias, prueba, renovar }
   }
   return { fase: 'normal' }
 }
 
-/** «Te quedan 2 días de prueba», o «termina hoy o mañana» el último día. */
+/** «Te quedan 2 días de prueba» o «Tu plan vence en 2 días»; el último día, «hoy o mañana». */
 export function textoPorVencer(f: Extract<FasePlan, { fase: 'por-vencer' }>): { titulo: string; detalle: string } {
+  const ultimo = f.dias <= 1
+  const titulo = f.prueba
+    ? ultimo ? 'Tu prueba gratis termina hoy o mañana' : `Te quedan ${f.dias} días de prueba`
+    : ultimo ? 'Tu plan vence hoy o mañana' : `Tu plan vence en ${f.dias} días`
   return {
-    titulo: f.dias <= 1 ? 'Tu prueba gratis termina hoy o mañana' : `Te quedan ${f.dias} días de prueba`,
-    detalle: 'Paga tu plan antes y sigues vendiendo sin parar. Tus datos se quedan como están.',
+    titulo,
+    detalle: `${f.prueba ? 'Paga tu plan' : 'Renuévalo'} antes y sigues vendiendo sin parar. Tus datos se quedan como están.`,
   }
 }

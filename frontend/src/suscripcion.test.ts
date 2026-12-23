@@ -18,15 +18,23 @@ describe('en qué punto está el plan', () => {
 
   it('a 3 días del fin de la prueba avisa cuántos quedan y a dónde pagar', () => {
     expect(fasePlan({ estado: 'trial', vigenteHasta: enDias(3), renovar: PANEL }, AHORA))
-      .toEqual({ fase: 'por-vencer', dias: 3, renovar: PANEL })
+      .toEqual({ fase: 'por-vencer', dias: 3, prueba: true, renovar: PANEL })
     expect(fasePlan({ estado: 'trial', vigenteHasta: enDias(0.4), renovar: PANEL }, AHORA))
-      .toEqual({ fase: 'por-vencer', dias: 1, renovar: PANEL })
+      .toEqual({ fase: 'por-vencer', dias: 1, prueba: true, renovar: PANEL })
   })
 
-  it('con el plan pagado no avisa antes: la pasarela no deja pagar un plan vigente (los avisos van por Antigravity)', () => {
+  it('con el plan pagado que se renueva a mano avisa desde 3 días antes', () => {
+    const pagado = (dias: number) => fasePlan({ estado: 'activo', vigenteHasta: enDias(dias), renovar: PANEL, recordarPago: true }, AHORA)
+    expect(pagado(3)).toEqual({ fase: 'por-vencer', dias: 3, prueba: false, renovar: PANEL })
+    expect(pagado(0.4)).toEqual({ fase: 'por-vencer', dias: 1, prueba: false, renovar: PANEL })
+    expect(pagado(3.1)).toEqual({ fase: 'normal' })
+    expect(pagado(20)).toEqual({ fase: 'normal' })
+    expect(fasePlan({ estado: 'activo', vigenteHasta: null, renovar: PANEL, recordarPago: true }, AHORA)).toEqual({ fase: 'normal' })
+  })
+
+  it('con cobro automático (Antigravity no pone la marca) no le pide pagar antes', () => {
     expect(fasePlan({ estado: 'activo', vigenteHasta: enDias(2), renovar: PANEL }, AHORA)).toEqual({ fase: 'normal' })
-    expect(fasePlan({ estado: 'activo', vigenteHasta: enDias(20), renovar: PANEL }, AHORA)).toEqual({ fase: 'normal' })
-    expect(fasePlan({ estado: 'activo', vigenteHasta: null, renovar: PANEL }, AHORA)).toEqual({ fase: 'normal' })
+    expect(fasePlan({ estado: 'activo', vigenteHasta: enDias(2), renovar: PANEL, recordarPago: false }, AHORA)).toEqual({ fase: 'normal' })
   })
 
   it('con el estado vencido pide pagar', () => {
@@ -60,8 +68,10 @@ describe('enlace de pago', () => {
 
 describe('textos', () => {
   it('dicen los días que quedan', () => {
-    expect(textoPorVencer({ fase: 'por-vencer', dias: 2, renovar: null }).titulo).toBe('Te quedan 2 días de prueba')
-    expect(textoPorVencer({ fase: 'por-vencer', dias: 1, renovar: null }).titulo).toMatch(/hoy o mañana/)
+    expect(textoPorVencer({ fase: 'por-vencer', dias: 2, prueba: true, renovar: null }).titulo).toBe('Te quedan 2 días de prueba')
+    expect(textoPorVencer({ fase: 'por-vencer', dias: 1, prueba: true, renovar: null }).titulo).toMatch(/hoy o mañana/)
+    expect(textoPorVencer({ fase: 'por-vencer', dias: 2, prueba: false, renovar: null }).titulo).toBe('Tu plan vence en 2 días')
+    expect(textoPorVencer({ fase: 'por-vencer', dias: 1, prueba: false, renovar: null }).titulo).toBe('Tu plan vence hoy o mañana')
   })
 })
 
@@ -72,7 +82,12 @@ describe('datos del plan según el token', () => {
 
   it('con la cuenta de Antigravity trae estado, fecha y enlace de pago', () => {
     sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'trial', vigente_hasta: enDias(2), renovar: PANEL }))
-    expect(sesion.plan).toEqual({ estado: 'trial', vigenteHasta: enDias(2), renovar: PANEL })
+    expect(sesion.plan).toEqual({ estado: 'trial', vigenteHasta: enDias(2), renovar: PANEL, recordarPago: false })
+  })
+
+  it('trae la marca de recordar el pago cuando Antigravity la pone', () => {
+    sesion.guardar(jwt({ iss: 'antigravity', negocio_id: 7, estado: 'activo', vigente_hasta: enDias(2), renovar: PANEL, recordar_pago: true }))
+    expect(sesion.plan?.recordarPago).toBe(true)
   })
 
   it('con PIN o Face ID no hay plan que avisar', () => {

@@ -6,7 +6,7 @@ import { Personaje } from './Personaje'
 /**
  * Lo que ve el dueño cuando se le acaba la prueba (o el mes pagado). El pago NO se hace aquí: la caja solo
  * lo manda al panel de Antigravity, que es donde está la pasarela (Efipay).
- * - Faltan pocos días de la prueba: una franja que avisa y lleva a pagar. No tapa nada.
+ * - Faltan pocos días (de la prueba, o de un plan que renueva a mano): una franja que avisa y lleva a pagar. No tapa nada.
  * - Ya venció: una tarjeta grande arriba. Sigue pudiendo mirar todo; el servidor no deja registrar movimientos.
  */
 export function AvisoSuscripcion() {
@@ -22,7 +22,7 @@ export function AvisoSuscripcion() {
 
   const pagar = f.renovar && (
     <a className="aviso-plan-pagar" href={f.renovar} target="_blank" rel="noopener noreferrer">
-      {f.fase === 'vencida' ? 'Pagar mi plan' : 'Elegir mi plan'}
+      {f.fase === 'vencida' ? 'Pagar mi plan' : f.prueba ? 'Elegir mi plan' : 'Renovar'}
     </a>
   )
 
